@@ -54,7 +54,8 @@ func _update_button_layout() -> void:
 		&"jump": Vector2(size.x - 82.0, size.y - 108.0),
 		&"sprint": Vector2(size.x - 174.0, size.y - 82.0),
 		&"slide": Vector2(size.x - 174.0, size.y - 166.0),
-		&"parkour": Vector2(size.x - 82.0, size.y - 198.0)
+		&"parkour": Vector2(size.x - 82.0, size.y - 198.0),
+		&"reset_test": Vector2(size.x - 82.0, 78.0)
 	}
 	queue_redraw()
 
@@ -215,5 +216,7 @@ func _get_action_label(action: StringName) -> String:
 			return "SLIDE"
 		&"parkour":
 			return "AÇÃO"
+		&"reset_test":
+			return "RESET"
 		_:
 			return "?"
