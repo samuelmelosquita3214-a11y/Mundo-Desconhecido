@@ -31,6 +31,14 @@ func _run_tests() -> void:
     var torso: Node3D = rig.get_node("Hips/Torso") as Node3D
     _expect(hips.rotation.y > 0.0, "A pelve deve contrabalançar a curva.")
     _expect(torso.rotation.y < 0.0, "O tronco deve contrabalançar a pelve em direção oposta.")
+    _expect(hips.position.y > -0.12, "O quadril deve apresentar bobbing vertical durante a corrida.")
+
+    var left_arm: Node3D = rig.get_node("Hips/Torso/LeftShoulder") as Node3D
+    var right_arm: Node3D = rig.get_node("Hips/Torso/RightShoulder") as Node3D
+    var left_leg: Node3D = rig.get_node("Hips/LeftThigh") as Node3D
+    var right_leg: Node3D = rig.get_node("Hips/RightThigh") as Node3D
+    _expect(left_arm.rotation.x * right_arm.rotation.x < 0.0, "Os braços devem alternar em oposição.")
+    _expect(left_leg.rotation.x * right_leg.rotation.x < 0.0, "As pernas devem alternar em oposição.")
 
     rig.call("update_animation", 1.0 / 60.0, &"slide", Vector3(0.0, 0.0, -8.0), true, -0.5)
     rig.call("update_animation", 1.0 / 60.0, &"jump", Vector3(0.0, 5.0, -4.0), false, 0.0)
