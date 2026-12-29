@@ -1,65 +1,57 @@
 # Mundo Desconhecido
 
-Projeto de exploração 3D em Godot 4. A fase atual está dedicada exclusivamente à construção da escala, geografia, estruturas, obstáculos e interatividade básica do mundo.
+Projeto de exploração e parkour 3D em Godot 4. A etapa atual usa uma arena temporária compacta para validar movimentação, câmera, colisões e controles antes de ampliar o mundo.
 
-## Escala planejada
-- Regiões de 64 × 64 metros.
-- Área inicial delimitada: 64 × 64 regiões, equivalente a 4.096 × 4.096 metros (16,78 km²).
-- Quatro paredes físicas invisíveis impedem a saída do mapa; os limites são calculados a partir do tamanho configurado.
-- O tamanho pode ser ampliado ajustando `planned_world_regions`; as regiões continuam sendo geradas sob demanda.
-- Grade local padrão de 3 × 3 regiões, ajustável no WorldManager.
+## Arena temporária de mecânicas
 
-## Sistemas de mapa existentes
-- Terreno procedural contínuo entre limites das regiões.
-- Quatro famílias ambientais: pradarias, florestas, terras secas e áreas elevadas.
-- Relevo com ondulações, colinas e cadeias de montanhas procedurais.
-- Um rio sinuoso com leito rebaixado, gerado por coordenadas globais para continuar entre regiões.
-- Lagos ocasionais com pequenas bacias naturais; as depressões são calculadas também nas regiões vizinhas para evitar degraus nas bordas.
-- Pedras e ruínas com colisão.
-- Três variações de estruturas antigas: arco de pedra, círculo de pilares e torre parcialmente desmoronada.
-- Vegetação agrupada com MultiMesh por região.
-- Pontos de interesse em algumas regiões; aproximar-se de uma ruína revela a indicação “LOCAL DESCOBERTO” e emite o sinal point_of_interest_discovered.
-- O estado de descoberta permanece durante a sessão mesmo quando a região é descarregada e carregada novamente; ainda não é persistido entre partidas.
-- Geração determinística por coordenadas.
+- Área jogável aproximada: **24 × 34 metros (816 m²)**.
+- Piso único e limites físicos baixos para manter o teste concentrado.
+- Pista central: Vault, Mantle, Wall Run e Rail Run.
+- Faixa lateral esquerda: passagem baixa para testar Slide.
+- Faixa lateral direita: plataformas em alturas diferentes para testar salto, aterrissagem e controle aéreo.
+- Geometria simples com colisões estáticas e renderizador Compatibility.
+- O gerenciador e os scripts do mundo procedural continuam no projeto, mas não são instanciados na cena principal de teste. Isso evita carregar terreno, vegetação e streaming durante a avaliação das mecânicas.
 
-## Streaming e desempenho
-- Uma região vizinha é criada por quadro por padrão.
-- Resolução padrão de terreno: 24 divisões por lado, com ajuste no inspetor.
-- A região central é criada imediatamente para evitar iniciar sem terreno sob o jogador.
-- Regiões fora da área necessária são removidas.
-- Renderizador Compatibility para ampliar a compatibilidade com dispositivos móveis.
-- MultiMesh é mantido local a cada região, evitando um único lote de instâncias espalhado por todo o mundo.
+## Personagem e animação provisória
 
-## Controlador de movimentação e parkour (base inicial)
-- Controlador baseado em CharacterBody3D, com estados explícitos: Idle, Run, Sprint, Jump, CoyoteJump, Fall, Slide, Vault, WallRun, Mantle, Landing e Blocked.
-- Coyote Time e Jump Buffer independentes, com temporização na física.
-- Altura variável de salto por liberação antecipada do botão.
-- Aceleração no chão, controle aéreo e preservação parcial do momento ao sair de uma borda.
-- Detecção de obstáculos em leque, em quatro alturas, com consultas sob demanda.
-- Slide com cápsula de colisão reduzida; Vault e Mantle com impulsos temporizados iniciais.
-- Rail Run contextual: trilhos são objetos no grupo `parkour_rail`, com eixo local -Z indicando o sentido principal.
-- Vault e Mantle usam trajetória quadrática validada por consulta de espaço livre e deslocamento com colisão.
-- Slide só recupera a cápsula em pé quando há espaço livre acima do jogador.
+- A cápsula continua sendo a colisão física do CharacterBody3D.
+- O visual é um rig procedural articulado de baixo custo, construído com cápsulas, esferas e caixas.
+- Braços e pernas alternam em oposição durante corrida e sprint.
+- Joelhos e cotovelos flexionam de forma contínua.
+- Pelve e tronco aplicam contrarotações suaves durante mudanças de direção.
+- O quadril recebe bobbing vertical sutil em movimento.
+- Estados de salto, queda, slide, Vault, Mantle, Wall Run, Rail Run e aterrissagem ajustam a pose.
+- A rotação visual suavizada do personagem alimenta a inércia de curva; nenhuma dessas animações altera a cápsula de colisão.
+
+## Controlador de movimentação
+
+- Controlador baseado em CharacterBody3D, com estados explícitos: Idle, Run, Sprint, Jump, CoyoteJump, Fall, Slide, Vault, WallRun, Mantle, Landing, Blocked e RailRun.
+- Coyote Time, Jump Buffer, salto variável, aceleração no chão e controle aéreo.
+- Slide com cápsula de colisão reduzida.
+- Vault e Mantle com trajetória quadrática e verificação de espaço livre.
+- Wall Run e Rail Run em implementação inicial, ainda sujeitos a teste prático.
 - Controles touchscreen multitouch: analógico virtual, pulo, corrida, slide e ação contextual; arrasto no lado direito controla a câmera.
-- Interpolação física habilitada com simulação a 60 Hz; o visual do personagem usa ramo sem interpolação para suavização independente.
-- Configurações exportadas em PlayerMovementConfig.
-- Câmera, FOV e movimento visual atualizados separadamente em _process-equivalente (apresentação), sem alterar a velocidade física.
+- Controles PC: WASD, Espaço, Shift, Ctrl, E, mouse e R para reset.
+- Renderizador Compatibility e física a 60 Hz.
 
-Controles provisórios para computador:
-- WASD: movimentar.
-- Espaço: pular.
-- Shift: correr.
-- Ctrl: deslizar.
-- E: tentar Vault/Mantle contextual.
-- Mouse: girar a câmera.
-- Esc: liberar o mouse.
+## Expansão futura do mundo
 
-Os controles mobile e as animações finais ainda precisam ser integrados e validados no dispositivo. A classificação dos obstáculos e os movimentos de transposição são uma primeira implementação e exigem testes em cenários reais antes de homologação.
+Os sistemas de mundo procedural permanecem separados e podem ser reativados quando a fase de mecânicas estiver estável. A escala planejada anterior é de regiões de 64 × 64 m, com streaming por proximidade e terreno determinístico. A arena temporária não substitui nem apaga esses sistemas; apenas mantém a cena principal leve durante os testes.
 
 ## Validação
-- Teste automatizado `tests/world_region_smoke_test.gd`: verifica criação da malha, colisão, orientação da superfície do rio, vegetação agrupada, continuidade de altura entre regiões, restauração de descoberta, carregamento incremental e descarregamento de regiões distantes.
-- O workflow do GitHub Actions executa importação headless, smoke test do mundo, teste físico de salto/aterrissagem/slide/colisão e inicialização da cena principal.
-- O código também é revisado estaticamente e os arquivos são conferidos após o envio. O ambiente de trabalho não possui Godot instalado; portanto, ainda é necessário importar e executar o projeto no Godot 4.4.1 ou compatível, conferir colisões e testar no Moto G53 5G.
 
-## Escopo atual
-A fase atual mantém o mapa procedural, a geografia, as estruturas e o streaming como base. O controlador inicial de movimentação/parkour está isolado em uma branch de desenvolvimento para validação, sem introduzir combate, progressão ou sistemas secundários. Próximas etapas: validar o controlador no Godot, ajustar a detecção de obstáculos e integrar animações e controles mobile.
+- Testes existentes: testes de região, física de parkour, controles mobile e consistência de framerate.
+- Novo teste de animação: tests/stylized_rig_test.gd.
+- O projeto deve ser importado e executado no Godot 4.4.1 para validar parsing, poses, colisões e câmera.
+- O ambiente desta execução não possui Godot instalado. Portanto, as alterações de código ainda não foram compiladas nem executadas aqui; a confirmação final depende do Godot 4.4.1 e de teste no Moto G53 5G.
+
+## Roteiro rápido de teste
+
+1. Caminhe, corra e faça curvas em torno da arena.
+2. Teste salto normal, salto variável e coyote time.
+3. Use Slide na faixa lateral esquerda.
+4. Use Vault no bloco baixo da pista central.
+5. Use Mantle na plataforma azul.
+6. Salte ao lado da parede roxa e mantenha Sprint para testar Wall Run.
+7. Alcance o trilho amarelo e use a ação contextual para Rail Run.
+8. Use R ou RESET para voltar ao início.
