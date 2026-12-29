@@ -109,10 +109,15 @@ func _run_tests() -> void:
     pickup_body.add_child(pickup_shape)
     pickup.add_child(pickup_body)
     root.add_child(pickup)
-    _expect(bool(pickup.call("interact", actor)), "Um objeto transportável deve poder ser pego.")
+    interactor.call("_set_target", pickup)
+    _expect(bool(interactor.call("try_interact")), "Um objeto transportável deve poder ser pego pelo comando contextual.")
     _expect(pickup.get_parent() == camera, "O objeto pego deve acompanhar a câmera em uma posição de transporte.")
     _expect(pickup_body.collision_layer == 0, "A colisão do objeto deve ser desativada enquanto estiver na mão.")
-    _expect(bool(pickup.call("interact", actor)), "O objeto transportado deve poder ser solto.")
+    _expect(
+        String(interactor.call("get_prompt_text")).contains("Soltar"),
+        "O prompt deve continuar disponível para soltar um objeto que está sendo carregado."
+    )
+    _expect(bool(interactor.call("try_interact")), "O objeto transportado deve poder ser solto sem precisar mirar nele.")
     _expect(pickup.get_parent() == root, "O objeto solto deve voltar ao seu nó de origem.")
     _expect(pickup_body.collision_layer == 1, "A colisão original deve ser restaurada ao soltar o objeto.")
 
