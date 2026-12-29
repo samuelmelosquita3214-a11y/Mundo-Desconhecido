@@ -29,10 +29,11 @@ func _run_tests() -> void:
 
 	var viewport_size: Vector2 = root.get_viewport().get_visible_rect().size
 	var button_centers: Dictionary = controls.get("_button_centers")
-	var button_names: Array[StringName] = [&"sprint", &"slide"]
-	_expect(button_centers.size() == 2, "A interface deve exibir somente CORRER e SLIDE.")
+	var button_names: Array[StringName] = [&"sprint", &"slide", &"reset_test"]
+	_expect(button_centers.size() == 3, "A interface deve exibir CORRER, SLIDE e RESET.")
 	_expect(button_centers.has(&"sprint"), "O botão CORRER deve existir.")
 	_expect(button_centers.has(&"slide"), "O botão SLIDE deve existir.")
+	_expect(button_centers.has(&"reset_test"), "O botão RESET deve existir.")
 	for first_index: int in range(button_names.size()):
 		for second_index: int in range(first_index + 1, button_names.size()):
 			var first_center: Vector2 = button_centers.get(button_names[first_index], Vector2.ZERO)
@@ -53,6 +54,12 @@ func _run_tests() -> void:
 	_expect(_last_action == &"slide" and _last_pressed, "O toque em SLIDE deve emitir pressionado.")
 	controls.call("_handle_touch_release", 2)
 	_expect(_last_action == &"slide" and not _last_pressed, "Soltar SLIDE deve emitir liberado.")
+
+	var reset_center: Vector2 = button_centers.get(&"reset_test", Vector2.ZERO)
+	controls.call("_handle_touch_press", 7, reset_center)
+	_expect(_last_action == &"reset_test" and _last_pressed, "O toque em RESET deve emitir pressionado.")
+	controls.call("_handle_touch_release", 7)
+	_expect(_last_action == &"reset_test" and not _last_pressed, "Soltar RESET deve emitir liberado.")
 
 	var joystick_origin: Vector2 = Vector2(viewport_size.x * 0.1, viewport_size.y * 0.8)
 	controls.call("_handle_touch_press", 3, joystick_origin)
