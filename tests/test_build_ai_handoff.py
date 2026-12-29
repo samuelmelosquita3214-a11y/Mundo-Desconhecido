@@ -149,8 +149,8 @@ class OutputAndArchiveTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             destination = Path(folder) / "report.md"
             destination.write_text("old report", encoding="utf-8")
-            handoff.write_text_atomic(destination, "new report\\n")
-            self.assertEqual(destination.read_text(encoding="utf-8"), "new report\\n")
+            handoff.write_text_atomic(destination, "new report\n")
+            self.assertEqual(destination.read_text(encoding="utf-8"), "new report\n")
 
     def test_archive_failure_preserves_previous_destination(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
