@@ -120,7 +120,7 @@ func _run_tests() -> void:
         player.velocity.y > 0.0,
         "O salto deve responder ao buffer de entrada e iniciar com impulso vertical positivo."
     )
-    for _jump_frame: int in range(24):
+    for _jump_frame: int in range(50):
         await physics_frame
     Input.action_press("slide")
     await physics_frame
