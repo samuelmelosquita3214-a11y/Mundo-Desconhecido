@@ -274,6 +274,35 @@ func _run_tests() -> void:
         "O personagem deve recuperar o contato com o chão após a queda."
     )
 
+    var step_body := StaticBody3D.new()
+    step_body.name = "StepAssistTestObstacle"
+    step_body.position = Vector3(0.0, 0.2, -3.0)
+    var step_collision := CollisionShape3D.new()
+    var step_shape := BoxShape3D.new()
+    step_shape.size = Vector3(4.0, 0.4, 1.2)
+    step_collision.shape = step_shape
+    step_body.add_child(step_collision)
+    root.add_child(step_body)
+
+    player.position = Vector3(0.0, 1.0, 0.0)
+    player.velocity = Vector3.ZERO
+    camera_pivot.rotation = Vector3.ZERO
+    for _frame in range(20):
+        await physics_frame
+    var previous_step_count: int = int(player.get("_step_assist_count"))
+    Input.action_press("move_forward")
+    for _frame in range(90):
+        await physics_frame
+    Input.action_release("move_forward")
+    _expect(
+        int(player.get("_step_assist_count")) > previous_step_count,
+        "O sistema deve reconhecer e iniciar a subida de um obstáculo baixo."
+    )
+    _expect(
+        player.position.z < -3.8,
+        "O personagem deve conseguir atravessar o obstáculo baixo."
+    )
+
     Input.action_release("move_left")
     Input.action_release("move_right")
     Input.action_release("move_forward")
