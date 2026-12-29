@@ -25,6 +25,7 @@ var _left_hand_ik: SkeletonIK3D
 var _right_hand_ik: SkeletonIK3D
 var _left_hand_world_target: Vector3 = Vector3.ZERO
 var _right_hand_world_target: Vector3 = Vector3.ZERO
+var _mantle_hand_support_enabled: bool = false
 var _last_state: StringName = &"idle"
 var _last_blend: float = -1.0
 
@@ -37,7 +38,7 @@ func _ready() -> void:
     _build_hand_ik()
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
     var player_body: CharacterBody3D = get_parent() as CharacterBody3D
     if player_body == null:
         return
@@ -45,6 +46,10 @@ func _physics_process(_delta: float) -> void:
         if _left_ik.influence > 0.01 or _right_ik.influence > 0.01:
             _update_foot_targets(player_body.is_on_floor())
     if _left_hand_ik != null and _right_hand_ik != null:
+        var hand_influence: float = 1.0 if _mantle_hand_support_enabled else 0.0
+        var hand_blend: float = 1.0 - exp(-delta * 9.0)
+        _left_hand_ik.influence = lerpf(_left_hand_ik.influence, hand_influence, hand_blend)
+        _right_hand_ik.influence = lerpf(_right_hand_ik.influence, hand_influence, hand_blend)
         if _left_hand_ik.influence > 0.01 or _right_hand_ik.influence > 0.01:
             _left_hand_target.global_position = _left_hand_world_target
             _right_hand_target.global_position = _right_hand_world_target
@@ -723,16 +728,12 @@ func set_mantle_hand_targets(left_world: Vector3, right_world: Vector3, active: 
         or _right_hand_ik == null
     ):
         return
+    _mantle_hand_support_enabled = active
     if active:
         _left_hand_world_target = left_world
         _right_hand_world_target = right_world
         _left_hand_target.global_position = left_world
         _right_hand_target.global_position = right_world
-        _left_hand_ik.influence = 1.0
-        _right_hand_ik.influence = 1.0
-    else:
-        _left_hand_ik.influence = 0.0
-        _right_hand_ik.influence = 0.0
 
 
 func _build_leg_ik() -> void:
