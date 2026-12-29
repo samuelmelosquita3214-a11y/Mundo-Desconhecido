@@ -266,6 +266,8 @@ func _add_rotation_track(animation: Animation, bone_name: StringName, angles: Ar
 func _build_animation_tree() -> void:
     var state_machine: AnimationNodeStateMachine = AnimationNodeStateMachine.new()
     var locomotion: AnimationNodeBlendSpace1D = AnimationNodeBlendSpace1D.new()
+    locomotion.min_space = 0.0
+    locomotion.max_space = 3.0
     _add_animation_point(locomotion, "parkour/idle", 0.0)
     _add_animation_point(locomotion, "parkour/walk", 0.8)
     _add_animation_point(locomotion, "parkour/run", 1.8)
