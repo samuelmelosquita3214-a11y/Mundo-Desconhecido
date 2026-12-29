@@ -55,14 +55,22 @@ O personagem desta versão usa pivôs `Node3D` procedurais, não um `Skeleton3D`
 - Frente do personagem: eixo local `-Z`.
 - Flexão dos joelhos: rotação positiva em `X`, que leva a canela para a frente (`-Z`), limitada a 135 graus.
 - Mudanças de pose: interpolação de quaternions com `slerp()`; deslocamento vertical do quadril suavizado com `lerp()`.
+- Corrida: ciclo de passada com fases de apoio e balanço; os pés avançam durante o balanço e permanecem baixos durante o apoio.
+- Coordenação corporal: braços alternam em oposição às pernas; pelve e tronco fazem contrarrotação moderada; a cabeça compensa parte da inclinação do tronco.
+- Articulações: joelhos mantêm flexão mínima de 5° e limite máximo de 135°, sempre no eixo local X positivo do rig atual.
+- Pés: cada pé possui pivô próprio para elevação e ajuste de ponta durante o balanço.
+- Slide: pose assimétrica controlada, com uma perna mais estendida e outra recolhida; a mudança de estado é amortecida pela interpolação.
+- Salto/queda: a passada deixa de avançar no ar; as pernas e os braços usam poses específicas para cada estado.
+- Aterrissagem: o quadril abaixa, os joelhos flexionam e o tronco acompanha a absorção visual do impacto.
+- Limite atual: o rig ainda é procedural e estilizado. O apoio do pé é aproximado por fase local, não é um sistema completo de IK com travamento do pé no mundo.
 
 Checklist adicional:
-- [ ] RUN em linha reta: joelhos dobram para a frente e permanecem alinhados com as canelas.
+- [ ] IDLE: joelhos mantêm microflexão e a cabeça permanece relativamente estável.\n- [ ] RUN em linha reta: joelhos dobram para a frente, pés alternam apoio/balanço e braços se movem em oposição às pernas.
 - [ ] RUN em curva fechada para os dois lados: sem inversão de joelho nem torção visual brusca do quadril.
 - [ ] RUN -> SLIDE -> RUN repetidamente: sem snap de pose, pés atravessando o piso ou tronco esticando.
 - [ ] SLIDE sob a passagem baixa: cápsula reduzida passa sem perder contato com o chão; ao sair, a cápsula só volta à altura normal quando houver espaço livre.
 - [ ] VAULT e MANTLE: pés terminam sobre a superfície, sem afundar ou permanecer suspensos.
-- [ ] JUMP -> FALL -> LANDING: flexão dos joelhos permanece no sentido correto e a pose retorna gradualmente.
+- [ ] JUMP -> FALL -> LANDING: flexão dos joelhos permanece no sentido correto, os pés não continuam uma passada de corrida no ar e a aterrissagem absorve o impacto visualmente.
 - [ ] Android/Moto G53 5G: testar por pelo menos 5 minutos, observar FPS no overlay e procurar quedas persistentes, travamentos ou aquecimento anormal.
 
 ## Roteiro curto de teste
