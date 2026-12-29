@@ -60,7 +60,8 @@ func _update_button_layout() -> void:
     _button_centers = {
         &"jump": Vector2(size.x - 112.0, size.y - 122.0),
         &"slide": Vector2(size.x - 112.0, size.y - 222.0),
-        &"sprint": Vector2(size.x - 210.0, size.y - 122.0)
+        &"sprint": Vector2(size.x - 210.0, size.y - 122.0),
+        &"interact": Vector2(size.x - 210.0, size.y - 222.0)
     }
     queue_redraw()
 
@@ -254,5 +255,7 @@ func _get_action_label(action: StringName) -> String:
             return "SLIDE"
         &"sprint":
             return "CORRER"
+        &"interact":
+            return "USAR"
         _:
             return "?"
