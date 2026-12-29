@@ -1,10 +1,14 @@
 extends Node3D
 class_name WorldManager
 
+signal point_of_interest_discovered(region_coordinate: Vector2i)
+
 @export var region_size: float = 64.0
 @export_range(1, 3, 1) var load_radius: int = 1
+@export_range(1, 4, 1) var regions_per_frame: int = 1
 @export var update_interval: float = 0.35
-@export var terrain_resolution: int = 16
+@export_range(8, 64, 1) var terrain_resolution: int = 16
+@export_range(8, 128, 1) var planned_world_regions: int = 64
 
 @onready var player: CharacterBody3D = get_node_or_null("Player") as CharacterBody3D
 
@@ -30,7 +34,7 @@ func _process(delta: float) -> void:
         if _world_to_region(player.global_position) != _last_center:
             _refresh_regions()
 
-    _load_next_region()
+    _load_pending_regions()
 
 func _setup_input_map() -> void:
     _add_key_action("move_forward", KEY_W)
@@ -62,6 +66,7 @@ func _refresh_regions() -> void:
 
     var required: Dictionary = {}
     required[center] = true
+
     if not _regions.has(center):
         _create_region(center)
 
@@ -87,16 +92,16 @@ func _refresh_regions() -> void:
             return a.distance_squared_to(center) < b.distance_squared_to(center)
     )
 
-func _load_next_region() -> void:
-    if _pending_regions.is_empty():
-        return
-
-    var coordinate: Vector2i = _pending_regions.pop_front()
-    if _regions.has(coordinate):
-        return
-    if coordinate.distance_to(_last_center) > float(load_radius) * 1.5:
-        return
-    _create_region(coordinate)
+func _load_pending_regions() -> void:
+    var loaded_this_frame: int = 0
+    while loaded_this_frame < regions_per_frame and not _pending_regions.is_empty():
+        var coordinate: Vector2i = _pending_regions.pop_front()
+        if _regions.has(coordinate):
+            continue
+        if coordinate.distance_to(_last_center) > float(load_radius) * 1.5:
+            continue
+        _create_region(coordinate)
+        loaded_this_frame += 1
 
 func _create_region(coordinate: Vector2i) -> void:
     var region_script: Script = preload("res://scripts/world/world_region.gd")
@@ -109,5 +114,13 @@ func _create_region(coordinate: Vector2i) -> void:
     )
     region.set_script(region_script)
     add_child(region)
+    region.connect(
+        "point_of_interest_discovered",
+        _on_point_of_interest_discovered
+    )
     region.call("configure", coordinate, region_size, terrain_resolution)
     _regions[coordinate] = region
+
+func _on_point_of_interest_discovered(region_coordinate: Vector2i) -> void:
+    point_of_interest_discovered.emit(region_coordinate)
+    print("Ponto de interesse descoberto na região: ", region_coordinate)
