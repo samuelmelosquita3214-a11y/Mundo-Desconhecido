@@ -12,6 +12,18 @@ var _button_centers: Dictionary[StringName, Vector2] = {}
 var _font: Font
 
 
+func _notification(what: int) -> void:
+	if (
+		what == NOTIFICATION_APPLICATION_FOCUS_OUT
+		or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT
+	):
+		_release_all_controls()
+
+
+func _exit_tree() -> void:
+	_release_all_controls()
+
+
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -102,7 +114,23 @@ func _set_axis_action(action: StringName, strength: float) -> void:
 
 func _release_movement_actions() -> void:
 	for action: StringName in [&"move_left", &"move_right", &"move_forward", &"move_back"]:
-		Input.action_release(action)
+		if InputMap.has_action(action):
+			Input.action_release(action)
+
+
+func _release_all_controls() -> void:
+	for action: StringName in [
+		&"move_left", &"move_right", &"move_forward", &"move_back",
+		&"jump", &"sprint", &"slide", &"parkour"
+	]:
+		if InputMap.has_action(action):
+			Input.action_release(action)
+	_joystick_index = -1
+	_joystick_origin = Vector2.ZERO
+	_joystick_vector = Vector2.ZERO
+	_button_touches.clear()
+	if is_inside_tree():
+		queue_redraw()
 
 
 func _is_action_still_pressed(action: StringName) -> bool:

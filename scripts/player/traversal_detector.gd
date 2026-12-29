@@ -103,6 +103,28 @@ func get_traversal_candidate(direction: Vector3) -> Dictionary:
 	return {"type": ObstacleType.BLOCKED}
 
 
+func is_traversal_path_clear(
+	start_position: Vector3,
+	control_position: Vector3,
+	target_position: Vector3
+) -> bool:
+	if _owner_body == null or _owner_collision == null or _owner_collision.shape == null:
+		return false
+	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var excluded: Array[RID] = [_owner_body.get_rid()]
+	for sample_index: int in range(1, 5):
+		var weight: float = float(sample_index) * 0.25
+		var inverse_weight: float = 1.0 - weight
+		var sample_position: Vector3 = (
+			start_position * inverse_weight * inverse_weight
+			+ control_position * 2.0 * inverse_weight * weight
+			+ target_position * weight * weight
+		)
+		if not _has_capsule_clearance(space_state, sample_position, excluded):
+			return false
+	return true
+
+
 func find_rail(direction: Vector3) -> Dictionary:
 	var flat_direction: Vector3 = Vector3(direction.x, 0.0, direction.z).normalized()
 	if flat_direction.length_squared() < 0.001:
@@ -138,7 +160,7 @@ func find_rail(direction: Vector3) -> Dictionary:
 	return {"rail": rail, "tangent": tangent}
 
 
-func is_over_rail() -> bool:
+func is_over_rail(expected_rail: Node3D = null) -> bool:
 	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	var origin: Vector3 = global_position + Vector3.UP * 0.8
 	var excluded: Array[RID] = []
@@ -155,7 +177,12 @@ func is_over_rail() -> bool:
 	if hit.is_empty():
 		return false
 	var collider: Object = hit.get("collider") as Object
-	return collider is Node and (collider as Node).is_in_group("parkour_rail")
+	if not collider is Node3D:
+		return false
+	var rail: Node3D = collider as Node3D
+	if not rail.is_in_group("parkour_rail"):
+		return false
+	return expected_rail == null or rail == expected_rail
 
 
 func has_wall_on_side(side: float) -> bool:
@@ -227,7 +254,9 @@ func _has_capsule_clearance(
 		return false
 	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
 	query.shape = _owner_collision.shape
-	query.transform = Transform3D(Basis.IDENTITY, target_position)
+	var shape_transform: Transform3D = _owner_collision.global_transform
+	shape_transform.origin += target_position - _owner_body.global_position
+	query.transform = shape_transform
 	query.collision_mask = collision_mask
 	query.exclude = excluded
 	query.collide_with_areas = false

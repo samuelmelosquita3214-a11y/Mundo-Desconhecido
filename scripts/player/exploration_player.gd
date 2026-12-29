@@ -52,6 +52,7 @@ var _traversal_target: Vector3 = Vector3.ZERO
 var _traversal_elapsed: float = 0.0
 var _traversal_duration: float = 0.0
 var _rail_direction: Vector3 = Vector3.ZERO
+var _active_rail: Node3D
 var _rail_remaining: float = 0.0
 var _rail_grace_remaining: float = 0.0
 var _jump_button_was_down: bool = false
@@ -190,7 +191,7 @@ func _update_state_logic(_delta: float) -> void:
 	if _slide_just_pressed and is_on_floor():
 		var current_speed: float = Vector2(velocity.x, velocity.z).length()
 		if current_speed >= movement_config.run_speed * 0.55:
-			_begin_slide()
+			_begin_slide(_get_movement_direction())
 			return
 
 	if _parkour_just_pressed and traversal_detector != null:
@@ -210,7 +211,7 @@ func _update_state_logic(_delta: float) -> void:
 			_begin_traversal(MovementState.VAULT, candidate.get("target", global_position) as Vector3, float(candidate.get("duration", 0.42)))
 			return
 		if obstacle_type == TraversalDetector.ObstacleType.SLIDE and is_on_floor():
-			_begin_slide()
+			_begin_slide(direction)
 			return
 		if obstacle_type == TraversalDetector.ObstacleType.BLOCKED:
 			_set_state(MovementState.BLOCKED)
@@ -329,11 +330,18 @@ func _get_movement_direction() -> Vector3:
 	return (camera_right * input_vector.x - camera_forward * input_vector.y).normalized()
 
 
-func _begin_slide() -> void:
+func _begin_slide(input_direction: Vector3 = Vector3.ZERO) -> void:
 	_slide_remaining = movement_config.slide_duration
 	var horizontal: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
 	if horizontal.length() < movement_config.slide_entry_speed:
-		horizontal = horizontal.normalized() * movement_config.slide_entry_speed
+		var slide_direction: Vector3 = horizontal.normalized()
+		if slide_direction.length_squared() < 0.001:
+			slide_direction = Vector3(input_direction.x, 0.0, input_direction.z).normalized()
+		if slide_direction.length_squared() < 0.001:
+			slide_direction = -global_basis.z
+			slide_direction.y = 0.0
+			slide_direction = slide_direction.normalized()
+		horizontal = slide_direction * movement_config.slide_entry_speed
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
 	_apply_slide_collision()
@@ -347,6 +355,16 @@ func _begin_traversal(next_state: MovementState, target_position: Vector3, durat
 	_traversal_elapsed = 0.0
 	var arc_height: float = 0.8 if next_state == MovementState.VAULT else 1.25
 	_traversal_control = (_traversal_start + _traversal_target) * 0.5 + Vector3.UP * arc_height
+	if (
+		traversal_detector == null
+		or not traversal_detector.is_traversal_path_clear(
+			_traversal_start,
+			_traversal_control,
+			_traversal_target
+		)
+	):
+		_set_state(MovementState.BLOCKED)
+		return
 	velocity = Vector3.ZERO
 	_set_state(next_state)
 
@@ -373,6 +391,10 @@ func _physics_traversal(delta: float) -> void:
 
 
 func _begin_rail_run(candidate: Dictionary, input_direction: Vector3) -> void:
+	_active_rail = candidate.get("rail") as Node3D
+	if _active_rail == null:
+		_set_state(MovementState.BLOCKED)
+		return
 	_rail_direction = Vector3(candidate.get("tangent", input_direction))
 	if _rail_direction.length_squared() < 0.001:
 		_rail_direction = input_direction
@@ -394,10 +416,15 @@ func _physics_rail_run(delta: float) -> void:
 	_rail_grace_remaining = maxf(_rail_grace_remaining - delta, 0.0)
 	var lost_rail: bool = (
 		traversal_detector == null
-		or (_rail_grace_remaining <= 0.0 and not traversal_detector.is_over_rail())
+		or not is_instance_valid(_active_rail)
+		or (
+			_rail_grace_remaining <= 0.0
+			and not traversal_detector.is_over_rail(_active_rail)
+		)
 	)
 	if _rail_remaining <= 0.0 or lost_rail or _jump_just_pressed:
 		velocity.y = movement_config.jump_velocity * 0.55 if _jump_just_pressed else -1.0
+		_active_rail = null
 		_set_state(MovementState.FALL)
 		return
 	var rail_speed: float = maxf(Vector2(velocity.x, velocity.z).length(), movement_config.run_speed)
@@ -406,6 +433,7 @@ func _physics_rail_run(delta: float) -> void:
 	move_and_slide()
 	if is_on_wall():
 		velocity.y = -1.0
+		_active_rail = null
 		_set_state(MovementState.FALL)
 
 
@@ -542,6 +570,11 @@ func _ensure_input_actions() -> void:
 func _add_key_action(action_name: StringName, keycode: Key) -> void:
 	if not InputMap.has_action(action_name):
 		InputMap.add_action(action_name)
+	for existing_event: InputEvent in InputMap.action_get_events(action_name):
+		if existing_event is InputEventKey:
+			var existing_key: InputEventKey = existing_event as InputEventKey
+			if existing_key.physical_keycode == keycode:
+				return
 	var event: InputEventKey = InputEventKey.new()
 	event.physical_keycode = keycode
 	InputMap.action_add_event(action_name, event)
