@@ -103,6 +103,10 @@ func _connect_mobile_controls() -> void:
 
 
 func _on_mobile_action_button_changed(action: StringName, pressed: bool) -> void:
+	if action == &"reset_test":
+		if pressed:
+			reset_test_position()
+		return
 	if not InputMap.has_action(action):
 		push_warning("ExplorationPlayer: ação mobile inexistente no InputMap: %s" % action)
 		return
