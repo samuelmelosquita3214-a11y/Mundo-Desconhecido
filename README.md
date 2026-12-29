@@ -59,6 +59,13 @@ Projeto 3D de exploração com movimentação e parkour contextual, desenvolvido
 - A malha de terreno reutiliza uma grade compacta de alturas para construir vértices e normais, evitando chamadas repetidas de cálculo trigonométrico.
 - A cena principal de validação não instancia o mundo procedural completo, preservando recursos durante o teste de parkour.
 
+## Sistema de fluxo e pontuação
+- HUD de primeira pessoa com pontuação, combo, último movimento e cronômetro.
+- Vault, Mantle, Wall Run, Rail Run, Slide e saltos adicionam pontos com multiplicador crescente.
+- Aterrissagens após movimentos aéreos concedem bônus; colisões que interrompem o fluxo encerram o combo.
+- O multiplicador tem limite configurável e janela de encadeamento para recompensar rotas fluidas sem pontuação infinita.
+- A pontuação é local à sessão e pode ser reiniciada junto com o teste.
+
 ## Arena de teste
 A arena temporária possui faixas separadas para Vault e Mantle, Slide sob passagem baixa, salto de vãos com plataformas de aterrissagem, Wall Run e Rail Run, câmera, colisão, reset e HUD.
 
