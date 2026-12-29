@@ -47,6 +47,7 @@ func _setup_input_map() -> void:
     _add_key_action("move_left", KEY_A)
     _add_key_action("move_right", KEY_D)
     _add_key_action("jump", KEY_SPACE)
+    _add_key_action("sprint", KEY_SHIFT)
 
 func _add_key_action(action_name: StringName, keycode: Key) -> void:
     if not InputMap.has_action(action_name):
@@ -221,6 +222,7 @@ func _create_region(coordinate: Vector2i) -> void:
         _discovered_points.has(coordinate)
     )
     _regions[coordinate] = region
+
 
 func _on_point_of_interest_discovered(region_coordinate: Vector2i) -> void:
     _discovered_points[region_coordinate] = true

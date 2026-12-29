@@ -1,13 +1,11 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world_manager.gd" id="1_world"]
 [ext_resource type="Script" path="res://scripts/player/exploration_player.gd" id="2_player"]
+[ext_resource type="PackedScene" path="res://scenes/player/articulated_character.tscn" id="3_rig"]
+[ext_resource type="Script" path="res://scripts/ui/mobile_controls.gd" id="4_mobile_controls"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_player"]
-radius = 0.42
-height = 1.8
-
-[sub_resource type="CapsuleMesh" id="CapsuleMesh_player"]
 radius = 0.42
 height = 1.8
 
@@ -47,8 +45,7 @@ script = ExtResource("2_player")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Player"]
 shape = SubResource("CapsuleShape3D_player")
 
-[node name="Visual" type="MeshInstance3D" parent="Player"]
-mesh = SubResource("CapsuleMesh_player")
+[node name="ArticulatedCharacter" parent="Player" instance=ExtResource("3_rig")]
 
 [node name="CameraPivot" type="Node3D" parent="Player"]
 position = Vector3(0, 1.4, 0)
@@ -60,3 +57,6 @@ margin = 0.2
 [node name="Camera3D" type="Camera3D" parent="Player/CameraPivot/SpringArm3D"]
 current = true
 fov = 75.0
+
+[node name="MobileControls" type="CanvasLayer" parent="."]
+script = ExtResource("4_mobile_controls")

@@ -30,5 +30,19 @@ jobs:
       - name: Run procedural world smoke tests
         run: godot --headless --path . --script res://tests/world_region_smoke_test.gd
 
+      - name: Run player controller smoke tests
+        run: godot --headless --path . --script res://tests/player_controller_smoke_test.gd
+
       - name: Launch main scene briefly
         run: godot --headless --path . --quit-after 5
+
+      - name: Package playable Godot project
+        uses: actions/upload-artifact@v4
+        with:
+          name: mundo-desconhecido-playable-project
+          path: |
+            .
+            !.git/**
+            !.godot/**
+          if-no-files-found: error
+          retention-days: 14
