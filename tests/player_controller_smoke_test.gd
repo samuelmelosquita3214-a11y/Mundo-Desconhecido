@@ -44,6 +44,14 @@ func _run_tests() -> void:
         _expect(int(player.get("movement_state")) == 2, "O controlador deve aceitar a transição para corrida.")
 
     _expect(main_scene.get_node_or_null("MobileControls") != null, "A cena deve conter o sistema de controles móveis.")
+    var starting_region: Node3D = main_scene.get_node_or_null("Region_0_0") as Node3D
+    _expect(starting_region != null, "A região inicial deve carregar.")
+    if starting_region != null:
+        for obstacle_index: int in range(1, 5):
+            _expect(
+                starting_region.get_node_or_null("ParkourObstacle_%d" % obstacle_index) != null,
+                "O percurso inicial deve conter o obstáculo %d." % obstacle_index
+            )
     main_scene.queue_free()
     await process_frame
 
