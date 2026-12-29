@@ -72,7 +72,7 @@ func _run_tests() -> void:
     for region_x in range(-8, 9):
         for region_z in range(-8, 9):
             var candidate := Vector2i(region_x, region_z)
-            if absi(hash(candidate)) % 6 == 0:
+            if candidate != Vector2i.ZERO and absi(hash(candidate)) % 6 == 0:
                 landmark_coordinate = candidate
                 found_landmark_region = true
                 break
@@ -112,6 +112,22 @@ func _run_tests() -> void:
             is_equal_approx(float(manager.call("get_planned_world_size_meters")), 4096.0),
             "A dimensão planejada do mundo deve ser 4.096 metros por lado."
         )
+        if found_landmark_region:
+            manager.call("_on_point_of_interest_discovered", landmark_coordinate)
+            manager.call("_create_region", landmark_coordinate)
+            var region_name: String = "Region_%d_%d" % [
+                landmark_coordinate.x,
+                landmark_coordinate.y
+            ]
+            var reloaded_poi: Node3D = manager.get_node_or_null(region_name) as Node3D
+            _expect(reloaded_poi != null, "O gerenciador deve recriar a região descoberta.")
+            if reloaded_poi != null:
+                var persistent_label := reloaded_poi.get_node_or_null(
+                    "DiscoveryArea/DiscoveryLabel"
+                ) as Label3D
+                _expect(persistent_label != null, "A região recriada deve conter o indicador.")
+                if persistent_label != null:
+                    _expect(persistent_label.visible, "O gerenciador deve restaurar o estado de descoberta.")
 
     if _failures == 0:
         print("WORLD REGION TESTS: PASS")
