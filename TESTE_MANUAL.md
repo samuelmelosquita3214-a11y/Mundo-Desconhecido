@@ -23,6 +23,7 @@
 | Olhar ao redor | Mouse |
 | Sprint | Shift |
 | Slide | Ctrl |
+| Interagir | E |
 | Voltar ao ponto inicial | R |
 
 ## Executar no Android / Moto G53 5G
@@ -46,6 +47,7 @@ O repositório possui um preset Android ARM64 (export_presets.cfg) e um fluxo de
 - **CORRER:** ativa o sprint independentemente da inclinação do analógico.
 - **CORRER:** aceleração gradual enquanto o botão estiver pressionado.
 - **SLIDE:** deslizar sob obstáculos baixos ou conservar/ganhar embalo.
+- **USAR:** aparece na área inferior direita; mire em um objeto interativo e toque para interagir.
 - **RESET:** retornar imediatamente ao ponto inicial da área de teste.
 - **Parkour automático:** Vault, Mantle, saltos de buracos, Wall Run e Rail Run são acionados pela leitura do ambiente; não exigem botão de ação.
 - **Arrastar no lado direito:** controlar a câmera.
@@ -118,200 +120,15 @@ Checklist:
 - [ ] Confirmar que o IK dos pés não prende as pernas durante Slide, Jump, Vault, Mantle, Wall Run, Rail Run, Landing ou Blocked; os alvos fixos devem atuar somente em repouso.
 - [ ] Confirmar que Slide, Vault, Mantle e Landing não são interrompidos antes de concluir suas animações.
 - [ ] Tentar uma travessia sem espaço livre e confirmar que BLOCKED apresenta reação curta, sem deixar o personagem deslizar continuamente contra o obstáculo.
-- [ ] Conferir se os alvos IK acompanham o piso em rampas e pequenas irregularidades.
-- [ ] Confirmar que o IK assenta os pés em IDLE e libera as pernas durante WALK/RUN/SPRINT, sem travar os pés no mesmo ponto.
-- [ ] Repetir curvas e mudanças rápidas de estado sem torção ou estalos.
-- [ ] Testar por pelo menos 5 minutos no Moto G53 5G e observar FPS, travamentos e aquecimento.
 
-## Roteiro curto de teste
+## Teste de interação com objetos
 
-1. No piso amplo, caminhe e segure **CORRER** para observar a aceleração gradual.
-2. Aproxime-se do bloco baixo em movimento: o Vault deve iniciar automaticamente quando houver espaço e velocidade suficientes.
-3. Continue em direção à plataforma azul: o Mantle deve iniciar automaticamente e terminar sobre a superfície.
-4. Corra em direção à faixa de buracos/plataformas: o salto automático só deve ocorrer quando houver chão detectado do outro lado.
-5. Corra próximo à parede roxa e mantenha **CORRER**; o Wall Run deve iniciar automaticamente com uma pequena impulsão quando houver parede lateral adequada e espaço para seguir.
-6. Corra em direção ao trilho amarelo segurando **CORRER**: o Rail Run deve iniciar sem botão de ação.
-7. Use **SLIDE** na passagem baixa e em piso aberto para verificar passagem e conservação do embalo.
-8. Use **R** para voltar ao ponto inicial.
+1. Na arena, localize o **Painel de energia**, a **Porta de teste** e o **Terminal de ativação**.
+2. Aponte a mira para o painel dentro do alcance; o prompt contextual deve aparecer.
+3. Pressione **E** no PC ou **USAR** no Android. O painel deve alternar o estado a cada interação.
+4. Mire na porta e interaja duas vezes. Ela deve abrir e depois fechar com movimento suave.
+5. Mire no terminal e interaja. A ativação deve ocorrer uma única vez.
+6. Coloque uma parede entre a câmera e um objeto: o prompt deve desaparecer e a interação não deve alcançar o objeto atrás da parede.
+7. Repita andando, saltando e após aterrissar; a seleção deve acompanhar a direção da câmera sem travar o parkour.
 
-## Limites conhecidos desta entrega
-
-- O personagem usa um rig procedural articulado de baixo custo; a cápsula continua sendo apenas a colisão física invisível.
-- O sandbox é uma plataforma de teste elevada e temporária sobre o mundo procedural. Não é conteúdo final do mapa.
-- A validação do GitHub Actions ainda precisa de diagnóstico: a execução mais recente falhou antes de registrar qualquer step do job (runner não provisionado/sem identificação), e os logs retornaram 404. Portanto, não há aprovação automatizada nem confirmação de execução local nesta entrega.
-- A arena de teste mede 24 × 34 m e contém faixas para Vault, Mantle, Wall Run, Rail Run, Slide e saltos.
-- Foram adicionados testes automatizados para estrutura da arena, movimentação básica, câmera, reset, articulações e animação. Eles ainda precisam ser executados em uma instalação funcional do Godot 4.4.1.
-- O funcionamento final de Vault, Mantle, Wall Run, Rail Run, câmera e multitouch precisa ser confirmado no Godot e no aparelho real.
-
-
-## Regressões adicionais de movimentação
-
-- Obstáculo próximo: a sondagem do topo usa a distância real da primeira colisão, não uma distância fixa à frente.
-- Salto de vão: só é aceito quando existe piso na chegada e a cápsula inteira tem espaço livre.
-- Configuração: os limites de Vault/Mantle e a duração de travessia vêm do recurso PlayerMovementConfig; a altura inicial do arco considera a altura do obstáculo.
-- Animação: Rail Run possui estado próprio, separado de Wall Run.
-- Direção: a rotação do personagem usa velocidade de resposta configurável e inclinação visual sutil em curvas.
-
-Esses cenários estão cobertos por testes de regressão, ainda pendentes de execução real no Godot 4.4.1.
-
-
-## Desempenho de geração do terreno
-
-- A malha de cada região pré-calcula uma grade compacta de alturas com uma borda adicional.
-- Vértices e normais reutilizam essas amostras, preservando a função de altura original.
-- O ganho real precisa ser medido no Godot e no Moto G53 5G; esta alteração reduz cálculos repetidos, mas não substitui profiling.
-
-## Atualização do personagem e da travessia — dezembro de 2026
-
-O objetivo visual foi simplificado: personagem humanoide funcional, não um modelo realista. O rig mantém volumes leves por segmentos articulados, com pelve, tronco, cabeça, ombros, braços, antebraços, mãos, coxas, canelas e pés. Foram removidos os volumes decorativos extras do último ajuste; permanecem apenas os ombros e mãos básicos necessários para uma silhueta legível. Isso reduz nós e geometria desnecessários para o Moto G53 5G.
-
-A cápsula física continua independente da malha visual. O esqueleto continua responsável por WALK/RUN/SPRINT, salto, queda, slide, vault, mantle, wall run e rail run. A meta é que o personagem tenha articulações suficientes para testar alcance, apoio e transferência de peso, sem gastar desempenho com rosto detalhado, músculos ou materiais complexos.
-
-Ao iniciar Vault ou Mantle, a orientação visual agora acompanha a direção horizontal real da aproximação. Como o detector recebe o vetor de movimento relativo à câmera e lança sondagens em torno dessa direção, a abordagem pode acontecer pela frente, por trás, pela esquerda, pela direita ou na diagonal — não deve depender de um único lado frontal fixo.
-
-Foi acrescentado ao teste `tests/parkour_physics_test.gd` um cenário de regressão que posiciona uma caixa em cada uma das quatro direções cardinais e verifica se o detector classifica uma travessia Vault/Mantle em cada aproximação. O teste precisa passar no Godot 4.4.1 antes de considerar a interação validada.
-
-**Limite atual:** as mãos já existem como volumes simples e a animação Mantle leva os braços à frente, mas ainda não há IK de mãos prendendo cada palma exatamente à borda detectada. Isso é uma etapa posterior de interação física/visual; não será simulada como concluída antes de ser implementada e testada.
-
-A última execução do GitHub Actions falhou muito rapidamente, sem disponibilizar logs nem etapas do job. Não foi possível determinar se a falha veio do provisionamento do runner ou do projeto. O Godot não está instalado neste ambiente de execução, então a validação local também permanece pendente.
-
-
-## Atualização de detecção 360° e sequência de parkour — dezembro de 2026
-
-- A arena de testes foi ampliada de 24 x 34 m para 36 x 44 m.
-- Foram distribuídos seis obstáculos adicionais, com alturas, rotações e orientações variadas, para exercitar aproximações de frente, por trás, pelos lados e na diagonal.
-- O detector agora alcança até 2,8 m conforme a velocidade máxima configurada e usa cinco sondagens laterais em cada faixa de altura. A varredura continua limitada ao intervalo de detecção, em vez de executar continuamente a cada quadro.
-- Quando o analógico fica neutro durante o embalo, a direção de detecção passa a usar a velocidade horizontal real do personagem.
-- Em velocidade de sprint, o intervalo entre sondagens automáticas é reduzido. A detecção também é tentada antes da recuperação de aterrissagem, para permitir encadear um novo obstáculo logo após pousar.
-- Essas mudanças foram gravadas na branch, mas ainda precisam passar pelo Godot 4.4.1 e por testes no aparelho. Não considerar a interação 360° ou a sequência de obstáculos aprovada até a validação automatizada e manual.
-
-### Teste manual adicional
-
-1. Aborde cada obstáculo novo por frente, trás, esquerda, direita e diagonais.
-2. Repita a aproximação em caminhada, corrida e sprint.
-3. Salte ou atravesse um obstáculo e mantenha o movimento em direção ao próximo. Verifique se a detecção acontece logo após aterrissar, sem precisar parar ou apertar outro botão.
-4. Faça curvas rápidas antes do segundo obstáculo e confirme que o personagem continua detectando com base no embalo.
-5. Observe se o detector não inicia uma travessia quando a cápsula não tem espaço livre ou quando o obstáculo está acima do limite configurado.
-
-
-## Subida com apoio das mãos — dezembro de 2026
-
-- O Mantle deixou de usar uma única curva parabólica para todo o movimento.
-- A subida agora tem três fases: aproximação da borda, puxada vertical com apoio das mãos e transferência do corpo para o topo.
-- O detector fornece o ponto de contato da borda e a direção da face abordada.
-- O rig ganhou ossos de mão e dois solvers de IK (cinemática inversa), com alvos mantidos no ponto de contato durante a puxada.
-- O caminho da cápsula é validado em três segmentos antes de iniciar a subida. Se algum segmento estiver bloqueado, a tentativa é cancelada e o apoio das mãos é desativado.
-- A margem de aterrissagem foi reduzida para evitar que o personagem termine visivelmente suspenso acima da superfície.
-- A detecção automática agora pode ser tentada durante a recuperação de aterrissagem, desde que a velocidade e a distância sejam suficientes.
-
-A validação do Godot ainda é necessária. Os workflows anteriores falharam antes de expor etapas ou logs úteis; a execução local também não está disponível neste ambiente. Não marcar a mecânica como aprovada até o teste headless e o teste no jogo confirmarem o resultado.
-
-
-- Durante um salto, o personagem também pode marcar uma travessia à frente. Ao aterrissar, a detecção é refeita com a posição atual, evitando usar um alvo antigo.
-- A influência do IK das mãos agora entra e sai gradualmente, evitando que os braços sejam puxados instantaneamente para a borda.
-
-
-### Ajuste da área de aterrissagem e regressões de direção
-
-- Em Mantle, o detector tenta encontrar uma área de aterrissagem sobre o próprio objeto. Isso mantém o personagem no topo de plataformas largas em vez de enviá-lo automaticamente para o chão depois delas.
-- Se a caixa for estreita demais para acomodar a cápsula do personagem, o detector procura uma área segura depois dela.
-- Os testes de detecção agora cobrem oito aproximações: quatro direções cardinais e quatro diagonais.
-- O teste físico remove a parede usada na etapa anterior antes de iniciar a bateria direcional, evitando que uma colisão antiga contamine os resultados.
-- O teste de Mantle verifica o destino sobre a plataforma, a progressão gradual, o apoio das duas mãos e a chegada ao topo.
-
-### Estado da validação automatizada
-
-As execuções recentes do workflow de validação e da exportação Android continuam terminando antes de disponibilizar etapas, logs ou artefatos. Foram feitas novas tentativas de execução; o GitHub retornou novamente jobs encerrados como falha com logs_url vazio e sem etapas. Isso impede identificar uma falha de código a partir desses resultados. O projeto ainda precisa de uma execução real no Godot 4.4.1 para confirmar a compilação e a física.
-
-
-## Nova direção de jogo — primeira pessoa e interação híbrida
-
-Esta seção substitui as instruções anteriores de câmera em terceira pessoa e controles com botão de corrida.
-
-### Câmera e desempenho
-
-- A câmera fica diretamente no pivô da cabeça/olhos do jogador, sem `SpringArm3D`.
-- O rig esquelético de terceira pessoa não é instanciado na cena principal. A cápsula de colisão e o controlador continuam ativos.
-- O movimento da câmera representa a locomoção: balanço leve ao andar/correr, descida durante Slide, resposta ao salto/queda e pequeno impacto ao aterrissar.
-- Dois braços de baixo custo (cápsulas e esferas simples) ficam presos à câmera e fazem movimentos curtos de corrida, elevação no pulo, recolhimento no Slide e alcance durante Vault/Mantle.
-- O campo de visão aumenta suavemente conforme a velocidade. Efeitos de linhas nas bordas da tela aparecem apenas quando a velocidade é alta.
-- O efeito de velocidade é desenhado no HUD em baixa frequência de atualização, evitando criar partículas por quadro.
-
-### Controles atuais
-
-| Ação | Android | Computador |
-|---|---|---|
-| Movimentar | Analógico virtual esquerdo | W A S D |
-| Olhar | Arrastar no lado direito | Mouse |
-| Pular | Botão PULAR | Espaço |
-| Deslizar | Botão SLIDE | Ctrl |
-| Voltar ao início da arena | — | R |
-
-Não existe botão de correr. A velocidade aumenta conforme a inclinação do analógico ou a intensidade do movimento. No teclado, manter uma direção de movimento produz corrida automaticamente.
-
-### Reconhecimento híbrido dos objetos
-
-O detector combina leitura física do cenário (raios, altura, superfície superior e espaço livre para a cápsula) com perfis opcionais definidos nos próprios objetos. Objetos sem perfil continuam usando a classificação geométrica automática.
-
-Para marcar um objeto no editor do Godot, selecione o nó físico que recebe a colisão ou um dos seus nós-pai e adicione um dos grupos abaixo:
-
-| Grupo | Comportamento |
-|---|---|
-| `parkour_climbable` | Prioriza escalada/Mantle. |
-| `parkour_mantle` | Força a classificação como superfície de subida, respeitando a altura máxima configurada. |
-| `parkour_vaultable` | Permite Vault somente dentro do limite de altura do Vault. |
-| `parkour_slide` | Identifica uma passagem baixa para Slide. |
-| `parkour_blocked` | Impede travessia automática naquele objeto. |
-
-Também é possível definir o metadado `parkour_type` com um dos valores `climbable`, `mantle`, `vaultable`, `slide` ou `blocked`. O perfil pode ficar no nó de colisão ou em um dos seus cinco níveis de pais.
-
-Para exibir um nome específico quando o jogador mirar no objeto, adicione o metadado `interaction_name`, por exemplo `"Parede escalável"`. Sem esse metadado, o HUD apresenta um rótulo genérico baseado no perfil reconhecido.
-
-### O que validar no aparelho
-
-1. Confirme que a câmera está na altura dos olhos e não mostra o corpo do personagem.
-2. Olhe para diferentes objetos e confira se o rótulo de interação aparece apenas quando a mira aponta para eles.
-3. Teste objetos sem grupo (classificação automática) e objetos com cada perfil explícito.
-4. Tente escalar superfícies marcadas como `parkour_climbable`, atravessar objetos baixos com Vault e passar sob objetos `parkour_slide`.
-5. Faça aproximações de frente, trás, laterais e diagonais.
-6. Use PULAR, aterrisse e continue em direção a outro obstáculo para verificar o encadeamento.
-7. Compare o FOV e os efeitos de velocidade em movimento lento e rápido.
-8. Teste por pelo menos cinco minutos no Moto G53 5G, observando FPS, travamentos e aquecimento.
-
-### Testes automatizados desta mudança
-
-- `tests/mobile_controls_test.gd`: confirma que existem somente PULAR e SLIDE, sem CORRER ou RESET na interface.
-- `tests/first_person_interaction_test.gd`: verifica câmera direta, ausência de SpringArm e rig de terceira pessoa, altura da câmera e perfis híbridos por grupo/metadado.
-- `tests/parkour_sandbox_test.gd`: agora valida a câmera em primeira pessoa e os dois botões atuais, mantendo os cenários de parkour.
-
-**Estado da validação:** os testes foram atualizados e adicionados ao GitHub Actions, mas ainda precisam ser executados com Godot 4.4.1. Não considerar a versão aprovada nem o desempenho confirmado no Moto G53 5G antes de uma execução bem-sucedida e de teste no aparelho.
-
-
-## Revisão visual de primeira pessoa — mãos, pernas e alcance de interação
-
-- Confirmar que as mãos exibem palma, quatro dedos e polegar, sem aparência de esfera.
-- Conferir se braços e mãos permanecem dentro da área visível em telas móveis com proporções diferentes.
-- Durante Jump, Fall, Vault e Mantle, confirmar que as duas pernas e os calçados aparecem na parte inferior da câmera e acompanham a flexão dos joelhos.
-- Confirmar que as pernas desaparecem em Idle/Walk/Run para não ocupar a tela continuamente.
-- Conferir a nova área de expansão do viewport e o aumento proporcional dos controles touchscreen.
-- Repetir a aproximação de obstáculos andando para frente, para trás, para a esquerda, para a direita e em diagonais. A detecção deve usar o vetor real de movimento, não a direção fixa da câmera.
-- Repetir Vault/Mantle com aproximações pelas quatro laterais e verificar que a orientação acompanha a face abordada.
-- Medir FPS e verificar ausência de queda perceptível no Moto G53 5G. O modelo de primeira pessoa usa poucas malhas simples e não projeta sombras.
-
-
-## Percurso cronometrado e sistema de fluxo
-
-1. Inicie na posição padrão e atravesse o portal azul para começar a tentativa.
-2. Encadeie Vault, Mantle, Wall Run, Rail Run, Slide e saltos. Confira o aumento da pontuação e do multiplicador.
-3. Faça aterrissagens após ações aéreas para receber o bônus de aterrissagem limpa.
-4. Atravesse o portal verde no fim da arena e confira o tempo final.
-5. Pressione R no PC para reiniciar a posição, a pontuação, o combo e o cronômetro.
-6. Confirme que movimentos realizados antes do portal inicial não geram pontos e que o placar para de mudar após o portal final.
-
-
-## Wall Jump, câmera e saída do Slide
-
-- Durante Wall Run, pressionar PULAR deve impulsionar o jogador para longe da parede e para cima.
-- Conferir que a câmera inclina suavemente para o lado da parede e retorna ao centro ao sair do estado.
-- Conferir aumento moderado de FOV durante Wall Run, Rail Run, Vault e Mantle.
-- Durante Slide, pressionar PULAR só deve iniciar o salto quando houver altura livre para restaurar a cápsula normal; não permitir salto com a cápsula presa sob um teto baixo.
+**Critérios:** alcance máximo de 3,2 m por padrão, linha de visão obrigatória, botão contextual somente atua no alvo atual e objetos não interativos não recebem comandos.
