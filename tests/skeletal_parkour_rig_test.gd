@@ -136,9 +136,23 @@ func _run_tests() -> void:
                 "A flexão do joelho deve direcionar a canela para trás (+Z), nunca para a frente."
             )
             _expect(
-                knee_rotation.get_angle() <= deg_to_rad(135.0),
-                "A flexão do joelho não pode ultrapassar 135 graus."
+                knee_rotation.get_angle() >= deg_to_rad(70.0)
+                and knee_rotation.get_angle() <= deg_to_rad(135.0),
+                "A corrida deve flexionar o joelho de forma suficiente, sem ultrapassar 135 graus."
             )
+            var sprint_animation: Animation = player.get_animation(&"parkour/sprint")
+            var sprint_knee_track: int = -1
+            for track_index: int in range(sprint_animation.get_track_count()):
+                if String(sprint_animation.track_get_path(track_index)) == "Skeleton3D:LeftLowerLeg":
+                    sprint_knee_track = track_index
+                    break
+            _expect(sprint_knee_track >= 0, "O sprint deve animar o joelho esquerdo.")
+            if sprint_knee_track >= 0:
+                var sprint_knee: Quaternion = sprint_animation.track_get_key_value(sprint_knee_track, 1)
+                _expect(
+                    sprint_knee.get_angle() <= deg_to_rad(135.0),
+                    "O sprint também deve respeitar o limite articular de 135 graus."
+                )
         _expect(
             left_thigh_track >= 0 and left_arm_track >= 0,
             "A corrida deve animar coxa e braço em contra-movimento."
