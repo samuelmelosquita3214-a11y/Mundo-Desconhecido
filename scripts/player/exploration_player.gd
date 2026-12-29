@@ -632,7 +632,7 @@ func _update_mantle_hand_support(active: bool) -> void:
     if not active:
         visual.set_mantle_hand_targets(Vector3.ZERO, Vector3.ZERO, false)
         return
-    var right: Vector3 = _mantle_surface_normal.cross(Vector3.UP).normalized()
+    var right: Vector3 = Vector3.UP.cross(_mantle_surface_normal).normalized()
     if right.length_squared() < 0.001:
         right = Vector3.RIGHT
     var left_hand: Vector3 = _mantle_contact_point - right * 0.22 + Vector3.UP * 0.025
