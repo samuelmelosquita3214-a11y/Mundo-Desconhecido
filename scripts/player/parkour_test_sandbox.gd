@@ -16,6 +16,7 @@ func _ready() -> void:
     _build_rail()
     _build_slide_lane()
     _build_jump_lane()
+    _build_directional_obstacle_field()
     if _player != null:
         _player.set_test_spawn(PLAYER_SPAWN)
 
@@ -23,19 +24,20 @@ func _ready() -> void:
 func _build_test_platform() -> void:
     var floor_color: Color = Color(0.24, 0.30, 0.27)
     # Piso dividido para criar um vão real na faixa de salto automático.
-    _create_box("FloorLeft", Vector3(-3.2, FLOOR_Y - 0.5, -13.0), Vector3(17.6, 1.0, 34.0), floor_color, true)
-    _create_box("FloorRight", Vector3(10.4, FLOOR_Y - 0.5, -13.0), Vector3(3.2, 1.0, 34.0), floor_color, true)
-    _create_box("FloorFront", Vector3(0.0, FLOOR_Y - 0.5, 0.25), Vector3(24.0, 1.0, 7.5), floor_color, true)
-    _create_box("FloorBack", Vector3(0.0, FLOOR_Y - 0.5, -22.75), Vector3(24.0, 1.0, 14.5), floor_color, true)
-    _create_label("ARENA DE TESTE  |  24 x 34 m", Vector3(0.0, FLOOR_Y + 0.12, 3.45))
+    # Arena ampliada para 36 x 44 m, mantendo o vão da faixa de salto.
+    _create_box("FloorLeft", Vector3(-6.2, FLOOR_Y - 0.5, -16.0), Vector3(23.6, 1.0, 44.0), floor_color, true)
+    _create_box("FloorRight", Vector3(13.4, FLOOR_Y - 0.5, -16.0), Vector3(9.2, 1.0, 44.0), floor_color, true)
+    _create_box("FloorFront", Vector3(0.0, FLOOR_Y - 0.5, 2.25), Vector3(36.0, 1.0, 7.5), floor_color, true)
+    _create_box("FloorBack", Vector3(0.0, FLOOR_Y - 0.5, -32.75), Vector3(36.0, 1.0, 10.5), floor_color, true)
+    _create_label("ARENA DE TESTE  |  36 x 44 m", Vector3(0.0, FLOOR_Y + 0.12, 3.45))
 
 
 func _build_boundaries() -> void:
     var boundary_color: Color = Color(0.16, 0.20, 0.22)
-    _create_box("NorthBoundary", Vector3(0.0, 0.55, 3.72), Vector3(24.0, 1.1, 0.45), boundary_color, true)
-    _create_box("SouthBoundary", Vector3(0.0, 0.55, -29.72), Vector3(24.0, 1.1, 0.45), boundary_color, true)
-    _create_box("WestBoundary", Vector3(-11.72, 0.55, -13.0), Vector3(0.45, 1.1, 33.0), boundary_color, true)
-    _create_box("EastBoundary", Vector3(11.72, 0.55, -13.0), Vector3(0.45, 1.1, 33.0), boundary_color, true)
+    _create_box("NorthBoundary", Vector3(0.0, 0.55, 6.22), Vector3(36.0, 1.1, 0.45), boundary_color, true)
+    _create_box("SouthBoundary", Vector3(0.0, 0.55, -38.22), Vector3(36.0, 1.1, 0.45), boundary_color, true)
+    _create_box("WestBoundary", Vector3(-17.72, 0.55, -16.0), Vector3(0.45, 1.1, 44.0), boundary_color, true)
+    _create_box("EastBoundary", Vector3(17.72, 0.55, -16.0), Vector3(0.45, 1.1, 44.0), boundary_color, true)
 
 
 func _build_vault_obstacle() -> void:
@@ -94,6 +96,72 @@ func _build_jump_lane() -> void:
     _create_box("JumpLandingTwo", Vector3(7.0, 0.10, -9.0), Vector3(2.4, 0.20, 2.2), Color(0.68, 0.54, 0.34), true)
     _create_box("JumpLandingThree", Vector3(7.0, 0.10, -13.5), Vector3(2.4, 0.20, 2.2), Color(0.74, 0.60, 0.38), true)
     _create_label("SALTO AUTOMÁTICO  |  BURACOS", Vector3(7.0, 1.55, -9.0))
+
+
+func _build_directional_obstacle_field() -> void:
+    # Caixas distribuídas em posições e rotações variadas para testar
+    # aproximações por todos os lados, inclusive em diagonais.
+    var positions: Array[Vector3] = [
+        Vector3(-12.0, FLOOR_Y + 0.42, -8.0),
+        Vector3(12.0, FLOOR_Y + 0.55, -8.0),
+        Vector3(-12.0, FLOOR_Y + 0.85, -22.0),
+        Vector3(12.0, FLOOR_Y + 0.72, -22.0),
+        Vector3(-5.0, FLOOR_Y + 0.48, -31.0),
+        Vector3(5.0, FLOOR_Y + 0.62, -31.0)
+    ]
+    var sizes: Array[Vector3] = [
+        Vector3(2.6, 0.84, 0.65),
+        Vector3(3.0, 1.1, 0.75),
+        Vector3(2.8, 1.7, 0.8),
+        Vector3(3.2, 1.44, 0.7),
+        Vector3(2.4, 0.96, 0.65),
+        Vector3(2.8, 1.24, 0.7)
+    ]
+    var rotations: Array[float] = [0.0, PI * 0.5, PI, -PI * 0.5, PI * 0.25, -PI * 0.25]
+    for index: int in range(positions.size()):
+        _create_rotated_box(
+            "DirectionalObstacle_%02d" % index,
+            positions[index],
+            sizes[index],
+            rotations[index],
+            Color(0.58 + float(index % 2) * 0.08, 0.43, 0.30)
+        )
+        _create_label("TESTE 360", positions[index] + Vector3.UP * (sizes[index].y + 0.25))
+
+
+func _create_rotated_box(
+    node_name: String,
+    box_position: Vector3,
+    box_size: Vector3,
+    rotation_y: float,
+    color: Color
+) -> void:
+    var root: Node3D = Node3D.new()
+    root.name = node_name
+    root.position = box_position
+    root.rotation.y = rotation_y
+    add_child(root)
+
+    var mesh_instance: MeshInstance3D = MeshInstance3D.new()
+    var box_mesh: BoxMesh = BoxMesh.new()
+    box_mesh.size = box_size
+    mesh_instance.mesh = box_mesh
+    var material: StandardMaterial3D = StandardMaterial3D.new()
+    material.albedo_color = color
+    material.roughness = 0.86
+    mesh_instance.material_override = material
+    root.add_child(mesh_instance)
+
+    var body: StaticBody3D = StaticBody3D.new()
+    body.name = "CollisionBody"
+    body.collision_layer = 1
+    body.collision_mask = 1
+    var collision: CollisionShape3D = CollisionShape3D.new()
+    var shape: BoxShape3D = BoxShape3D.new()
+    shape.size = box_size
+    collision.shape = shape
+    body.add_child(collision)
+    root.add_child(body)
 
 
 func _create_box(
