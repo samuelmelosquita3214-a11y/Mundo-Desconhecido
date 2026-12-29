@@ -6,14 +6,6 @@ class_name SkeletalParkourRig
 @export_range(0.2, 1.0, 0.05) var foot_probe_distance: float = 0.72
 @export_flags_3d_physics var foot_collision_mask: int = 1
 
-const BONE_NAMES: Array[StringName] = [
-    &"Hips", &"Spine", &"Chest", &"Neck", &"Head",
-    &"LeftShoulder", &"LeftUpperArm", &"LeftForearm",
-    &"RightShoulder", &"RightUpperArm", &"RightForearm",
-    &"LeftUpperLeg", &"LeftLowerLeg", &"LeftFoot",
-    &"RightUpperLeg", &"RightLowerLeg", &"RightFoot"
-]
-
 var _skeleton: Skeleton3D
 var _animation_player: AnimationPlayer
 var _animation_tree: AnimationTree
