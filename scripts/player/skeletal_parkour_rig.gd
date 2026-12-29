@@ -291,7 +291,14 @@ func _make_animation(values: Dictionary, animation_name: String) -> Animation:
         return _make_action_animation(animation_name)
 
     var animation: Animation = Animation.new()
-    animation.length = 1.05 if animation_name == "walk" else (0.68 if animation_name == "run" else (0.56 if animation_name == "sprint" else 0.8))
+    if animation_name == "idle":
+        animation.length = 3.2
+    elif animation_name == "walk":
+        animation.length = 1.05
+    elif animation_name == "run":
+        animation.length = 0.68
+    else:
+        animation.length = 0.56
     animation.loop_mode = Animation.LOOP_LINEAR
     var leg_amount: float = float(values["leg"])
     var arm_amount: float = float(values["arm"])
@@ -342,6 +349,15 @@ func _make_animation(values: Dictionary, animation_name: String) -> Animation:
         Vector3.ZERO
     ])
     _add_axis_rotation_track(animation, &"Chest", Vector3.UP, [0.0, chest_twist, 0.0, -chest_twist, 0.0])
+    _add_rotation_track(animation, &"Head", [0.0, -locomotion_spine_amount * 0.16, 0.0, locomotion_spine_amount * 0.16, 0.0])
+    var idle_breath: float = 0.012 if animation_name == "idle" else 0.0
+    _add_position_track(animation, &"Chest", [
+        Vector3.ZERO,
+        Vector3(0.0, idle_breath * 0.5, 0.0),
+        Vector3(0.0, idle_breath, 0.0),
+        Vector3(0.0, idle_breath * 0.5, 0.0),
+        Vector3.ZERO
+    ])
 
     var pelvis_bob: float = 0.025 if animation_name == "walk" else (0.045 if is_run else 0.0)
     _add_position_track(animation, &"Hips", [
