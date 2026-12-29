@@ -20,8 +20,9 @@ const STATE_STEP_UP: StringName = &"step_up"
 
 @export_group("Salto")
 @export var jump_velocity: float = 5.8
+@export_range(3.0, 7.0, 0.1) var air_jump_velocity: float = 5.2
 @export_range(0.0, 0.3, 0.01) var jump_buffer_seconds: float = 0.12
-
+@export_range(0.0, 0.3, 0.01) var coyote_time_seconds: float = 0.10
 
 @export_group("Câmera")
 @export var mouse_sensitivity: float = 0.0025
@@ -46,7 +47,8 @@ const STATE_STEP_UP: StringName = &"step_up"
 var _gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity"))
 var _jump_buffer_remaining: float = 0.0
 var _coyote_remaining: float = 0.0
-var _air_jump_available: bool = true
+var _air_jump_available: bool = false
+var _ground_jump_performed: bool = false
 var _movement_state: StringName = STATE_IDLE
 var _animation_clock: float = 0.0
 var _landing_strength: float = 0.0
@@ -201,6 +203,7 @@ func _update_jump_timers(delta: float) -> void:
     if is_on_floor():
         _coyote_remaining = coyote_time_seconds
         _air_jump_available = true
+        _ground_jump_performed = false
         if velocity.y < 0.0:
             velocity.y = -0.5
     else:
@@ -210,8 +213,10 @@ func _update_jump_timers(delta: float) -> void:
         velocity.y = jump_velocity
         _jump_buffer_remaining = 0.0
         _coyote_remaining = 0.0
+        _ground_jump_performed = true
     elif (
         _jump_buffer_remaining > 0.0
+        and _ground_jump_performed
         and _air_jump_available
         and not is_on_floor()
     ):
