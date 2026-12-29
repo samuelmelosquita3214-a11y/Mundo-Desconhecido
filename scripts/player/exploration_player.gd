@@ -139,6 +139,10 @@ func _update_state_logic(_delta: float) -> void:
 		)
 		return
 
+	if _landing_remaining > 0.0 and is_on_floor():
+		_set_state(MovementState.LANDING)
+		return
+
 	if Input.is_action_just_pressed("slide") and is_on_floor():
 		var current_speed: float = Vector2(velocity.x, velocity.z).length()
 		if current_speed >= movement_config.run_speed * 0.55:
@@ -155,6 +159,12 @@ func _update_state_logic(_delta: float) -> void:
 			return
 		if obstacle_type == TraversalDetector.ObstacleType.VAULT:
 			_begin_traversal(MovementState.VAULT, 0.45, 3.0)
+			return
+		if obstacle_type == TraversalDetector.ObstacleType.SLIDE and is_on_floor():
+			_begin_slide()
+			return
+		if obstacle_type == TraversalDetector.ObstacleType.BLOCKED:
+			_set_state(MovementState.BLOCKED)
 			return
 
 	if (
@@ -332,7 +342,7 @@ func _apply_camera_look(relative_motion: Vector2) -> void:
 	)
 
 
-func _update_visuals(delta: float, impact_speed: float) -> void:
+func _update_visuals(delta: float, _impact_speed: float) -> void:
 	_visual_clock += delta
 	if camera != null:
 		var target_fov: float = _camera_base_fov
