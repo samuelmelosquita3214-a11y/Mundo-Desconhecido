@@ -20,10 +20,8 @@
 |---|---|
 | Movimentar | W A S D |
 | Olhar ao redor | Mouse |
-| Pular | Espaço |
 | Correr | Shift |
 | Slide | Ctrl |
-| Vault / Mantle / Rail Run | E |
 | Voltar ao ponto inicial | R |
 
 ## Executar no Android / Moto G53 5G
@@ -40,12 +38,11 @@
 ### Controles touchscreen
 
 - **Analógico inferior esquerdo:** movimentação.
-- **PULO:** salto.
-- **CORRER:** sprint (segure).
-- **SLIDE:** deslizar.
-- **AÇÃO:** Vault, Mantle ou Rail Run, conforme o obstáculo à frente.
+- **CORRER:** aceleração gradual enquanto o botão estiver pressionado.
+- **SLIDE:** deslizar sob obstáculos baixos ou conservar/ganhar embalo.
+- **Parkour automático:** Vault, Mantle, saltos de buracos, Wall Run e Rail Run são acionados pela leitura do ambiente; não exigem botão de ação.
 - **Arrastar no lado direito:** controlar a câmera.
-- **RESET (canto superior direito):** voltar ao ponto inicial.
+- **Tecla R (no computador):** voltar ao ponto inicial.
 - O topo da tela mostra FPS e estado atual do personagem.
 
 ## Verificação do rig e das poses
@@ -76,14 +73,14 @@ Checklist adicional:
 
 ## Roteiro curto de teste
 
-1. No piso amplo, caminhe, corra, use sprint e slide.
-2. Teste salto normal, solte o botão durante a subida para verificar salto variável e tente saltar pouco depois de sair de uma borda (coyote time).
-3. Para testar jump buffer, pressione pulo imediatamente antes de tocar o chão.
-4. Avance até o bloco baixo e pressione **AÇÃO/E** para Vault.
-5. Continue até a plataforma azul e pressione **AÇÃO/E** para Mantle.
-6. Ao lado da parede roxa, salte e mantenha sprint enquanto estiver no ar para tentar Wall Run.
-7. Chegue ao trilho amarelo e pressione **AÇÃO/E** para Rail Run.
-8. Use **R** ou **RESET** para recomeçar sem fechar o jogo.
+1. No piso amplo, caminhe e segure **CORRER** para observar a aceleração gradual.
+2. Aproxime-se do bloco baixo em movimento: o Vault deve iniciar automaticamente quando houver espaço e velocidade suficientes.
+3. Continue em direção à plataforma azul: o Mantle deve iniciar automaticamente e terminar sobre a superfície.
+4. Corra em direção à faixa de buracos/plataformas: o salto automático só deve ocorrer quando houver chão detectado do outro lado.
+5. Corra próximo à parede roxa e mantenha **CORRER**; o Wall Run deve ser reconhecido quando o personagem estiver no ar e houver parede lateral válida.
+6. Corra em direção ao trilho amarelo segurando **CORRER**: o Rail Run deve iniciar sem botão de ação.
+7. Use **SLIDE** na passagem baixa e em piso aberto para verificar passagem e conservação do embalo.
+8. Use **R** para voltar ao ponto inicial.
 
 ## Limites conhecidos desta entrega
 
