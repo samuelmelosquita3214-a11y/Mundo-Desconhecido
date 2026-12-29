@@ -129,6 +129,31 @@ func _run_tests() -> void:
         manager.add_child(test_player)
         root.add_child(manager)
 
+        var world_bounds := manager.get_node_or_null("WorldBounds") as Node3D
+        _expect(world_bounds != null, "O mundo deve criar limites físicos.")
+        if world_bounds != null:
+            _expect(world_bounds.get_child_count() == 4, "O mundo deve possuir quatro paredes de limite.")
+            _expect(
+                world_bounds.get_node_or_null("NorthBoundary/CollisionShape3D") != null,
+                "O limite norte deve possuir colisão."
+            )
+        _expect(
+            bool(manager.call("_is_region_inside_world", Vector2i(-32, -32))),
+            "A região do canto inicial deve estar dentro do mundo."
+        )
+        _expect(
+            not bool(manager.call("_is_region_inside_world", Vector2i(32, 0))),
+            "Regiões além da borda planejada não devem ser carregadas."
+        )
+        var clamped_coordinate: Vector2i = manager.call(
+            "_clamp_region_to_world",
+            Vector2i(99, -99)
+        )
+        _expect(
+            clamped_coordinate == Vector2i(31, -32),
+            "Coordenadas fora do mapa devem ser limitadas às regiões de borda."
+        )
+
         _expect(_count_regions(manager) == 1, "O gerenciador deve criar a região central imediatamente.")
         manager.call("_load_pending_regions")
         _expect(_count_regions(manager) == 2, "O gerenciador deve carregar no máximo uma região por chamada.")
