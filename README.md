@@ -16,7 +16,10 @@ Projeto de exploração 3D em Godot 4, com mundo procedural expansível e foco e
 - Hierarquia de pivôs independentes: pescoço, cabeça, ombros, cotovelos, pulsos, quadris, joelhos e tornozelos.
 - Segmentos visuais separados para braços, antebraços, mãos, coxas, canelas e pés.
 - Dedos simplificados opcionais para manter o custo geométrico baixo.
-- Animação procedural inicial de repouso, caminhada, corrida e salto; as articulações são suavizadas por interpolação.
+- Animação procedural de repouso, caminhada, corrida, salto e aterrissagem, com suavização independente das articulações.
+- Ritmo das passadas acompanha a velocidade real do personagem; tronco e pelve compensam deslocamentos laterais.
+- Salto com tolerância de borda (coyote time), fila curta de comando (jump buffer) e altura variável conforme o tempo de pressão.
+- Aceleração e desaceleração separadas para solo e ar, com controle aéreo ajustável.
 - O modelo visual é independente da cápsula de colisão, evitando colisões instáveis causadas pelas peças móveis.
 
 ## Desempenho e renderização
@@ -27,7 +30,8 @@ Projeto de exploração 3D em Godot 4, com mundo procedural expansível e foco e
 
 ## Controles provisórios para computador
 - WASD: movimentar.
-- Espaço: pular.
+- Espaço: pular (soltar cedo reduz a altura do salto).
+- O controle de movimento usa WASD; o teclado é apenas o esquema provisório para testes no computador.
 - Mouse: girar a câmera.
 - Esc: liberar o mouse.
 
