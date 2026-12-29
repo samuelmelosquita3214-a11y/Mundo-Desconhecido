@@ -228,28 +228,6 @@ func _attach_sphere(
     attachment.add_child(mesh_instance)
 
 
-func _attach_ellipsoid(
-    bone_name: StringName,
-    node_name: String,
-    local_position: Vector3,
-    dimensions: Vector3,
-    color: Color
-) -> void:
-    var attachment: BoneAttachment3D = _make_attachment(bone_name, node_name)
-    var mesh_instance: MeshInstance3D = MeshInstance3D.new()
-    mesh_instance.name = "Mesh"
-    var mesh: SphereMesh = SphereMesh.new()
-    mesh.radius = 0.5
-    mesh.height = 1.0
-    mesh.radial_segments = 16
-    mesh.rings = 8
-    mesh_instance.mesh = mesh
-    mesh_instance.position = local_position
-    mesh_instance.scale = dimensions * 2.0
-    mesh_instance.material_override = _material(color)
-    attachment.add_child(mesh_instance)
-
-
 func _attach_box(
     bone_name: StringName,
     node_name: String,
