@@ -36,6 +36,7 @@ var _auto_parkour_probe_remaining: float = 0.0
 var _auto_parkour_cooldown: float = 0.0
 var _wall_run_remaining: float = 0.0
 var _landing_remaining: float = 0.0
+var _blocked_remaining: float = 0.0
 var _slide_shape: CapsuleShape3D
 var _standing_shape: Shape3D
 var _standing_collision_position: Vector3
@@ -210,11 +211,16 @@ func _update_input_timers(delta: float) -> void:
     _slide_remaining = maxf(_slide_remaining - delta, 0.0)
     _wall_run_remaining = maxf(_wall_run_remaining - delta, 0.0)
     _landing_remaining = maxf(_landing_remaining - delta, 0.0)
+    _blocked_remaining = maxf(_blocked_remaining - delta, 0.0)
 
 
 func _update_state_logic(_delta: float) -> void:
     if _landing_remaining > 0.0 and is_on_floor():
         _set_state(MovementState.LANDING)
+        return
+
+    if _blocked_remaining > 0.0 and is_on_floor():
+        _set_state(MovementState.BLOCKED)
         return
 
     if _slide_just_pressed and is_on_floor():
@@ -343,6 +349,14 @@ func _apply_vertical_physics(delta: float) -> void:
 
 
 func _apply_horizontal_physics(delta: float) -> void:
+    if _blocked_remaining > 0.0 and is_on_floor():
+        var blocked_velocity: Vector2 = Vector2(velocity.x, velocity.z).move_toward(
+            Vector2.ZERO,
+            movement_config.ground_friction * delta
+        )
+        velocity.x = blocked_velocity.x
+        velocity.z = blocked_velocity.y
+        return
     var direction: Vector3 = _get_movement_direction()
     var horizontal: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
 
@@ -476,6 +490,9 @@ func _begin_traversal(
         if attempt < 8:
             _traversal_control.y += 0.25
     if not path_clear:
+        _blocked_remaining = movement_config.blocked_reaction_duration
+        velocity.x = 0.0
+        velocity.z = 0.0
         _set_state(MovementState.BLOCKED)
         return
     velocity = Vector3.ZERO
@@ -506,6 +523,9 @@ func _physics_traversal(delta: float) -> void:
 func _begin_rail_run(candidate: Dictionary, input_direction: Vector3) -> void:
     _active_rail = candidate.get("rail") as Node3D
     if _active_rail == null:
+        _blocked_remaining = movement_config.blocked_reaction_duration
+        velocity.x = 0.0
+        velocity.z = 0.0
         _set_state(MovementState.BLOCKED)
         return
     _rail_direction = Vector3(candidate.get("tangent", input_direction))
@@ -740,6 +760,7 @@ func reset_test_position() -> void:
     _auto_parkour_cooldown = 0.0
     _wall_run_remaining = 0.0
     _landing_remaining = 0.0
+    _blocked_remaining = 0.0
     _active_rail = null
     _wall_run_direction = Vector3.ZERO
     _wall_run_normal = Vector3.ZERO
