@@ -20,8 +20,11 @@ func _run_tests() -> void:
     await physics_frame
 
     _expect(main.get_script() == null, "A raiz da cena de teste não deve executar o WorldManager procedural.")
-    var floor_root: Node3D = main.get_node_or_null("TestSandbox/TestFloor") as Node3D
-    _expect(floor_root != null, "A arena deve criar o piso principal.")
+    var floor_root: Node3D = main.get_node_or_null("TestSandbox/FloorLeft") as Node3D
+    _expect(floor_root != null, "A arena deve criar os segmentos de piso.")
+    _expect(main.get_node_or_null("TestSandbox/FloorRight") != null, "O piso deve manter a faixa lateral direita.")
+    _expect(main.get_node_or_null("TestSandbox/FloorFront") != null, "O piso deve manter a área inicial.")
+    _expect(main.get_node_or_null("TestSandbox/FloorBack") != null, "O piso deve manter a área após o vão.")
     if floor_root != null:
         var floor_visual: MeshInstance3D = floor_root.get_node_or_null("Visual") as MeshInstance3D
         var floor_collision: CollisionShape3D = floor_root.get_node_or_null("CollisionBody/CollisionShape3D") as CollisionShape3D
@@ -32,8 +35,8 @@ func _run_tests() -> void:
             _expect(floor_mesh != null, "O piso deve usar geometria simples.")
             if floor_mesh != null:
                 _expect(
-                    floor_mesh.size.distance_to(Vector3(24.0, 1.0, 34.0)) < 0.001,
-                    "A arena deve permanecer compacta em 24 x 34 metros."
+                    floor_mesh.size.distance_to(Vector3(17.6, 1.0, 34.0)) < 0.001,
+                    "O segmento lateral deve manter geometria compacta."
                 )
 
     _expect(main.get_node_or_null("TestSandbox/VaultObstacle") != null, "A arena deve conter o obstáculo de Vault.")
@@ -41,7 +44,7 @@ func _run_tests() -> void:
     _expect(main.get_node_or_null("TestSandbox/WallRunWall") != null, "A arena deve conter a parede de Wall Run.")
     _expect(main.get_node_or_null("TestSandbox/ParkourRail") != null, "A arena deve conter o trilho de Rail Run.")
     _expect(main.get_node_or_null("TestSandbox/SlideGateTop") != null, "A arena deve conter a passagem de Slide.")
-    _expect(main.get_node_or_null("TestSandbox/JumpStepTwo") != null, "A arena deve conter plataformas de salto.")
+    _expect(main.get_node_or_null("TestSandbox/JumpLandingTwo") != null, "A arena deve conter uma plataforma de aterrissagem após o vão.")
 
     var player: ExplorationPlayer = main.get_node_or_null("Player") as ExplorationPlayer
     _expect(player != null, "A cena deve instanciar o controlador do jogador.")
@@ -58,9 +61,32 @@ func _run_tests() -> void:
         player.reset_test_position()
         _expect(player.global_position.distance_to(Vector3(0.0, 0.95, 2.5)) < 0.05, "O reset deve devolver o jogador ao spawn.")
         _expect(player.collision_shape.shape == player.get("_standing_shape"), "O reset deve restaurar a colisão em pé.")
+        _expect(not InputMap.has_action("jump"), "O jogo não deve exigir botão manual de pulo.")
+        _expect(not InputMap.has_action("parkour"), "O jogo não deve exigir botão manual de ação de parkour.")
+
+        player.global_position = Vector3(7.0, 1.15, -4.7)
+        await physics_frame
+        var detector: TraversalDetector = player.get_node_or_null("TraversalDetector") as TraversalDetector
+        _expect(detector != null, "O jogador deve possuir detector de travessia.")
+        if detector != null:
+            _expect(
+                detector.has_gap_ahead(Vector3(0.0, 0.0, -1.0)),
+                "O detector deve reconhecer o vão quando há uma plataforma segura do outro lado."
+            )
+            Input.action_press("move_forward")
+            player.velocity = Vector3(0.0, 0.0, -6.0)
+            var automatic_jump_started: bool = bool(player.call("_try_automatic_parkour"))
+            _expect(automatic_jump_started, "O parkour deve iniciar o salto automaticamente diante do vão.")
+            _expect(player.velocity.y > 0.0, "O salto automático deve aplicar impulso vertical.")
+            Input.action_release("move_forward")
+        player.reset_test_position()
 
     var mobile_overlay: Control = main.get_node_or_null("MobileControls/Overlay") as Control
     _expect(mobile_overlay != null, "A cena deve incluir a camada de controles touchscreen.")
+    if mobile_overlay != null:
+        var mobile_buttons: Dictionary = mobile_overlay.get("_button_centers")
+        _expect(mobile_buttons.size() == 2, "O HUD mobile deve exibir somente dois botões de ação.")
+        _expect(mobile_buttons.has(&"sprint") and mobile_buttons.has(&"slide"), "Os botões devem ser CORRER e SLIDE.")
 
     var visual_rig: Node3D = main.get_node_or_null("Player/Visual") as Node3D
     _expect(visual_rig != null and visual_rig.has_node("Hips/Torso"), "O personagem deve carregar o rig articulado.")
