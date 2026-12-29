@@ -137,6 +137,17 @@ func _run_tests() -> void:
             is_equal_approx(float(manager.call("get_planned_world_size_meters")), 4096.0),
             "A dimensão planejada do mundo deve ser 4.096 metros por lado."
         )
+
+        test_player.position = Vector3(320.0, 3.0, 0.0)
+        manager.call("_refresh_regions")
+        var active_regions: Dictionary = manager.get("_regions")
+        var pending_regions: Array = manager.get("_pending_regions")
+        _expect(active_regions.size() == 1, "Ao mudar de setor, regiões distantes devem sair do conjunto ativo.")
+        _expect(pending_regions.size() == 8, "Ao mudar de setor, a fila deve ser refeita para o novo entorno.")
+        manager.call("_load_pending_regions")
+        active_regions = manager.get("_regions")
+        _expect(active_regions.size() == 2, "O novo entorno deve continuar carregando incrementalmente.")
+
         if found_landmark_region:
             manager.call("_on_point_of_interest_discovered", landmark_coordinate)
             manager.call("_create_region", landmark_coordinate)
