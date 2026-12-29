@@ -67,6 +67,32 @@ func _run_tests() -> void:
         "A altura do terreno deve ser contínua entre duas regiões vizinhas."
     )
 
+    var landmark_coordinate := Vector2i.ZERO
+    var found_landmark_region: bool = false
+    for region_x in range(-8, 9):
+        for region_z in range(-8, 9):
+            var candidate := Vector2i(region_x, region_z)
+            if absi(hash(candidate)) % 6 == 0:
+                landmark_coordinate = candidate
+                found_landmark_region = true
+                break
+        if found_landmark_region:
+            break
+
+    _expect(found_landmark_region, "Deve existir uma coordenada determinística para um ponto de interesse.")
+    if found_landmark_region:
+        var restored_region := Node3D.new()
+        restored_region.set_script(region_script)
+        root.add_child(restored_region)
+        restored_region.call("configure", landmark_coordinate, 64.0, 24, true)
+        await process_frame
+        var restored_label := restored_region.get_node_or_null(
+            "DiscoveryArea/DiscoveryLabel"
+        ) as Label3D
+        _expect(restored_label != null, "O ponto de interesse deve criar seu indicador.")
+        if restored_label != null:
+            _expect(restored_label.visible, "A descoberta deve continuar visível após recarregar a região.")
+
     if _failures == 0:
         print("WORLD REGION TESTS: PASS")
         quit(0)
