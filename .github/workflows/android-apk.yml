@@ -74,6 +74,28 @@ jobs:
           set -euo pipefail
           godot --headless --editor --path . --quit 2>&1 | tee ci-logs/01-import-project.log
 
+      - name: Export debug APK for ARM64
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ runner.temp }}/android-debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/android
+          godot --headless --path . --export-debug "Android" build/android/Mundo-Desconhecido-debug.apk
+          test -s build/android/Mundo-Desconhecido-debug.apk
+          file build/android/Mundo-Desconhecido-debug.apk
+
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mundo-Desconhecido-Android-APK
+          path: build/android/Mundo-Desconhecido-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+
       - name: Run world generation smoke tests
         shell: bash
         run: |
@@ -129,27 +151,6 @@ jobs:
         run: |
           set -euo pipefail
           godot --headless --path . --quit-after 120 2>&1 | tee ci-logs/09-main-scene.log
-
-      - name: Export debug APK for ARM64
-        env:
-          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ runner.temp }}/android-debug.keystore
-          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
-          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p build/android
-          godot --headless --path . --export-debug "Android" build/android/Mundo-Desconhecido-debug.apk
-          test -s build/android/Mundo-Desconhecido-debug.apk
-          file build/android/Mundo-Desconhecido-debug.apk
-
-      - name: Upload installable APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: Mundo-Desconhecido-Android-APK
-          path: build/android/Mundo-Desconhecido-debug.apk
-          if-no-files-found: error
-          retention-days: 14
 
       - name: Upload Android build diagnostics
         if: always()
