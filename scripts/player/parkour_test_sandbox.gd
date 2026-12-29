@@ -90,9 +90,9 @@ func _build_slide_lane() -> void:
 
 
 func _build_jump_lane() -> void:
-    _create_box("JumpStepOne", Vector3(7.0, 0.28, -4.5), Vector3(2.4, 0.56, 2.2), Color(0.62, 0.48, 0.30), true)
-    _create_box("JumpStepTwo", Vector3(7.0, 0.48, -9.0), Vector3(2.4, 0.96, 2.2), Color(0.68, 0.54, 0.34), true)
-    _create_box("JumpStepThree", Vector3(7.0, 0.36, -13.5), Vector3(2.4, 0.72, 2.2), Color(0.74, 0.60, 0.38), true)
+    _create_box("JumpLandingOne", Vector3(7.0, 0.10, -4.5), Vector3(2.4, 0.20, 2.2), Color(0.62, 0.48, 0.30), true)
+    _create_box("JumpLandingTwo", Vector3(7.0, 0.10, -9.0), Vector3(2.4, 0.20, 2.2), Color(0.68, 0.54, 0.34), true)
+    _create_box("JumpLandingThree", Vector3(7.0, 0.10, -13.5), Vector3(2.4, 0.20, 2.2), Color(0.74, 0.60, 0.38), true)
     _create_label("SALTO AUTOMÁTICO  |  BURACOS", Vector3(7.0, 1.55, -9.0))
 
 
