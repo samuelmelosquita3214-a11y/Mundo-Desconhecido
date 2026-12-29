@@ -20,11 +20,13 @@ DEFAULT_MD_LIMIT: int = 1_500_000
 DEFAULT_FILE_LIMIT: int = 2_000_000
 MAX_FILES: int = 20_000
 EXCLUDED_DIRS: frozenset[str] = frozenset({".git", ".godot", "__pycache__", "android_build", "build", ".venv", "venv", "node_modules", ".pytest_cache"})
-SENSITIVE_NAMES: frozenset[str] = frozenset({".env", "id_rsa", "id_ed25519", "id_ecdsa", "id_dsa", "credentials", "secrets.json", "secrets.yaml", "secrets.yml"})
+SENSITIVE_NAMES: frozenset[str] = frozenset({".env", "id_rsa", "id_ed25519", "id_ecdsa", "id_dsa", "credentials", "credentials.json", "credential.json", "service-account.json", "service_account.json", "secrets.json", "secrets.yaml", "secrets.yml", "secrets.toml", "secrets.ini"})
 SENSITIVE_SUFFIXES: tuple[str, ...] = (".keystore", ".jks", ".p12", ".pfx", ".pem", ".key", ".der", ".crt", ".cer", ".mobileprovision")
 SECRET_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
-    (re.compile(r"""(?i)(api[_-]?key|secret|password|token|aws_secret_access_key|github_token)\s*[:=]\s*['"]?[^'"\s,;]+"""), r"\1=[REDACTED]"),
+    (re.compile(r"""(?i)(["']?(?:api[_-]?key|client[_-]?secret|private[_-]?key|secret|password|token|aws_secret_access_key|github_token)["']?\s*[:=]\s*["']?)[^'"\s,;]+"""), r"\1[REDACTED]"),
     (re.compile(r"""(?i)(authorization\s*:\s*bearer\s+)[A-Za-z0-9._~+/=-]+"""), r"\1[REDACTED]"),
+    (re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[baprs]-[A-Za-z0-9-]{10,})\b"), "[REDACTED TOKEN]"),
+    (re.compile(r"\bAKIA[0-9A-Z]{16}\b"), "[REDACTED AWS ACCESS KEY]"),
     (re.compile(r"""(?i)(-----BEGIN [A-Z ]*PRIVATE KEY-----)[\s\S]*?(-----END [A-Z ]*PRIVATE KEY-----)"""), r"\1\n[REDACTED PRIVATE KEY]\n\2"),
 )
 UNTYPED_VAR: re.Pattern[str] = re.compile(r"^\s*(?:@[\w.]+(?:\([^)]*\))?\s*)*var\s+[A-Za-z_]\w*\s*=(?!=|>)")
@@ -67,7 +69,12 @@ def contains_symlink(path: Path, stop: Path) -> bool:
 
 def sensitive(path: Path) -> bool:
     name = path.name.lower()
-    return name in SENSITIVE_NAMES or name.startswith(".env.") or any(name.endswith(s) for s in SENSITIVE_SUFFIXES)
+    return (
+        name in SENSITIVE_NAMES
+        or name.startswith(".env.")
+        or name.startswith(("credentials.", "credential.", "secrets."))
+        or any(name.endswith(s) for s in SENSITIVE_SUFFIXES)
+    )
 
 def excluded(path: Path, root: Path) -> bool:
     parts = path.relative_to(root).parts
