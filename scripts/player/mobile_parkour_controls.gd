@@ -198,10 +198,10 @@ func _draw() -> void:
 		draw_arc(center, BUTTON_RADIUS, 0.0, TAU, 40, Color(0.9, 0.94, 1.0, 0.8), 2.5)
 		draw_string(
 			_font,
-			center + Vector2(-BUTTON_RADIUS * 0.55, 5.0),
+			center + Vector2(-36.0, 5.0),
 			_get_action_label(action),
 			HORIZONTAL_ALIGNMENT_CENTER,
-			BUTTON_RADIUS * 1.1,
+			72.0,
 			16,
 			Color.WHITE
 		)
