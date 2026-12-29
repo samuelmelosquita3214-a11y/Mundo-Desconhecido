@@ -26,14 +26,17 @@
 
 ## Executar no Android / Moto G53 5G
 
-1. Abra o projeto no Godot 4.4.1 e confirme **Compatibility** em Projeto → Configurações do Projeto → Renderização → Método.
-2. Instale os **Export Templates** correspondentes ao Godot 4.4.1.
-3. Configure o Android SDK/JDK em Editor → Configurações do Editor → Exportação → Android.
-4. Em Projeto → Exportar, crie ou selecione um preset **Android**. Para o primeiro teste, use build de depuração.
-5. Exporte o APK, transfira-o para o Moto G53 5G e instale-o. Se o Android solicitar, autorize a instalação para o aplicativo usado para abrir o APK.
-6. Abra o jogo na orientação paisagem e teste os controles abaixo.
+O repositório possui um preset Android ARM64 (export_presets.cfg) e um fluxo de compilação automática (.github/workflows/android-apk.yml). O fluxo prepara Java 17, Android SDK e os modelos de exportação do Godot 4.4.1, executa a bateria de testes e só então tenta gerar o APK de depuração.
 
-> Este repositório ainda não contém um APK exportado nesta entrega. A exportação precisa ser feita em uma instalação do Godot 4.4.1 com os templates e o SDK Android configurados.
+1. Abra a aba **Actions** do repositório.
+2. Selecione **Android APK build**.
+3. Toque em **Run workflow** e escolha a branch feature/parkour-movement-architecture.
+4. Aguarde o fluxo terminar. O APK só será publicado como artefato se importação, testes e exportação forem concluídos.
+5. Baixe o artefato **Mundo-Desconhecido-Android-APK**, extraia o APK e abra-o no Moto G53 5G.
+6. Se o Android solicitar, autorize a instalação para o aplicativo usado para abrir o arquivo.
+7. Abra o jogo na orientação paisagem e teste os controles abaixo.
+
+> **Estado atual:** o processo automático está configurado, mas ainda não há um APK cuja exportação e instalação tenham sido validadas. Os registros das execuções anteriores não foram disponibilizados pelo GitHub; não considere a compilação aprovada até uma execução terminar com sucesso. O fluxo também publica um artefato de diagnóstico mesmo quando falha.
 
 ### Controles touchscreen
 
