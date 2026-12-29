@@ -18,6 +18,8 @@ func _ready() -> void:
     _build_slide_lane()
     _build_jump_lane()
     _build_directional_obstacle_field()
+
+    _build_urban_skyline()
     if _player != null:
         _player.set_test_spawn(PLAYER_SPAWN)
 
@@ -241,3 +243,165 @@ func _create_label(label_text: String, label_position: Vector3) -> void:
     label.outline_size = 5
     label.modulate = Color(1.0, 0.94, 0.72)
     add_child(label)
+
+
+func _build_urban_skyline() -> void:
+    # Cenário urbano de fundo: edifícios fora da área jogável, sem colisões.
+    # A silhueta em camadas dá profundidade sem bloquear as rotas de parkour.
+    var building_positions: Array[Vector3] = [
+        Vector3(-25.0, 8.0, -5.0),
+        Vector3(-29.0, 11.0, -17.0),
+        Vector3(-24.0, 7.0, -30.0),
+        Vector3(25.0, 9.0, -7.0),
+        Vector3(30.0, 12.0, -20.0),
+        Vector3(25.0, 8.0, -33.0),
+        Vector3(-12.0, 10.0, -45.0),
+        Vector3(8.0, 13.0, -47.0),
+        Vector3(20.0, 7.0, -46.0)
+    ]
+    var building_sizes: Array[Vector3] = [
+        Vector3(7.0, 16.0, 8.0),
+        Vector3(8.0, 22.0, 9.0),
+        Vector3(9.0, 14.0, 8.0),
+        Vector3(8.0, 18.0, 8.0),
+        Vector3(9.0, 24.0, 9.0),
+        Vector3(8.0, 16.0, 8.0),
+        Vector3(10.0, 20.0, 8.0),
+        Vector3(9.0, 26.0, 9.0),
+        Vector3(8.0, 14.0, 8.0)
+    ]
+    var facade_colors: Array[Color] = [
+        Color(0.16, 0.22, 0.30),
+        Color(0.22, 0.25, 0.32),
+        Color(0.28, 0.24, 0.22),
+        Color(0.15, 0.25, 0.31),
+        Color(0.24, 0.27, 0.34),
+        Color(0.30, 0.23, 0.20),
+        Color(0.19, 0.25, 0.31),
+        Color(0.22, 0.24, 0.30),
+        Color(0.27, 0.25, 0.23)
+    ]
+
+    for index: int in range(building_positions.size()):
+        _create_city_building(
+            "CityBuilding_%02d" % index,
+            building_positions[index],
+            building_sizes[index],
+            facade_colors[index],
+            index
+        )
+
+    _create_rooftop_dressing()
+
+
+func _create_city_building(
+    building_name: String,
+    building_position: Vector3,
+    building_size: Vector3,
+    facade_color: Color,
+    variant: int
+) -> void:
+    var root: Node3D = Node3D.new()
+    root.name = building_name
+    root.position = building_position
+    add_child(root)
+
+    var body_mesh: MeshInstance3D = MeshInstance3D.new()
+    var body_box: BoxMesh = BoxMesh.new()
+    body_box.size = building_size
+    body_mesh.mesh = body_box
+    var facade: StandardMaterial3D = StandardMaterial3D.new()
+    facade.albedo_color = facade_color
+    facade.roughness = 0.92
+    facade.metallic = 0.08
+    body_mesh.material_override = facade
+    root.add_child(body_mesh)
+
+    var roof_mesh: MeshInstance3D = MeshInstance3D.new()
+    roof_mesh.position.y = building_size.y * 0.5 + 0.12
+    var roof_box: BoxMesh = BoxMesh.new()
+    roof_box.size = Vector3(building_size.x + 0.35, 0.24, building_size.z + 0.35)
+    roof_mesh.mesh = roof_box
+    var roof_material: StandardMaterial3D = StandardMaterial3D.new()
+    roof_material.albedo_color = Color(0.10, 0.13, 0.17)
+    roof_material.roughness = 0.78
+    roof_mesh.material_override = roof_material
+    root.add_child(roof_mesh)
+
+    # Janelas em faixas regulares, com emissão suave para leitura à distância.
+    var window_material: StandardMaterial3D = StandardMaterial3D.new()
+    window_material.albedo_color = Color(0.62, 0.76, 0.86)
+    window_material.emission_enabled = true
+    window_material.emission = Color(0.20, 0.32, 0.42)
+    window_material.emission_energy_multiplier = 0.55
+    window_material.roughness = 0.28
+    var window_width: float = 0.72
+    var window_height: float = 0.92
+    var columns: int = maxi(2, int(building_size.x / 1.45))
+    var rows: int = maxi(2, int(building_size.y / 2.5))
+    var front_z: float = -building_size.z * 0.5 - 0.025
+    for row_index: int in range(rows):
+        for column_index: int in range(columns):
+            var window: MeshInstance3D = MeshInstance3D.new()
+            var window_box: BoxMesh = BoxMesh.new()
+            window_box.size = Vector3(window_width, window_height, 0.06)
+            window.mesh = window_box
+            window.position = Vector3(
+                -building_size.x * 0.5 + (float(column_index) + 0.75) * building_size.x / float(columns),
+                -building_size.y * 0.5 + 1.5 + float(row_index) * 2.25,
+                front_z
+            )
+            window.material_override = window_material
+            root.add_child(window)
+
+    var rooftop_unit: MeshInstance3D = MeshInstance3D.new()
+    rooftop_unit.position = Vector3(0.0, building_size.y * 0.5 + 0.72, 0.0)
+    var unit_box: BoxMesh = BoxMesh.new()
+    unit_box.size = Vector3(1.8 + float(variant % 3) * 0.35, 1.2, 1.5)
+    rooftop_unit.mesh = unit_box
+    var unit_material: StandardMaterial3D = StandardMaterial3D.new()
+    unit_material.albedo_color = Color(0.34, 0.38, 0.40)
+    unit_material.metallic = 0.42
+    unit_material.roughness = 0.62
+    rooftop_unit.material_override = unit_material
+    root.add_child(rooftop_unit)
+
+
+func _create_rooftop_dressing() -> void:
+    # Elementos visuais de cobertura para dar escala e identidade ao percurso.
+    var vent_material: StandardMaterial3D = StandardMaterial3D.new()
+    vent_material.albedo_color = Color(0.20, 0.24, 0.27)
+    vent_material.metallic = 0.48
+    vent_material.roughness = 0.58
+
+    var accent_material: StandardMaterial3D = StandardMaterial3D.new()
+    accent_material.albedo_color = Color(0.08, 0.46, 0.58)
+    accent_material.emission_enabled = true
+    accent_material.emission = Color(0.02, 0.18, 0.24)
+    accent_material.emission_energy_multiplier = 0.8
+
+    var dressing_positions: Array[Vector3] = [
+        Vector3(-15.0, 0.45, 1.0),
+        Vector3(15.0, 0.55, 0.0),
+        Vector3(-15.0, 0.65, -29.0),
+        Vector3(15.0, 0.5, -29.0),
+        Vector3(-9.0, 0.4, -35.0),
+        Vector3(10.0, 0.45, -35.0)
+    ]
+    for index: int in range(dressing_positions.size()):
+        var unit: MeshInstance3D = MeshInstance3D.new()
+        unit.name = "RooftopVent_%02d" % index
+        unit.position = dressing_positions[index]
+        var unit_box: BoxMesh = BoxMesh.new()
+        unit_box.size = Vector3(1.8, 0.9 + float(index % 2) * 0.25, 1.25)
+        unit.mesh = unit_box
+        unit.material_override = vent_material
+        add_child(unit)
+
+        var stripe: MeshInstance3D = MeshInstance3D.new()
+        stripe.position = dressing_positions[index] + Vector3(0.0, 0.0, -0.64)
+        var stripe_box: BoxMesh = BoxMesh.new()
+        stripe_box.size = Vector3(1.5, 0.08, 0.035)
+        stripe.mesh = stripe_box
+        stripe.material_override = accent_material
+        add_child(stripe)
