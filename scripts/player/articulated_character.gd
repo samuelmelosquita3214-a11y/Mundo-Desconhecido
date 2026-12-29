@@ -44,7 +44,7 @@ func _ready() -> void:
     _create_materials()
     _build_character()
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
     if _body == null:
         return
     _animate_character(delta)
@@ -280,6 +280,18 @@ func _animate_character(delta: float) -> void:
         anticipation = clampf(_body._jump_buffer_remaining / maxf(_body.jump_buffer_time, 0.01), 0.0, 1.0)
     chest_pitch += anticipation * 0.12
     pelvis_bob -= anticipation * 0.035
+
+    left_leg *= _state_blend
+    right_leg *= _state_blend
+    left_arm *= _state_blend
+    right_arm *= _state_blend
+    left_knee *= _state_blend
+    right_knee *= _state_blend
+    left_ankle *= _state_blend
+    right_ankle *= _state_blend
+    chest_pitch *= _state_blend
+    pelvis_pitch *= _state_blend
+    elbow_bend *= _state_blend
 
     _chest.position.y = lerpf(_chest.position.y, _base_chest_height + chest_bob, _blend(delta))
     _pelvis.position.y = lerpf(_pelvis.position.y, _base_pelvis_height + pelvis_bob, _blend(delta))
