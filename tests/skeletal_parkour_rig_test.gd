@@ -106,15 +106,30 @@ func _run_tests() -> void:
     )
 
     if player != null:
+        var walk_animation: Animation = player.get_animation(&"parkour/walk")
         var run_animation: Animation = player.get_animation(&"parkour/run")
+        _expect(
+            is_equal_approx(walk_animation.length, 1.05),
+            "A caminhada deve ter ciclo mais lento que a corrida."
+        )
+        _expect(
+            is_equal_approx(run_animation.length, 0.68),
+            "A corrida deve usar ciclo mais rápido que a caminhada."
+        )
         var left_knee_track: int = -1
+        var left_thigh_track: int = -1
+        var left_arm_track: int = -1
         for track_index: int in range(run_animation.get_track_count()):
-            if String(run_animation.track_get_path(track_index)) == "Skeleton3D:LeftLowerLeg":
+            var track_path: String = String(run_animation.track_get_path(track_index))
+            if track_path == "Skeleton3D:LeftLowerLeg":
                 left_knee_track = track_index
-                break
+            elif track_path == "Skeleton3D:LeftUpperLeg":
+                left_thigh_track = track_index
+            elif track_path == "Skeleton3D:LeftUpperArm":
+                left_arm_track = track_index
         _expect(left_knee_track >= 0, "A corrida deve animar a flexão do joelho esquerdo.")
         if left_knee_track >= 0:
-            var knee_rotation: Quaternion = run_animation.track_get_key_value(left_knee_track, 2)
+            var knee_rotation: Quaternion = run_animation.track_get_key_value(left_knee_track, 1)
             var shin_direction: Vector3 = knee_rotation * Vector3.DOWN
             _expect(
                 shin_direction.z > 0.0,
@@ -123,6 +138,19 @@ func _run_tests() -> void:
             _expect(
                 knee_rotation.get_angle() <= deg_to_rad(135.0),
                 "A flexão do joelho não pode ultrapassar 135 graus."
+            )
+        _expect(
+            left_thigh_track >= 0 and left_arm_track >= 0,
+            "A corrida deve animar coxa e braço em contra-movimento."
+        )
+        if left_thigh_track >= 0 and left_arm_track >= 0:
+            var thigh_rotation: Quaternion = run_animation.track_get_key_value(left_thigh_track, 1)
+            var arm_rotation: Quaternion = run_animation.track_get_key_value(left_arm_track, 1)
+            var thigh_direction: Vector3 = thigh_rotation * Vector3.DOWN
+            var arm_direction: Vector3 = arm_rotation * Vector3.DOWN
+            _expect(
+                thigh_direction.z < 0.0 and arm_direction.z > 0.0,
+                "Quando a perna esquerda avança, o braço esquerdo deve recuar."
             )
     _expect(
         state_machine != null and state_machine.has_node("RailRun"),
