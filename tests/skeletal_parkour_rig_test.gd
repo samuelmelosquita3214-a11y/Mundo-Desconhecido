@@ -73,6 +73,11 @@ func _run_tests() -> void:
         locomotion != null and is_equal_approx(locomotion.min_space, 0.0) and is_equal_approx(locomotion.max_space, 3.0),
         "O BlendSpace deve aceitar velocidades de 0 a 3 sem sair dos limites."
     )
+    var air_blend: AnimationNodeBlendSpace1D = state_machine.get_node("Air") as AnimationNodeBlendSpace1D if state_machine != null else null
+    _expect(
+        air_blend != null and is_equal_approx(air_blend.min_space, -1.0) and is_equal_approx(air_blend.max_space, 1.0),
+        "O BlendSpace aéreo deve aceitar os valores negativos e positivos do salto e da queda."
+    )
     _expect(rig.get_node_or_null("Skeleton3D/LeftLegIK") is SkeletonIK3D, "A perna esquerda deve ter solver IK.")
     _expect(rig.get_node_or_null("Skeleton3D/RightLegIK") is SkeletonIK3D, "A perna direita deve ter solver IK.")
     var left_solver: SkeletonIK3D = rig.get_node_or_null("Skeleton3D/LeftLegIK") as SkeletonIK3D
