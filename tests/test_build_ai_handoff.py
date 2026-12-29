@@ -80,6 +80,15 @@ class FilesystemTests(unittest.TestCase):
             paths = {item.relative for item in files}
             self.assertEqual(paths, {"project.godot"})
 
+    def test_inventory_skips_files_over_configured_limit(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "small.txt").write_text("ok", encoding="utf-8")
+            (root / "large.txt").write_text("too large", encoding="utf-8")
+            files, warnings = handoff.inventory(root, 4)
+            self.assertEqual({item.relative for item in files}, {"small.txt"})
+            self.assertTrue(any("Arquivo grande ignorado" in warning for warning in warnings))
+
     def test_inventory_reserves_manifest_name(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
@@ -177,6 +186,37 @@ class OutputAndArchiveTests(unittest.TestCase):
             root.mkdir()
             with self.assertRaises(ValueError):
                 handoff.validate_outputs(root, root / "report.md", Path(folder) / "out.zip")
+
+    def test_rejects_symlink_output_when_supported(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            root = base / "project"
+            root.mkdir()
+            target = base / "target.txt"
+            target.write_text("preserve", encoding="utf-8")
+            link = base / "report.md"
+            try:
+                link.symlink_to(target)
+            except (OSError, NotImplementedError):
+                self.skipTest("Criação de link simbólico indisponível neste sistema")
+            with self.assertRaises(ValueError):
+                handoff.validate_outputs(root, link, base / "archive.zip")
+            self.assertEqual(target.read_text(encoding="utf-8"), "preserve")
+
+    def test_rejects_symlink_output_parent_when_supported(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            root = base / "project"
+            root.mkdir()
+            real_dir = base / "real"
+            real_dir.mkdir()
+            link_dir = base / "linked"
+            try:
+                link_dir.symlink_to(real_dir, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("Criação de link simbólico de diretório indisponível neste sistema")
+            with self.assertRaises(ValueError):
+                handoff.validate_outputs(root, link_dir / "report.md", base / "archive.zip")
 
     def test_rejects_same_output_path(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
