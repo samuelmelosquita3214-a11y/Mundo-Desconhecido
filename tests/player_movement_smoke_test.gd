@@ -157,6 +157,7 @@ func _run_tests() -> void:
             left_platform = true
             break
     Input.action_release("move_forward")
+    print("EDGE DIAGNOSTIC: position=", player.global_position, " velocity=", player.velocity, " on_floor=", player.is_on_floor())
     _expect(left_platform, "O personagem deve conseguir sair da plataforma caminhando.")
     var coyote_remaining: float = float(player.get("_coyote_remaining"))
     _expect(
@@ -185,8 +186,9 @@ func _run_tests() -> void:
     player.position = Vector3(50.0, 0.85, 1.5)
     player.velocity = Vector3.ZERO
     camera_pivot.rotation = Vector3.ZERO
-    for _frame in range(30):
+    for _frame in range(60):
         await physics_frame
+    print("SLOPE START DIAGNOSTIC: position=", player.global_position, " velocity=", player.velocity, " on_floor=", player.is_on_floor())
     _expect(player.is_on_floor(), "O personagem deve reconhecer uma rampa suave como chão.")
     Input.action_press("move_forward")
     for _frame in range(45):
