@@ -66,6 +66,12 @@ jobs:
           set -o pipefail
           godot --headless --path . --script res://tests/mobile_controls_test.gd 2>&1 | tee ci-logs/04-mobile-controls.log
 
+      - name: Run first-person camera and object interaction tests
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --script res://tests/first_person_interaction_test.gd 2>&1 | tee ci-logs/04b-first-person-interaction.log
+
       - name: Run 30 60 and 120 Hz physics consistency tests
         shell: bash
         run: |
