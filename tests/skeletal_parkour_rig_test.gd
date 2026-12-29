@@ -39,12 +39,27 @@ func _run_tests() -> void:
         &"parkour/wall_run",
         &"parkour/landing"
     ]
+    var skeleton_node: Node3D = player.get_node_or_null("../Skeleton3D") as Node3D if player != null else null
+    _expect(skeleton_node != null, "O Skeleton3D deve ser acessível a partir do AnimationPlayer.")
+
     for animation_name: StringName in required_animations:
         _expect(
             player != null and player.has_animation(animation_name),
             "A animação %s deve estar registrada." % String(animation_name)
         )
     _expect(tree != null and tree.active, "O AnimationTree deve estar ativo.")
+    if player != null and skeleton != null:
+        for animation_name: StringName in required_animations:
+            if not player.has_animation(animation_name):
+                continue
+            var animation: Animation = player.get_animation(animation_name)
+            for track_index: int in range(animation.get_track_count()):
+                var track_path: NodePath = animation.track_get_path(track_index)
+                var track_names: PackedStringArray = track_path.get_concatenated_names()
+                _expect(
+                    track_names.size() > 0 and track_names[0] == ".." and track_names[1] == "Skeleton3D",
+                    "A trilha %s deve apontar para ../Skeleton3D." % String(track_path)
+                )
     var state_machine: AnimationNodeStateMachine = tree.tree_root as AnimationNodeStateMachine if tree != null else null
     var locomotion: AnimationNodeBlendSpace1D = state_machine.get_node("Locomotion") as AnimationNodeBlendSpace1D if state_machine != null else null
     _expect(locomotion != null, "O BlendSpace de locomoção deve existir.")
