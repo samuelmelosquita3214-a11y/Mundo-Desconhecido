@@ -38,6 +38,14 @@ func _run_tests() -> void:
         _expect(river.mesh != null, "A malha do rio não pode ser nula.")
         if river.mesh != null:
             _expect(river.mesh.get_surface_count() > 0, "O rio deve ter geometria.")
+            if river.mesh.get_surface_count() > 0:
+                var river_arrays: Array = river.mesh.surface_get_arrays(0)
+                var river_vertices: PackedVector3Array = river_arrays[Mesh.ARRAY_VERTEX]
+                var river_indices: PackedInt32Array = river_arrays[Mesh.ARRAY_INDEX]
+                if river_indices.size() >= 3 and river_vertices.size() >= 3:
+                    var edge_a: Vector3 = river_vertices[river_indices[1]] - river_vertices[river_indices[0]]
+                    var edge_b: Vector3 = river_vertices[river_indices[2]] - river_vertices[river_indices[0]]
+                    _expect(edge_a.cross(edge_b).y > 0.0, "A superfície do rio deve estar orientada para cima.")
 
     var trunks := first_region.get_node_or_null("TreeTrunks") as MultiMeshInstance3D
     _expect(trunks != null, "A região inicial deve gerar vegetação agrupada.")
