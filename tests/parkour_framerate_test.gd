@@ -54,7 +54,7 @@ func _simulate_forward_distance(render_cap: int) -> float:
 
 	var player_script: Script = load("res://scripts/player/exploration_player.gd") as Script
 	var player: CharacterBody3D = CharacterBody3D.new()
-	player.position = Vector3.ZERO
+	player.position = Vector3(0.0, 0.9, 0.0)
 	player.set_script(player_script)
 
 	var capsule: CapsuleShape3D = CapsuleShape3D.new()
