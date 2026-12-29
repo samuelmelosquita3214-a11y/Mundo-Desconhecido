@@ -37,6 +37,7 @@ func _run_tests() -> void:
         &"parkour/vault",
         &"parkour/mantle",
         &"parkour/wall_run",
+        &"parkour/rail_run",
         &"parkour/landing"
     ]
     var skeleton_node: Node3D = player.get_node_or_null("../Skeleton3D") as Node3D if player != null else null
@@ -78,11 +79,16 @@ func _run_tests() -> void:
     var right_solver: SkeletonIK3D = rig.get_node_or_null("Skeleton3D/RightLegIK") as SkeletonIK3D
     _expect(left_solver != null and left_solver.is_running(), "O solver IK esquerdo deve estar ativo.")
     _expect(right_solver != null and right_solver.is_running(), "O solver IK direito deve estar ativo.")
+    _expect(
+        state_machine != null and state_machine.has_node("RailRun"),
+        "O AnimationTree deve possuir um estado específico para Rail Run."
+    )
 
     if rig.has_method("update_animation"):
-        rig.call("update_animation", 1.0 / 60.0, &"run", Vector3(0.0, 0.0, -5.0), true, 0.0)
-        rig.call("update_animation", 1.0 / 60.0, &"vault", Vector3(0.0, 1.0, -5.0), false, 0.0)
-        rig.call("update_animation", 1.0 / 60.0, &"fall", Vector3(0.0, -4.0, 0.0), false, 0.0)
+        rig.call("update_animation", 1.0 / 60.0, &"run", Vector3(0.0, 0.0, -5.0), true)
+        rig.call("update_animation", 1.0 / 60.0, &"vault", Vector3(0.0, 1.0, -5.0), false)
+        rig.call("update_animation", 1.0 / 60.0, &"rail_run", Vector3(0.0, 0.0, -7.0), false)
+        rig.call("update_animation", 1.0 / 60.0, &"fall", Vector3(0.0, -4.0, 0.0), false)
 
     rig.queue_free()
     await process_frame
