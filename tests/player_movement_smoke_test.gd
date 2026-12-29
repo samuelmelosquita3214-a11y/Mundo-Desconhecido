@@ -133,24 +133,72 @@ func _run_tests() -> void:
         "O salto deve ser executado se o botão for pressionado pouco antes de aterrissar."
     )
 
-    player.position = Vector3(0.0, 1.0, -18.8)
+    var edge_platform := StaticBody3D.new()
+    edge_platform.name = "CoyoteTestPlatform"
+    edge_platform.position = Vector3(20.0, -0.25, 0.0)
+    var edge_collision := CollisionShape3D.new()
+    var edge_shape := BoxShape3D.new()
+    edge_shape.size = Vector3(4.0, 0.5, 4.0)
+    edge_collision.shape = edge_shape
+    edge_platform.add_child(edge_collision)
+    root.add_child(edge_platform)
+
+    player.position = Vector3(20.0, 1.0, 0.0)
     player.velocity = Vector3.ZERO
+    camera_pivot.rotation = Vector3.ZERO
     for _frame in range(20):
         await physics_frame
-    _expect(player.is_on_floor(), "O personagem deve estar apoiado antes do teste de tolerância de borda.")
-    player.position = Vector3(0.0, 1.0, -21.5)
-    await physics_frame
-    _expect(not player.is_on_floor(), "O personagem deve sair da borda antes do teste de tolerância.")
+    _expect(player.is_on_floor(), "O personagem deve estar apoiado antes de caminhar para fora da borda.")
+    Input.action_press("move_forward")
+    var left_platform: bool = false
+    for _frame in range(90):
+        await physics_frame
+        if not player.is_on_floor():
+            left_platform = true
+            break
+    Input.action_release("move_forward")
+    _expect(left_platform, "O personagem deve conseguir sair da plataforma caminhando.")
     var coyote_remaining: float = float(player.get("_coyote_remaining"))
     _expect(
         coyote_remaining > 0.0,
         "A janela de tolerância de salto deve permanecer ativa logo após sair da borda."
     )
-    player.set("_jump_buffer_remaining", 0.12)
-    player.call("_update_jump_timers", 1.0 / 60.0)
+    Input.action_press("jump")
+    await physics_frame
+    Input.action_release("jump")
     _expect(
         player.velocity.y > 0.0,
         "O personagem deve conseguir saltar por um breve instante após sair da borda."
+    )
+
+    var slope_body := StaticBody3D.new()
+    slope_body.name = "MovementTestSlope"
+    slope_body.position = Vector3(50.0, 0.0, 0.0)
+    slope_body.rotation.x = 0.20
+    var slope_collision := CollisionShape3D.new()
+    var slope_shape := BoxShape3D.new()
+    slope_shape.size = Vector3(8.0, 0.5, 8.0)
+    slope_collision.shape = slope_shape
+    slope_body.add_child(slope_collision)
+    root.add_child(slope_body)
+
+    player.position = Vector3(50.0, 0.85, 1.5)
+    player.velocity = Vector3.ZERO
+    camera_pivot.rotation = Vector3.ZERO
+    for _frame in range(30):
+        await physics_frame
+    _expect(player.is_on_floor(), "O personagem deve reconhecer uma rampa suave como chão.")
+    Input.action_press("move_forward")
+    for _frame in range(45):
+        await physics_frame
+    Input.action_release("move_forward")
+    _expect(
+        player.is_on_floor(),
+        "O personagem deve permanecer apoiado ao subir uma rampa suave."
+    )
+    _expect(
+        player.position.z < 0.5,
+        "O personagem deve conseguir avançar pela rampa sem ficar preso."
     )
 
     Input.action_release("move_left")
