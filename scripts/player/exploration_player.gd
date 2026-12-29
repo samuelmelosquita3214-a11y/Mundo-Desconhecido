@@ -433,11 +433,7 @@ func _begin_traversal(
 	_traversal_target = target_position
 	_traversal_duration = maxf(duration, 0.1)
 	_traversal_elapsed = 0.0
-	var arc_height: float = clampf(
-		obstacle_height * (0.78 if next_state == MovementState.VAULT else 0.92),
-		0.72,
-		1.72
-	)
+	var arc_height: float = 1.2
 	var horizontal_direction: Vector3 = _traversal_target - _traversal_start
 	horizontal_direction.y = 0.0
 	horizontal_direction = horizontal_direction.normalized()
@@ -448,14 +444,23 @@ func _begin_traversal(
 		+ Vector3.UP * arc_height
 		- horizontal_direction * 0.22
 	)
-	if (
-		traversal_detector == null
-		or not traversal_detector.is_traversal_path_clear(
-			_traversal_start,
-			_traversal_control,
-			_traversal_target
-		)
-	):
+	var path_clear: bool = false
+	# Ajusta a altura da curva apenas no início da travessia. A consulta usa a
+	# cápsula real do jogador e evita depender de uma altura fixa para todo obstáculo.
+	for attempt: int in range(9):
+		if (
+			traversal_detector != null
+			and traversal_detector.is_traversal_path_clear(
+				_traversal_start,
+				_traversal_control,
+				_traversal_target
+			)
+		):
+			path_clear = true
+			break
+		if attempt < 8:
+			_traversal_control.y += 0.25
+	if not path_clear:
 		_set_state(MovementState.BLOCKED)
 		return
 	velocity = Vector3.ZERO
