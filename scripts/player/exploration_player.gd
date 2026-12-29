@@ -549,6 +549,8 @@ func _begin_traversal(
             if attempt < 8:
                 _traversal_control.y += 0.25
     if not path_clear:
+        _mantle_hand_support_active = false
+        _update_mantle_hand_support(false)
         _blocked_remaining = movement_config.blocked_reaction_duration
         velocity.x = 0.0
         velocity.z = 0.0
