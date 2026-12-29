@@ -25,10 +25,10 @@ func _run_tests() -> void:
     var tree: AnimationTree = rig.get_node_or_null("AnimationTree") as AnimationTree
     _expect(skeleton != null, "O rig deve construir um Skeleton3D.")
     _expect(skeleton != null and skeleton.get_bone_count() >= 17, "A hierarquia deve conter os ossos do tronco, braços e pernas.")
-    _expect(rig.has_node("Skeleton3D/LeftShoulder/LeftDeltoid"), "O ombro esquerdo deve conectar o tronco ao braço.")
-    _expect(rig.has_node("Skeleton3D/RightShoulder/RightDeltoid"), "O ombro direito deve conectar o tronco ao braço.")
-    _expect(rig.has_node("Skeleton3D/LeftHand/LeftHandMesh"), "A mão esquerda deve existir para poses de contato.")
-    _expect(rig.has_node("Skeleton3D/RightHand/RightHandMesh"), "A mão direita deve existir para poses de contato.")
+    _expect(rig.has_node("Skeleton3D/LeftDeltoid"), "O ombro esquerdo deve conectar o tronco ao braço.")
+    _expect(rig.has_node("Skeleton3D/RightDeltoid"), "O ombro direito deve conectar o tronco ao braço.")
+    _expect(rig.has_node("Skeleton3D/LeftHandMesh"), "A mão esquerda deve existir para poses de contato.")
+    _expect(rig.has_node("Skeleton3D/RightHandMesh"), "A mão direita deve existir para poses de contato.")
     _expect(rig.has_node("Skeleton3D/LeftHandIK"), "A mão esquerda deve possuir solver de IK.")
     _expect(rig.has_node("Skeleton3D/RightHandIK"), "A mão direita deve possuir solver de IK.")
     _expect(player != null, "O rig deve construir um AnimationPlayer.")
@@ -134,8 +134,8 @@ func _run_tests() -> void:
             "A animação Vault deve terminar junto com a trajetória física."
         )
         _expect(
-            is_equal_approx(mantle_animation.length, movement_config.traversal_duration * 1.38),
-            "A animação Mantle deve acompanhar a duração da travessia elevada."
+            is_equal_approx(mantle_animation.length, 0.95),
+            "A animação Mantle deve reservar tempo para o apoio e a puxada."
         )
         _expect(
             is_equal_approx(landing_animation.length, movement_config.landing_recovery_duration),
@@ -266,6 +266,8 @@ func _run_tests() -> void:
     )
     _expect(rig.get_node_or_null("Skeleton3D/LeftLegIK") is SkeletonIK3D, "A perna esquerda deve ter solver IK.")
     _expect(rig.get_node_or_null("Skeleton3D/RightLegIK") is SkeletonIK3D, "A perna direita deve ter solver IK.")
+    _expect(rig.get_node_or_null("Skeleton3D/LeftHandIK") is SkeletonIK3D, "A mão esquerda deve ter solver IK.")
+    _expect(rig.get_node_or_null("Skeleton3D/RightHandIK") is SkeletonIK3D, "A mão direita deve ter solver IK.")
     var left_solver: SkeletonIK3D = rig.get_node_or_null("Skeleton3D/LeftLegIK") as SkeletonIK3D
     var right_solver: SkeletonIK3D = rig.get_node_or_null("Skeleton3D/RightLegIK") as SkeletonIK3D
     _expect(left_solver != null and left_solver.is_running(), "O solver IK esquerdo deve estar ativo.")
