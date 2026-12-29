@@ -108,16 +108,16 @@ func update_animation(
     var right_leg_swing: float = opposite_gait * leg_swing_amount
     _smooth_node_rotation(
         _left_thigh,
-        Vector3(left_leg_swing - crouch * 0.28, 0.0, 0.0),
+        Vector3(left_leg_swing + crouch * 0.28, 0.0, 0.0),
         pose_alpha
     )
     _smooth_node_rotation(
         _right_thigh,
-        Vector3(right_leg_swing - crouch * 0.28, 0.0, 0.0),
+        Vector3(right_leg_swing + crouch * 0.28, 0.0, 0.0),
         pose_alpha
     )
 
-    # O personagem olha para -Z; flexão negativa em X dobra o joelho para a frente.
+    # O personagem olha para -Z; flexão positiva em X leva a canela para a frente.
     var left_knee_flex: float = clampf(
         0.08 + maxf(0.0, -gait) * 0.82 + knee_fold,
         0.0,
@@ -128,8 +128,8 @@ func update_animation(
         0.0,
         deg_to_rad(135.0)
     )
-    _smooth_node_rotation(_left_knee, Vector3(-left_knee_flex, 0.0, 0.0), pose_alpha)
-    _smooth_node_rotation(_right_knee, Vector3(-right_knee_flex, 0.0, 0.0), pose_alpha)
+    _smooth_node_rotation(_left_knee, Vector3(left_knee_flex, 0.0, 0.0), pose_alpha)
+    _smooth_node_rotation(_right_knee, Vector3(right_knee_flex, 0.0, 0.0), pose_alpha)
 
     _smooth_node_rotation(
         _left_shoulder,
