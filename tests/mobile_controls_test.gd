@@ -29,6 +29,17 @@ func _run_tests() -> void:
 
 	var viewport_size: Vector2 = root.get_viewport().get_visible_rect().size
 	var button_centers: Dictionary = controls.get("_button_centers")
+	var button_names: Array[StringName] = [
+		&"jump", &"sprint", &"slide", &"parkour", &"reset_test"
+	]
+	for first_index: int in range(button_names.size()):
+		for second_index: int in range(first_index + 1, button_names.size()):
+			var first_center: Vector2 = button_centers.get(button_names[first_index], Vector2.ZERO)
+			var second_center: Vector2 = button_centers.get(button_names[second_index], Vector2.ZERO)
+			_expect(
+				first_center.distance_to(second_center) > 80.3,
+				"Áreas de toque de botões diferentes não podem se sobrepor."
+			)
 	var jump_center: Vector2 = button_centers.get(&"jump", Vector2.ZERO)
 	controls.call("_handle_touch_press", 1, jump_center)
 	_expect(_last_action == &"jump" and _last_pressed, "O toque em PULO deve emitir pressionado.")
