@@ -132,6 +132,44 @@ func is_traversal_path_clear(
 	return true
 
 
+func has_gap_ahead(direction: Vector3) -> bool:
+	if _owner_body == null:
+		return false
+
+	var flat_direction: Vector3 = Vector3(direction.x, 0.0, direction.z).normalized()
+	if flat_direction.length_squared() < 0.001:
+		return false
+
+	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var excluded: Array[RID] = [_owner_body.get_rid()]
+	var base_position: Vector3 = _owner_body.global_position
+	var near_origin: Vector3 = base_position + flat_direction * 1.05 + Vector3.UP * 0.35
+	var far_origin: Vector3 = base_position + flat_direction * 2.75 + Vector3.UP * 0.35
+
+	var near_query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+		near_origin,
+		near_origin + Vector3.DOWN * 2.4,
+		collision_mask,
+		excluded
+	)
+	var far_query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+		far_origin,
+		far_origin + Vector3.DOWN * 2.4,
+		collision_mask,
+		excluded
+	)
+	var near_hit: Dictionary = space_state.intersect_ray(near_query)
+	if not near_hit.is_empty():
+		return false
+
+	var far_hit: Dictionary = space_state.intersect_ray(far_query)
+	if far_hit.is_empty():
+		return false
+
+	var far_normal: Vector3 = Vector3(far_hit.get("normal", Vector3.UP))
+	return far_normal.dot(Vector3.UP) >= 0.75
+
+
 func find_rail(direction: Vector3) -> Dictionary:
 	var flat_direction: Vector3 = Vector3(direction.x, 0.0, direction.z).normalized()
 	if flat_direction.length_squared() < 0.001:
