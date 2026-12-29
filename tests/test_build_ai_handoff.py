@@ -161,6 +161,22 @@ class CommandIntegrationTests(unittest.TestCase):
                 self.assertNotIn("secret-value", archive.read("settings.json").decode("utf-8"))
                 self.assertIsNone(archive.testzip())
 
+    def test_full_report_redacts_secrets_in_gdscript_findings(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / "settings.gd"
+            source.write_text('var api_key = "gd-secret-value"\\n', encoding="utf-8")
+            stat_result = source.stat()
+            item = handoff.ProjectFile(
+                source, "settings.gd", stat_result.st_size,
+                hashlib.sha256(source.read_bytes()).hexdigest(),
+            )
+            git = {"branch": "test", "commit": "abc123", "status": "", "diff": ""}
+            with patch.object(handoff, "git_state", return_value=git):
+                report = handoff.make_report(root, [item], [], 4096, False, 4096)
+            self.assertNotIn("gd-secret-value", report)
+            self.assertIn("[REDACTED]", report)
+
     def test_full_report_redacts_text_files(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
