@@ -224,7 +224,10 @@ func _update_state_logic(_delta: float) -> void:
 	if (
 		Input.is_action_pressed("sprint")
 		and traversal_detector != null
+		and _state != MovementState.SLIDE
+		and _state != MovementState.LANDING
 		and _wall_run_remaining <= 0.0
+		and Vector2(velocity.x, velocity.z).length() >= movement_config.auto_parkour_min_speed
 	):
 		var wall_candidate: Dictionary = traversal_detector.find_wall_run_candidate(
 			_get_movement_direction()
@@ -250,7 +253,11 @@ func _update_state_logic(_delta: float) -> void:
 			return
 
 	if _state == MovementState.WALL_RUN and _wall_run_remaining > 0.0:
-		if traversal_detector == null or not traversal_detector.is_wall_close(_wall_run_normal):
+		if (
+			traversal_detector == null
+			or _get_movement_direction().length_squared() < 0.16
+			or not traversal_detector.is_wall_close(_wall_run_normal)
+		):
 			_wall_run_remaining = 0.0
 			_set_state(MovementState.FALL)
 		else:
