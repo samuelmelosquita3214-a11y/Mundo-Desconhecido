@@ -56,6 +56,10 @@ var _wall_run_normal: Vector3 = Vector3.ZERO
 var _active_rail: Node3D
 var _rail_remaining: float = 0.0
 var _rail_grace_remaining: float = 0.0
+var _rail_transition_start_y: float = 0.0
+var _rail_transition_target_y: float = 0.0
+var _rail_transition_elapsed: float = 0.0
+var _rail_transition_duration: float = 0.28
 var _slide_button_was_down: bool = false
 var _slide_just_pressed: bool = false
 var _spawn_position: Vector3 = Vector3.ZERO
@@ -503,7 +507,10 @@ func _begin_rail_run(candidate: Dictionary, input_direction: Vector3) -> void:
     _rail_direction.y = 0.0
     _rail_direction = _rail_direction.normalized()
     _rail_remaining = 2.5
-    _rail_grace_remaining = 0.3
+    _rail_grace_remaining = 0.42
+    _rail_transition_start_y = global_position.y
+    _rail_transition_target_y = traversal_detector.get_rail_run_height(_active_rail)
+    _rail_transition_elapsed = 0.0
     var current_speed: float = Vector2(velocity.x, velocity.z).length()
     var rail_speed: float = maxf(current_speed, movement_config.sprint_speed * 0.8)
     velocity = _rail_direction * rail_speed
@@ -528,8 +535,23 @@ func _physics_rail_run(delta: float) -> void:
         _set_state(MovementState.FALL)
         return
     var rail_speed: float = maxf(Vector2(velocity.x, velocity.z).length(), movement_config.run_speed)
-    velocity = _rail_direction * rail_speed
-    velocity.y = 0.0
+    velocity.x = _rail_direction.x * rail_speed
+    velocity.z = _rail_direction.z * rail_speed
+    if _rail_transition_elapsed < _rail_transition_duration:
+        _rail_transition_elapsed = minf(
+            _rail_transition_elapsed + delta,
+            _rail_transition_duration
+        )
+        var transition_weight: float = _rail_transition_elapsed / _rail_transition_duration
+        var eased_weight: float = transition_weight * transition_weight * (3.0 - 2.0 * transition_weight)
+        var target_y: float = lerpf(
+            _rail_transition_start_y,
+            _rail_transition_target_y,
+            eased_weight
+        )
+        velocity.y = (target_y - global_position.y) / maxf(delta, 0.001)
+    else:
+        velocity.y = 0.0
     move_and_slide()
     if is_on_wall():
         velocity.y = -1.0
