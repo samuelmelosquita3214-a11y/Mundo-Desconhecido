@@ -38,7 +38,8 @@ func _run_tests() -> void:
         &"parkour/mantle",
         &"parkour/wall_run",
         &"parkour/rail_run",
-        &"parkour/landing"
+        &"parkour/landing",
+        &"parkour/blocked"
     ]
     var action_animation_names: Array[StringName] = [
         &"parkour/slide",
@@ -48,7 +49,8 @@ func _run_tests() -> void:
         &"parkour/mantle",
         &"parkour/wall_run",
         &"parkour/rail_run",
-        &"parkour/landing"
+        &"parkour/landing",
+        &"parkour/blocked"
     ]
     for action_name: StringName in action_animation_names:
         if player == null or not player.has_animation(action_name):
@@ -87,7 +89,8 @@ func _run_tests() -> void:
             &"parkour/jump",
             &"parkour/vault",
             &"parkour/mantle",
-            &"parkour/landing"
+            &"parkour/landing",
+            &"parkour/blocked"
         ]:
             var one_shot: Animation = player.get_animation(one_shot_name)
             _expect(
@@ -99,6 +102,7 @@ func _run_tests() -> void:
         var mantle_animation: Animation = player.get_animation(&"parkour/mantle")
         var movement_config: PlayerMovementConfig = PlayerMovementConfig.new()
         var landing_animation: Animation = player.get_animation(&"parkour/landing")
+        var blocked_animation: Animation = player.get_animation(&"parkour/blocked")
         _expect(
             is_equal_approx(slide_animation.length, movement_config.slide_duration),
             "A animação Slide deve durar o mesmo que o estado físico de deslizamento."
@@ -114,6 +118,10 @@ func _run_tests() -> void:
         _expect(
             is_equal_approx(landing_animation.length, movement_config.landing_recovery_duration),
             "O estado de aterrissagem deve permanecer ativo até o fim do clipe."
+        )
+        _expect(
+            is_equal_approx(blocked_animation.length, movement_config.blocked_reaction_duration),
+            "A reação visual de bloqueio deve acompanhar o tempo de parada do controlador."
         )
         var slide_spine_track: int = -1
         var vault_spine_track: int = -1
@@ -482,6 +490,7 @@ func _run_tests() -> void:
             {"input": &"wall_run", "expected": &"WallRun", "on_floor": false},
             {"input": &"rail_run", "expected": &"RailRun", "on_floor": false},
             {"input": &"landing", "expected": &"Landing", "on_floor": true},
+            {"input": &"blocked", "expected": &"Blocked", "on_floor": true},
             {"input": &"idle", "expected": &"Locomotion", "on_floor": true}
         ]
         for state_case: Dictionary in state_cases:
