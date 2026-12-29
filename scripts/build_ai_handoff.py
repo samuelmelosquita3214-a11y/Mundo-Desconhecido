@@ -249,7 +249,7 @@ def make_report(root: Path, files: list[ProjectFile], warnings: list[str], md_li
     append_budget(parts, "\n## Variáveis GDScript possivelmente sem tipo\n\n", remaining)
     findings = untyped_gdscript(files)
     for finding in findings or ["Nenhuma ocorrência identificada pela regra heurística."]:
-        append_budget(parts, f"- {finding}\n", remaining)
+        append_budget(parts, f"- {redact(finding)}\n", remaining)
     append_budget(parts, "\n## Avisos\n\n", remaining)
     for warning in warnings or ["Nenhum aviso."]:
         append_budget(parts, f"- {warning}\n", remaining)
