@@ -322,7 +322,10 @@ func _run_tests() -> void:
         )
         var chest_breath_track: int = -1
         for track_index: int in range(idle_animation.get_track_count()):
-            if String(idle_animation.track_get_path(track_index)) == "Skeleton3D:Chest":
+            if (
+                String(idle_animation.track_get_path(track_index)) == "Skeleton3D:Chest"
+                and idle_animation.track_get_type(track_index) == Animation.TYPE_POSITION_3D
+            ):
                 chest_breath_track = track_index
                 break
         _expect(chest_breath_track >= 0, "O repouso deve incluir respiração sutil no tórax.")
