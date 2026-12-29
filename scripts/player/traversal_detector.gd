@@ -118,10 +118,12 @@ func get_traversal_candidate(direction: Vector3) -> Dictionary:
         return {"type": ObstacleType.BLOCKED, "object": nearest_collider}
 
     var needs_mantle: bool = (
-        obstacle_height > vault_max_height
-        or hit_found[2]
-        or parkour_profile == "climbable"
+        parkour_profile == "climbable"
         or parkour_profile == "mantle"
+        or (
+            parkour_profile != "vaultable"
+            and (obstacle_height > vault_max_height or hit_found[2])
+        )
     )
     var landing: Dictionary = _find_landing_position(
         space_state,
@@ -139,7 +141,7 @@ func get_traversal_candidate(direction: Vector3) -> Dictionary:
     if not _has_capsule_clearance(space_state, target_position, excluded):
         return {"type": ObstacleType.BLOCKED}
 
-    if obstacle_height <= vault_max_height and not hit_found[2] and not needs_mantle:
+    if parkour_profile == "vaultable" or (obstacle_height <= vault_max_height and not hit_found[2] and not needs_mantle):
         return {
             "type": ObstacleType.VAULT,
             "target": target_position,
@@ -185,7 +187,13 @@ func get_view_interaction_hint(view_camera: Camera3D) -> String:
     var target_name: String = ""
     if collider is Node:
         var collider_node: Node = collider as Node
-        target_name = String(collider_node.get_meta("interaction_name", ""))
+        for _depth: int in range(5):
+            if collider_node.has_meta("interaction_name"):
+                target_name = String(collider_node.get_meta("interaction_name"))
+                break
+            if collider_node.get_parent() == null:
+                break
+            collider_node = collider_node.get_parent()
     if target_name.is_empty():
         match profile:
             "climbable", "mantle":
