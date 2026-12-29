@@ -34,6 +34,7 @@ class_name PlayerMovementConfig
 @export_range(0.1, 1.5, 0.05) var traversal_duration: float = 0.45
 @export_range(0.1, 2.0, 0.05) var wall_run_duration: float = 1.0
 @export_range(1.0, 5.0, 0.1) var wall_run_launch_velocity: float = 3.4
+@export_range(0.1, 0.6, 0.02) var blocked_reaction_duration: float = 0.28
 
 @export_group("Câmera")
 @export_range(0.0005, 0.01, 0.0001) var mouse_sensitivity: float = 0.0025
