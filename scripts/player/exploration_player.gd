@@ -236,10 +236,8 @@ func _update_state_logic(_delta: float) -> void:
 		return
 
 	if _slide_just_pressed and is_on_floor():
-		var current_speed: float = Vector2(velocity.x, velocity.z).length()
-		if current_speed >= movement_config.run_speed * 0.55:
-			_begin_slide(_get_movement_direction())
-			return
+		_begin_slide(_get_movement_direction())
+		return
 
 	if _parkour_just_pressed and traversal_detector != null:
 		var direction: Vector3 = _get_movement_direction()
@@ -251,6 +249,10 @@ func _update_state_logic(_delta: float) -> void:
 			return
 		var candidate: Dictionary = traversal_detector.get_traversal_candidate(direction)
 		var obstacle_type: int = int(candidate.get("type", TraversalDetector.ObstacleType.NONE))
+		if obstacle_type == TraversalDetector.ObstacleType.NONE:
+			print("[PARKOUR] Ação recebida; nenhum obstáculo transponível à frente.")
+			_set_state(MovementState.BLOCKED)
+			return
 		if obstacle_type == TraversalDetector.ObstacleType.MANTLE:
 			_begin_traversal(MovementState.MANTLE, Vector3(candidate.get("target", global_position)), float(candidate.get("duration", 0.62)))
 			return
