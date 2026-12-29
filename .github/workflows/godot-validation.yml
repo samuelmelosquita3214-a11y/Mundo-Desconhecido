@@ -33,5 +33,8 @@ jobs:
       - name: Run player movement smoke tests
         run: godot --headless --path . --script res://tests/player_movement_smoke_test.gd
 
+      - name: Run mobile controls smoke tests
+        run: godot --headless --path . --script res://tests/mobile_controls_smoke_test.gd
+
       - name: Launch main scene briefly
         run: godot --headless --path . --quit-after 5
