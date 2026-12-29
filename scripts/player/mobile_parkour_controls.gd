@@ -143,8 +143,8 @@ func _release_all_controls() -> void:
 
 
 func _is_action_still_pressed(action: StringName) -> bool:
-    for pressed_action: StringName in _button_touches.values():
-        if pressed_action == action:
+    for touch_index: int in _button_touches:
+        if _button_touches[touch_index] == action:
             return true
     return false
 
@@ -187,7 +187,7 @@ func _draw() -> void:
     draw_circle(knob_center, 23.0, Color(0.78, 0.86, 1.0, 0.55))
 
     for action: StringName in _button_centers:
-        var pressed: bool = _button_touches.values().has(action)
+        var pressed: bool = _is_action_still_pressed(action)
         var center: Vector2 = _button_centers[action]
         var fill: Color = Color(0.12, 0.16, 0.23, 0.58)
         if pressed:
