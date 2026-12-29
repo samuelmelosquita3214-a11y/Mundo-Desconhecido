@@ -1,0 +1,51 @@
+extends SceneTree
+
+var _failures: int = 0
+
+
+func _initialize() -> void:
+    call_deferred("_run_tests")
+
+
+func _run_tests() -> void:
+    var rig_script: Script = load("res://scripts/player/stylized_parkour_rig.gd") as Script
+    _expect(rig_script != null, "O script do rig estilizado deve carregar.")
+    if rig_script == null:
+        quit(1)
+        return
+
+    var rig: Node3D = Node3D.new()
+    rig.set_script(rig_script)
+    root.add_child(rig)
+    await process_frame
+
+    _expect(rig.has_node("Hips/Torso"), "O rig deve criar pelve e tronco articulados.")
+    _expect(rig.has_node("Hips/LeftThigh/LeftKnee"), "A perna esquerda deve ter articulação de joelho.")
+    _expect(rig.has_node("Hips/RightThigh/RightKnee"), "A perna direita deve ter articulação de joelho.")
+    _expect(rig.has_node("Hips/Torso/LeftShoulder/LeftElbow"), "O braço esquerdo deve ter cotovelo articulado.")
+    _expect(rig.has_node("Hips/Torso/RightShoulder/RightElbow"), "O braço direito deve ter cotovelo articulado.")
+
+    rig.call("update_animation", 1.0 / 60.0, &"run", Vector3(0.0, 0.0, -6.0), true, 0.8)
+    await process_frame
+    var hips: Node3D = rig.get_node("Hips") as Node3D
+    var torso: Node3D = rig.get_node("Hips/Torso") as Node3D
+    _expect(hips.rotation.y > 0.0, "A pelve deve contrabalançar a curva.")
+    _expect(torso.rotation.y < 0.0, "O tronco deve contrabalançar a pelve em direção oposta.")
+
+    rig.call("update_animation", 1.0 / 60.0, &"slide", Vector3(0.0, 0.0, -8.0), true, -0.5)
+    rig.call("update_animation", 1.0 / 60.0, &"jump", Vector3(0.0, 5.0, -4.0), false, 0.0)
+    rig.call("update_animation", 1.0 / 60.0, &"fall", Vector3(0.0, -5.0, -3.0), false, 0.0)
+    rig.call("update_animation", 1.0 / 60.0, &"wall_run", Vector3(5.0, 0.0, -3.0), false, 0.4)
+
+    if _failures == 0:
+        print("STYLIZED RIG TESTS: PASS")
+        quit(0)
+    else:
+        push_error("STYLIZED RIG TESTS: %d falha(s)." % _failures)
+        quit(1)
+
+
+func _expect(condition: bool, message: String) -> void:
+    if not condition:
+        _failures += 1
+        push_error(message)
