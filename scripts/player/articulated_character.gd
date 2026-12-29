@@ -236,22 +236,6 @@ func _animate_character(delta: float) -> void:
         chest_bob = absf(sin(_phase * 2.0)) * (0.025 if running else 0.012)
         pelvis_bob = absf(sin(_phase * 2.0)) * 0.018
         elbow_bend = 0.28 if running else 0.18
-    elif state == ExplorationPlayer.MovementState.VAULT or state == ExplorationPlayer.MovementState.MANTLE:
-        chest_pitch = -0.24
-        left_arm = -0.82
-        right_arm = -0.82
-        left_knee = 0.48
-        right_knee = 0.48
-        elbow_bend = 0.42
-    elif state == ExplorationPlayer.MovementState.ROLL:
-        chest_pitch = 0.62
-        left_arm = 0.58
-        right_arm = 0.58
-        left_knee = 0.82
-        right_knee = 0.82
-        left_ankle = -0.28
-        right_ankle = -0.28
-        elbow_bend = 0.62
     elif not on_floor:
         chest_pitch = -0.12 if _body.velocity.y > 0.0 else 0.16
         left_arm = -0.38
