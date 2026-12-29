@@ -4,7 +4,6 @@
 [ext_resource type="Script" path="res://scripts/player/traversal_detector.gd" id="2_traversal"]
 [ext_resource type="Script" path="res://scripts/player/mobile_parkour_controls.gd" id="3_mobile_controls"]
 [ext_resource type="Script" path="res://scripts/player/parkour_test_sandbox.gd" id="4_test_sandbox"]
-[ext_resource type="Script" path="res://scripts/player/skeletal_parkour_rig.gd" id="5_stylized_rig"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_player"]
 radius = 0.42
@@ -49,10 +48,6 @@ script = ExtResource("2_traversal")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Player"]
 shape = SubResource("CapsuleShape3D_player")
-
-[node name="Visual" type="Node3D" parent="Player"]
-visible = false
-script = ExtResource("5_stylized_rig")
 
 [node name="CameraPivot" type="Node3D" parent="Player"]
 position = Vector3(0, 0.62, 0)
