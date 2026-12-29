@@ -54,6 +54,12 @@ var _traversal_duration: float = 0.0
 var _rail_direction: Vector3 = Vector3.ZERO
 var _rail_remaining: float = 0.0
 var _rail_grace_remaining: float = 0.0
+var _jump_button_was_down: bool = false
+var _slide_button_was_down: bool = false
+var _parkour_button_was_down: bool = false
+var _jump_just_pressed: bool = false
+var _slide_just_pressed: bool = false
+var _parkour_just_pressed: bool = false
 
 
 func _ready() -> void:
@@ -139,7 +145,17 @@ func _process(delta: float) -> void:
 
 
 func _update_input_timers(delta: float) -> void:
-	if Input.is_action_just_pressed("jump"):
+	var jump_down: bool = Input.is_action_pressed("jump")
+	var slide_down: bool = Input.is_action_pressed("slide")
+	var parkour_down: bool = Input.is_action_pressed("parkour")
+	_jump_just_pressed = jump_down and not _jump_button_was_down
+	_slide_just_pressed = slide_down and not _slide_button_was_down
+	_parkour_just_pressed = parkour_down and not _parkour_button_was_down
+	_jump_button_was_down = jump_down
+	_slide_button_was_down = slide_down
+	_parkour_button_was_down = parkour_down
+
+	if _jump_just_pressed:
 		_jump_buffer_remaining = movement_config.jump_buffer_time
 	else:
 		_jump_buffer_remaining = maxf(_jump_buffer_remaining - delta, 0.0)
@@ -171,13 +187,13 @@ func _update_state_logic(_delta: float) -> void:
 		_set_state(MovementState.LANDING)
 		return
 
-	if Input.is_action_just_pressed("slide") and is_on_floor():
+	if _slide_just_pressed and is_on_floor():
 		var current_speed: float = Vector2(velocity.x, velocity.z).length()
 		if current_speed >= movement_config.run_speed * 0.55:
 			_begin_slide()
 			return
 
-	if Input.is_action_just_pressed("parkour") and traversal_detector != null:
+	if _parkour_just_pressed and traversal_detector != null:
 		var direction: Vector3 = _get_movement_direction()
 		if direction.length_squared() < 0.001:
 			direction = -global_basis.z
@@ -380,8 +396,8 @@ func _physics_rail_run(delta: float) -> void:
 		traversal_detector == null
 		or (_rail_grace_remaining <= 0.0 and not traversal_detector.is_over_rail())
 	)
-	if _rail_remaining <= 0.0 or lost_rail or Input.is_action_just_pressed("jump"):
-		velocity.y = movement_config.jump_velocity * 0.55 if Input.is_action_just_pressed("jump") else -1.0
+	if _rail_remaining <= 0.0 or lost_rail or _jump_just_pressed:
+		velocity.y = movement_config.jump_velocity * 0.55 if _jump_just_pressed else -1.0
 		_set_state(MovementState.FALL)
 		return
 	var rail_speed: float = maxf(Vector2(velocity.x, velocity.z).length(), movement_config.run_speed)
