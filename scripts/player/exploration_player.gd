@@ -610,10 +610,16 @@ func _update_visuals(delta: float) -> void:
 	)
 	var turn_error: float = wrapf(_desired_visual_yaw - visual.rotation.y, -PI, PI)
 	var turn_inertia: float = clampf(turn_error * 2.4, -1.0, 1.0)
+	var target_roll: float = _visual_base_rotation.z - turn_inertia * 0.045
 	visual.rotation.y = lerp_angle(
 		visual.rotation.y,
 		_desired_visual_yaw,
 		rotation_smoothing
+	)
+	visual.rotation.z = lerp_angle(
+		visual.rotation.z,
+		target_roll,
+		smoothing
 	)
 	if visual.has_method("update_animation"):
 		visual.call(
@@ -621,8 +627,7 @@ func _update_visuals(delta: float) -> void:
 			delta,
 			_state_name(_state),
 			velocity,
-			is_on_floor(),
-			turn_inertia
+			is_on_floor()
 		)
 
 
