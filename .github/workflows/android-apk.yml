@@ -35,13 +35,21 @@ jobs:
 
       - name: Install Android SDK packages
         run: |
+          yes | sdkmanager --licenses
           sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          sdkmanager --list_installed
 
-      - name: Install Godot 4.4.1
-        uses: chickensoft-games/setup-godot@v2
-        with:
-          version: 4.4.1
-          use-dotnet: false
+      - name: Install Godot 4.4.1 from official release
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 \
+            "https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip" \
+            -o "$RUNNER_TEMP/godot-linux.zip"
+          mkdir -p "$RUNNER_TEMP/godot-linux"
+          unzip -q "$RUNNER_TEMP/godot-linux.zip" -d "$RUNNER_TEMP/godot-linux"
+          sudo install -m 0755 "$RUNNER_TEMP/godot-linux/Godot_v4.4.1-stable_linux.x86_64" /usr/local/bin/godot
+          godot --version
 
       - name: Install matching Android export templates
         shell: bash
