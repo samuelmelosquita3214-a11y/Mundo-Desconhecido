@@ -1,0 +1,67 @@
+# Teste manual — Mundo Desconhecido
+
+## Requisitos
+
+- Godot **4.4.1** (versão padrão, sem .NET).
+- Abrir o projeto pela pasta que contém `project.godot`.
+- Renderizador configurado como **Compatibility** (`gl_compatibility`), já definido no projeto.
+
+## Executar no computador
+
+1. Baixe a branch `feature/parkour-movement-architecture` do repositório.
+2. No Godot Project Manager, escolha **Importar** e selecione o arquivo `project.godot`.
+3. Abra o projeto e aguarde a importação de recursos terminar.
+4. Pressione **F6** para executar a cena atual ou **F5** para executar o projeto (a cena principal já está configurada).
+5. Clique com o botão esquerdo na janela para capturar o mouse. Use **Esc** para liberar.
+
+### Teclas
+
+| Ação | Tecla |
+|---|---|
+| Movimentar | W A S D |
+| Olhar ao redor | Mouse |
+| Pular | Espaço |
+| Sprint | Shift |
+| Slide | Ctrl |
+| Vault / Mantle / Rail Run | E |
+| Voltar ao ponto inicial | R |
+
+## Executar no Android / Moto G53 5G
+
+1. Abra o projeto no Godot 4.4.1 e confirme **Compatibility** em Projeto → Configurações do Projeto → Renderização → Método.
+2. Instale os **Export Templates** correspondentes ao Godot 4.4.1.
+3. Configure o Android SDK/JDK em Editor → Configurações do Editor → Exportação → Android.
+4. Em Projeto → Exportar, crie ou selecione um preset **Android**. Para o primeiro teste, use build de depuração.
+5. Exporte o APK, transfira-o para o Moto G53 5G e instale-o. Se o Android solicitar, autorize a instalação para o aplicativo usado para abrir o APK.
+6. Abra o jogo na orientação paisagem e teste os controles abaixo.
+
+> Este repositório ainda não contém um APK exportado nesta entrega. A exportação precisa ser feita em uma instalação do Godot 4.4.1 com os templates e o SDK Android configurados.
+
+### Controles touchscreen
+
+- **Analógico inferior esquerdo:** movimentação.
+- **PULO:** salto.
+- **CORRER:** sprint (segure).
+- **SLIDE:** deslizar.
+- **AÇÃO:** Vault, Mantle ou Rail Run, conforme o obstáculo à frente.
+- **Arrastar no lado direito:** controlar a câmera.
+- **RESET (canto superior direito):** voltar ao ponto inicial.
+- O topo da tela mostra FPS e estado atual do personagem.
+
+## Roteiro curto de teste
+
+1. No piso amplo, caminhe, corra, use sprint e slide.
+2. Teste salto normal, solte o botão durante a subida para verificar salto variável e tente saltar pouco depois de sair de uma borda (coyote time).
+3. Para testar jump buffer, pressione pulo imediatamente antes de tocar o chão.
+4. Avance até o bloco baixo e pressione **AÇÃO/E** para Vault.
+5. Continue até a plataforma azul e pressione **AÇÃO/E** para Mantle.
+6. Ao lado da parede roxa, salte e mantenha sprint enquanto estiver no ar para tentar Wall Run.
+7. Chegue ao trilho amarelo e pressione **AÇÃO/E** para Rail Run.
+8. Use **R** ou **RESET** para recomeçar sem fechar o jogo.
+
+## Limites conhecidos desta entrega
+
+- A cápsula é o personagem provisório; não representa o modelo articulado definitivo.
+- O sandbox é uma plataforma de teste elevada e temporária sobre o mundo procedural. Não é conteúdo final do mapa.
+- A validação do GitHub Actions ainda precisa de diagnóstico: a execução mais recente falhou antes de registrar qualquer step do job (runner não provisionado/sem identificação), e os logs retornaram 404. Portanto, não há aprovação automatizada nem confirmação de execução local nesta entrega.
+- O funcionamento final de Vault, Mantle, Wall Run, Rail Run, câmera e multitouch precisa ser confirmado no Godot e no aparelho real.
