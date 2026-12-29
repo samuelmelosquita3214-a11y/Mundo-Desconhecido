@@ -368,6 +368,21 @@ func _make_animation(values: Dictionary, animation_name: String) -> Animation:
         Vector3(0.0, pelvis_bob * 0.65, 0.0),
         Vector3.ZERO
     ])
+    var foot_lift: float = 0.08 if animation_name == "walk" else (0.14 if animation_name == "run" else 0.16)
+    _add_position_track(animation, &"LeftFoot", [
+        Vector3.ZERO,
+        Vector3(0.0, foot_lift, 0.0),
+        Vector3(0.0, foot_lift * 0.25, 0.0),
+        Vector3.ZERO,
+        Vector3.ZERO
+    ])
+    _add_position_track(animation, &"RightFoot", [
+        Vector3.ZERO,
+        Vector3.ZERO,
+        Vector3(0.0, foot_lift * 0.25, 0.0),
+        Vector3(0.0, foot_lift, 0.0),
+        Vector3.ZERO
+    ])
     _add_rotation_track(animation, &"LeftFoot", [0.12, -0.08, -0.18, 0.10, 0.12])
     _add_rotation_track(animation, &"RightFoot", [-0.18, 0.10, 0.12, -0.08, -0.18])
     return animation
