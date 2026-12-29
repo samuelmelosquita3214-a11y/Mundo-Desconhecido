@@ -76,7 +76,7 @@ func _unhandled_input(event: InputEvent) -> void:
         var touch_drag: InputEventScreenDrag = event as InputEventScreenDrag
         var viewport_width: float = get_viewport().get_visible_rect().size.x
         if touch_drag.position.x >= viewport_width * 0.42:
-            _apply_camera_look(touch_drag.relative)
+            _apply_camera_look(touch_drag.screen_relative)
 
     if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
         Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
