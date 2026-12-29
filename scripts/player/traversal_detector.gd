@@ -122,9 +122,6 @@ func get_traversal_candidate(direction: Vector3) -> Dictionary:
     if not _has_capsule_clearance(space_state, target_position, excluded):
         return {"type": ObstacleType.BLOCKED}
 
-    if obstacle_height <= 0.0:
-        return {"type": ObstacleType.BLOCKED}
-
     if obstacle_height <= vault_max_height and not hit_found[2]:
         return {
             "type": ObstacleType.VAULT,
