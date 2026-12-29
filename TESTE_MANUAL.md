@@ -160,3 +160,11 @@ Esses cenários estão cobertos por testes de regressão, ainda pendentes de exe
 - A malha de cada região pré-calcula uma grade compacta de alturas com uma borda adicional.
 - Vértices e normais reutilizam essas amostras, preservando a função de altura original.
 - O ganho real precisa ser medido no Godot e no Moto G53 5G; esta alteração reduz cálculos repetidos, mas não substitui profiling.
+
+## Atualização visual do personagem — dezembro de 2026
+
+A revisão do rig adicionou volumes anatômicos suaves sobre os segmentos articulados: pelve, abdômen, tórax, deltoides, bíceps, antebraços, palmas, joelheiras, panturrilhas e volumes das botas. A cabeça recebeu nariz, orelhas e olhos simples voltados para -Z. Os volumes são gerados por `SphereMesh` de baixa resolução e ficam presos aos `BoneAttachment3D`; não há download de malha externa nem textura pesada.
+
+A locomoção foi refinada com maior inclinação frontal progressiva do tronco, maior amplitude de braços, contra-rotação da pelve/tórax e inclinação lateral discreta da pelve. O joelho continua com flexão posterior: frente do personagem = -Z; flexão negativa em X direciona a canela para +Z. O limite de flexão permanece em 135 graus.
+
+**Limitação importante:** esta etapa melhora o bloqueio anatômico e a silhueta, mas ainda não substitui uma malha humana contínua, com topologia quad, pesos de skinning e texturas PBR. A inspeção visual e a execução dos testes no Godot 4.4.1 continuam obrigatórias antes de declarar o personagem aprovado.
