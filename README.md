@@ -26,6 +26,7 @@ Projeto 3D de exploração com movimentação e parkour contextual, desenvolvido
 - Joelhos flexionam para trás no eixo local validado, com limite de 0° a 135°.
 - Braços em contra-movimento às pernas e cotovelos flexionados na corrida.
 - Pés com fases de contato, apoio, propulsão e balanço aproximadas.
+- IK das pernas é aplicado suavemente apenas em repouso para assentar os pés; durante WALK/RUN/SPRINT e travessias, a animação controla a passada sem alvos fixos anulando o movimento.
 - Pelve e tórax com contra-rotação, inclinação lateral e oscilação vertical suavizada.
 - Poses específicas para slide, salto, queda, aterrissagem e travessias.
 - A cápsula física é independente do rig visual.
