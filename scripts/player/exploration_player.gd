@@ -674,6 +674,9 @@ func reset_test_position() -> void:
 	_restore_standing_collision()
 	if camera_pivot != null:
 		camera_pivot.rotation = Vector3.ZERO
+	_desired_visual_yaw = global_rotation.y
+	if visual != null:
+		visual.rotation = _visual_base_rotation
 	for action: StringName in [&"move_forward", &"move_back", &"move_left", &"move_right", &"jump", &"sprint", &"slide", &"parkour"]:
 		if InputMap.has_action(action):
 			Input.action_release(action)
