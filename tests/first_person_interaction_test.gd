@@ -34,6 +34,14 @@ func _run_tests() -> void:
 
     var camera: Camera3D = player.get_node_or_null("CameraPivot/Camera3D") as Camera3D
     _expect(camera != null and camera.current, "A câmera deve estar ativa diretamente no pivô de primeira pessoa.")
+    if camera != null:
+        _expect(
+            camera.get_node_or_null("FirstPersonInteractor") is FirstPersonInteractor,
+            "A câmera deve possuir o componente de interação em primeira pessoa."
+        )
+    _expect(main.get_node_or_null("TestSandbox/DemoSwitch") != null, "A arena deve conter um interruptor interativo.")
+    _expect(main.get_node_or_null("TestSandbox/DemoDoor") != null, "A arena deve conter uma porta interativa.")
+    _expect(main.get_node_or_null("TestSandbox/DemoTerminal") != null, "A arena deve conter um terminal de ativação.")
     _expect(
         player.get_node_or_null("CameraPivot/SpringArm3D") == null,
         "A câmera não deve depender de SpringArm de terceira pessoa."
