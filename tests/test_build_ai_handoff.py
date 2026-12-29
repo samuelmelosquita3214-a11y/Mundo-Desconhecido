@@ -76,6 +76,10 @@ class FilesystemTests(unittest.TestCase):
             (root / "credentials.json").write_text('{"token":"secret"}', encoding="utf-8")
             (root / ".godot").mkdir()
             (root / ".godot" / "cache.bin").write_bytes(b"cache")
+            (root / "secrets").mkdir()
+            (root / "secrets" / "private.dat").write_bytes(b"private")
+            (root / ".aws").mkdir()
+            (root / ".aws" / "credentials").write_text("secret", encoding="utf-8")
             files, _warnings = handoff.inventory(root, 1024)
             paths = {item.relative for item in files}
             self.assertEqual(paths, {"project.godot"})
