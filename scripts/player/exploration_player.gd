@@ -466,6 +466,11 @@ func _begin_traversal(
     var horizontal_direction: Vector3 = _traversal_target - _traversal_start
     horizontal_direction.y = 0.0
     horizontal_direction = horizontal_direction.normalized()
+    # A orientação acompanha a face abordada, não o eixo frontal inicial do personagem.
+    # Como o detector recebe a direção real do movimento, a mesma mecânica funciona
+    # nas quatro laterais e também em aproximações diagonais.
+    if horizontal_direction.length_squared() > 0.001:
+        _desired_visual_yaw = atan2(-horizontal_direction.x, -horizontal_direction.z)
     # A curva sobe antes de cruzar a face do obstáculo, evitando que a cápsula
     # colida com a lateral durante Vault ou Mantle.
     _traversal_control = (
