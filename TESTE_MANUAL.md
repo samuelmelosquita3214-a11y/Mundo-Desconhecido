@@ -174,3 +174,21 @@ Foi acrescentado ao teste `tests/parkour_physics_test.gd` um cenário de regress
 **Limite atual:** as mãos já existem como volumes simples e a animação Mantle leva os braços à frente, mas ainda não há IK de mãos prendendo cada palma exatamente à borda detectada. Isso é uma etapa posterior de interação física/visual; não será simulada como concluída antes de ser implementada e testada.
 
 A última execução do GitHub Actions falhou muito rapidamente, sem disponibilizar logs nem etapas do job. Não foi possível determinar se a falha veio do provisionamento do runner ou do projeto. O Godot não está instalado neste ambiente de execução, então a validação local também permanece pendente.
+
+
+## Atualização de detecção 360° e sequência de parkour — dezembro de 2026
+
+- A arena de testes foi ampliada de 24 x 34 m para 36 x 44 m.
+- Foram distribuídos seis obstáculos adicionais, com alturas, rotações e orientações variadas, para exercitar aproximações de frente, por trás, pelos lados e na diagonal.
+- O detector agora alcança até 2,8 m conforme a velocidade máxima configurada e usa cinco sondagens laterais em cada faixa de altura. A varredura continua limitada ao intervalo de detecção, em vez de executar continuamente a cada quadro.
+- Quando o analógico fica neutro durante o embalo, a direção de detecção passa a usar a velocidade horizontal real do personagem.
+- Em velocidade de sprint, o intervalo entre sondagens automáticas é reduzido. A detecção também é tentada antes da recuperação de aterrissagem, para permitir encadear um novo obstáculo logo após pousar.
+- Essas mudanças foram gravadas na branch, mas ainda precisam passar pelo Godot 4.4.1 e por testes no aparelho. Não considerar a interação 360° ou a sequência de obstáculos aprovada até a validação automatizada e manual.
+
+### Teste manual adicional
+
+1. Aborde cada obstáculo novo por frente, trás, esquerda, direita e diagonais.
+2. Repita a aproximação em caminhada, corrida e sprint.
+3. Salte ou atravesse um obstáculo e mantenha o movimento em direção ao próximo. Verifique se a detecção acontece logo após aterrissar, sem precisar parar ou apertar outro botão.
+4. Faça curvas rápidas antes do segundo obstáculo e confirme que o personagem continua detectando com base no embalo.
+5. Observe se o detector não inicia uma travessia quando a cápsula não tem espaço livre ou quando o obstáculo está acima do limite configurado.
