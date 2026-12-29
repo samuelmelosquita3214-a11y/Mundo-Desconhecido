@@ -22,7 +22,7 @@ enum MovementState {
 
 @onready var camera_pivot: Node3D = get_node_or_null("CameraPivot") as Node3D
 @onready var camera: Camera3D = get_node_or_null("CameraPivot/SpringArm3D/Camera3D") as Camera3D
-@onready var visual: Node3D = get_node_or_null("Visual") as Node3D
+@onready var visual: SkeletalParkourRig = get_node_or_null("Visual") as SkeletalParkourRig
 @onready var collision_shape: CollisionShape3D = get_node_or_null("CollisionShape3D") as CollisionShape3D
 @onready var traversal_detector: TraversalDetector = get_node_or_null("TraversalDetector") as TraversalDetector
 @onready var mobile_controls: MobileParkourControls = get_node_or_null("../MobileControls/Overlay") as MobileParkourControls
@@ -621,14 +621,12 @@ func _update_visuals(delta: float) -> void:
 		target_roll,
 		smoothing
 	)
-	if visual.has_method("update_animation"):
-		visual.call(
-			"update_animation",
-			delta,
-			_state_name(_state),
-			velocity,
-			is_on_floor()
-		)
+	visual.update_animation(
+		delta,
+		_state_name(_state),
+		velocity,
+		is_on_floor()
+	)
 
 
 func _set_state(next_state: MovementState) -> void:
