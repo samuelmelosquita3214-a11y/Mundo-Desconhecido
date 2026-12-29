@@ -54,6 +54,8 @@ func classify_forward(direction: Vector3) -> ObstacleType:
 
 	if hits_by_height[3]:
 		return ObstacleType.BLOCKED
+	if hits_by_height[1] and not hits_by_height[0] and not hits_by_height[2]:
+		return ObstacleType.SLIDE
 	if hits_by_height[2]:
 		return ObstacleType.MANTLE if _has_clear_top(space_state, flat_direction, excluded) else ObstacleType.BLOCKED
 	if hits_by_height[1]:
