@@ -1,0 +1,235 @@
+extends Node3D
+class_name ArticulatedCharacter
+
+@export var walk_cycle_speed: float = 8.0
+@export var run_cycle_speed: float = 11.0
+@export var walk_swing: float = 0.48
+@export var run_swing: float = 0.72
+@export var joint_smoothing: float = 12.0
+@export var enable_finger_segments: bool = true
+
+@onready var _body: CharacterBody3D = get_parent() as CharacterBody3D
+
+var _phase: float = 0.0
+var _skin_material: StandardMaterial3D
+var _hair_material: StandardMaterial3D
+var _cloth_material: StandardMaterial3D
+var _dark_material: StandardMaterial3D
+var _accent_material: StandardMaterial3D
+var _shoe_material: StandardMaterial3D
+
+var _chest: Node3D
+var _head: Node3D
+var _left_shoulder: Node3D
+var _right_shoulder: Node3D
+var _left_elbow: Node3D
+var _right_elbow: Node3D
+var _left_wrist: Node3D
+var _right_wrist: Node3D
+var _left_hip: Node3D
+var _right_hip: Node3D
+var _left_knee: Node3D
+var _right_knee: Node3D
+var _left_ankle: Node3D
+var _right_ankle: Node3D
+
+func _ready() -> void:
+    _create_materials()
+    _build_character()
+
+func _process(delta: float) -> void:
+    if _body == null:
+        return
+    _animate_character(delta)
+
+func _create_materials() -> void:
+    _skin_material = _make_material(Color(0.91, 0.64, 0.48))
+    _hair_material = _make_material(Color(0.075, 0.055, 0.065))
+    _cloth_material = _make_material(Color(0.045, 0.075, 0.13))
+    _dark_material = _make_material(Color(0.025, 0.035, 0.055))
+    _accent_material = _make_material(Color(0.025, 0.22, 0.95))
+    _shoe_material = _make_material(Color(0.72, 0.78, 0.88))
+
+func _make_material(color: Color) -> StandardMaterial3D:
+    var material: StandardMaterial3D = StandardMaterial3D.new()
+    material.albedo_color = color
+    material.roughness = 0.82
+    return material
+
+func _build_character() -> void:
+    _chest = _make_pivot(self, "ChestPivot", Vector3(0.0, 0.25, 0.0))
+    _add_box(_chest, "Chest", Vector3.ZERO, Vector3(0.42, 0.42, 0.23), _cloth_material)
+    _add_box(_chest, "ChestStripe", Vector3(0.0, -0.04, -0.121), Vector3(0.34, 0.055, 0.018), _accent_material)
+
+    var abdomen: Node3D = _make_pivot(_chest, "AbdomenPivot", Vector3(0.0, -0.25, 0.0))
+    _add_box(abdomen, "Abdomen", Vector3(0.0, -0.015, 0.0), Vector3(0.31, 0.22, 0.19), _dark_material)
+
+    var pelvis: Node3D = _make_pivot(abdomen, "PelvisPivot", Vector3(0.0, -0.13, 0.0))
+    _add_box(pelvis, "Pelvis", Vector3(0.0, -0.015, 0.0), Vector3(0.34, 0.19, 0.22), _cloth_material)
+
+    var neck: Node3D = _make_pivot(_chest, "NeckPivot", Vector3(0.0, 0.23, 0.0))
+    _add_capsule(neck, "Neck", Vector3(0.0, 0.055, 0.0), 0.075, 0.15, _skin_material)
+    _head = _make_pivot(neck, "HeadPivot", Vector3(0.0, 0.16, 0.0))
+    _add_sphere(_head, "Head", Vector3(0.0, 0.045, 0.0), 0.16, _skin_material)
+    _add_sphere(_head, "HairCap", Vector3(0.0, 0.13, 0.015), 0.165, _hair_material)
+    _add_box(_head, "HairFringe", Vector3(0.0, 0.055, -0.135), Vector3(0.22, 0.09, 0.07), _hair_material)
+
+    _build_arm(-1.0)
+    _build_arm(1.0)
+    _build_leg(-1.0)
+    _build_leg(1.0)
+
+func _build_arm(side: float) -> void:
+    var side_name: String = "Left" if side < 0.0 else "Right"
+    var shoulder: Node3D = _make_pivot(_chest, side_name + "ShoulderPivot", Vector3(side * 0.245, 0.13, 0.0))
+    if side < 0.0:
+        _left_shoulder = shoulder
+    else:
+        _right_shoulder = shoulder
+    _add_sphere(shoulder, side_name + "ShoulderJoint", Vector3.ZERO, 0.095, _accent_material)
+    _add_capsule(shoulder, side_name + "UpperArm", Vector3(0.0, -0.17, 0.0), 0.075, 0.36, _cloth_material)
+
+    var elbow: Node3D = _make_pivot(shoulder, side_name + "ElbowPivot", Vector3(0.0, -0.35, 0.0))
+    if side < 0.0:
+        _left_elbow = elbow
+    else:
+        _right_elbow = elbow
+    _add_sphere(elbow, side_name + "ElbowJoint", Vector3.ZERO, 0.067, _skin_material)
+    _add_capsule(elbow, side_name + "Forearm", Vector3(0.0, -0.16, 0.0), 0.065, 0.34, _dark_material)
+
+    var wrist: Node3D = _make_pivot(elbow, side_name + "WristPivot", Vector3(0.0, -0.33, 0.0))
+    if side < 0.0:
+        _left_wrist = wrist
+    else:
+        _right_wrist = wrist
+    _add_sphere(wrist, side_name + "WristJoint", Vector3.ZERO, 0.052, _skin_material)
+    var hand: Node3D = _make_pivot(wrist, side_name + "HandPivot", Vector3(0.0, -0.075, 0.0))
+    _add_box(hand, side_name + "Palm", Vector3(0.0, -0.035, 0.0), Vector3(0.12, 0.105, 0.07), _skin_material)
+    if enable_finger_segments:
+        for finger_index: int in range(4):
+            var finger_x: float = (float(finger_index) - 1.5) * 0.027
+            _add_capsule(hand, side_name + "Finger" + str(finger_index + 1), Vector3(finger_x, -0.105, -0.005), 0.012, 0.075, _skin_material)
+        _add_capsule(hand, side_name + "Thumb", Vector3(side * 0.075, -0.055, -0.015), 0.014, 0.065, _skin_material)
+
+func _build_leg(side: float) -> void:
+    var side_name: String = "Left" if side < 0.0 else "Right"
+    var hip: Node3D = _make_pivot(self, side_name + "HipPivot", Vector3(side * 0.115, -0.28, 0.0))
+    if side < 0.0:
+        _left_hip = hip
+    else:
+        _right_hip = hip
+    _add_sphere(hip, side_name + "HipJoint", Vector3.ZERO, 0.09, _accent_material)
+    _add_capsule(hip, side_name + "Thigh", Vector3(0.0, -0.18, 0.0), 0.095, 0.39, _cloth_material)
+
+    var knee: Node3D = _make_pivot(hip, side_name + "KneePivot", Vector3(0.0, -0.36, 0.0))
+    if side < 0.0:
+        _left_knee = knee
+    else:
+        _right_knee = knee
+    _add_sphere(knee, side_name + "KneeJoint", Vector3.ZERO, 0.075, _dark_material)
+    _add_capsule(knee, side_name + "Shin", Vector3(0.0, -0.18, 0.0), 0.068, 0.38, _dark_material)
+
+    var ankle: Node3D = _make_pivot(knee, side_name + "AnklePivot", Vector3(0.0, -0.36, 0.0))
+    if side < 0.0:
+        _left_ankle = ankle
+    else:
+        _right_ankle = ankle
+    _add_sphere(ankle, side_name + "AnkleJoint", Vector3.ZERO, 0.055, _skin_material)
+    _add_box(ankle, side_name + "Foot", Vector3(0.0, -0.045, -0.075), Vector3(0.15, 0.09, 0.25), _shoe_material)
+    _add_box(ankle, side_name + "Sole", Vector3(0.0, -0.095, -0.075), Vector3(0.155, 0.025, 0.255), _dark_material)
+
+func _make_pivot(parent: Node3D, node_name: String, local_position: Vector3) -> Node3D:
+    var pivot: Node3D = Node3D.new()
+    pivot.name = node_name
+    pivot.position = local_position
+    parent.add_child(pivot)
+    return pivot
+
+func _add_box(parent: Node3D, node_name: String, local_position: Vector3, dimensions: Vector3, material: StandardMaterial3D) -> MeshInstance3D:
+    var mesh_instance: MeshInstance3D = MeshInstance3D.new()
+    var box: BoxMesh = BoxMesh.new()
+    box.size = dimensions
+    mesh_instance.name = node_name
+    mesh_instance.mesh = box
+    mesh_instance.material_override = material
+    mesh_instance.position = local_position
+    parent.add_child(mesh_instance)
+    return mesh_instance
+
+func _add_capsule(parent: Node3D, node_name: String, local_position: Vector3, radius: float, total_height: float, material: StandardMaterial3D) -> MeshInstance3D:
+    var mesh_instance: MeshInstance3D = MeshInstance3D.new()
+    var capsule: CapsuleMesh = CapsuleMesh.new()
+    capsule.radius = radius
+    capsule.height = total_height
+    mesh_instance.name = node_name
+    mesh_instance.mesh = capsule
+    mesh_instance.material_override = material
+    mesh_instance.position = local_position
+    parent.add_child(mesh_instance)
+    return mesh_instance
+
+func _add_sphere(parent: Node3D, node_name: String, local_position: Vector3, radius: float, material: StandardMaterial3D) -> MeshInstance3D:
+    var mesh_instance: MeshInstance3D = MeshInstance3D.new()
+    var sphere: SphereMesh = SphereMesh.new()
+    sphere.radius = radius
+    sphere.height = radius * 2.0
+    sphere.radial_segments = 8
+    sphere.rings = 5
+    mesh_instance.name = node_name
+    mesh_instance.mesh = sphere
+    mesh_instance.material_override = material
+    mesh_instance.position = local_position
+    parent.add_child(mesh_instance)
+    return mesh_instance
+
+func _animate_character(delta: float) -> void:
+    var horizontal_speed: float = Vector2(_body.velocity.x, _body.velocity.z).length()
+    var moving: bool = horizontal_speed > 0.15 and _body.is_on_floor()
+    var running: bool = horizontal_speed > 7.0
+    var frequency: float = run_cycle_speed if running else walk_cycle_speed
+    var swing: float = run_swing if running else walk_swing
+    var target_chest: Vector3 = Vector3.ZERO
+    var target_head: Vector3 = Vector3.ZERO
+    var left_leg: float = 0.0
+    var right_leg: float = 0.0
+    var left_arm: float = 0.0
+    var right_arm: float = 0.0
+    var left_knee: float = 0.0
+    var right_knee: float = 0.0
+
+    if moving:
+        _phase += delta * frequency
+        left_leg = sin(_phase) * swing
+        right_leg = sin(_phase + PI) * swing
+        left_arm = sin(_phase + PI) * swing * 0.82
+        right_arm = sin(_phase) * swing * 0.82
+        left_knee = maxf(0.0, sin(_phase + PI)) * 0.72
+        right_knee = maxf(0.0, sin(_phase)) * 0.72
+        target_chest.x = 0.035
+    elif not _body.is_on_floor():
+        target_chest.x = -0.12 if _body.velocity.y > 0.0 else 0.18
+        left_arm = -0.28
+        right_arm = -0.28
+        left_knee = 0.22
+        right_knee = 0.22
+
+    _rotate_x(_left_hip, left_leg, delta)
+    _rotate_x(_right_hip, right_leg, delta)
+    _rotate_x(_left_knee, left_knee, delta)
+    _rotate_x(_right_knee, right_knee, delta)
+    _rotate_x(_left_shoulder, left_arm, delta)
+    _rotate_x(_right_shoulder, right_arm, delta)
+    _rotate_x(_left_elbow, -0.12 - left_knee * 0.18, delta)
+    _rotate_x(_right_elbow, -0.12 - right_knee * 0.18, delta)
+    _rotate_x(_left_wrist, 0.0, delta)
+    _rotate_x(_right_wrist, 0.0, delta)
+    _rotate_x(_chest, target_chest.x, delta)
+    _rotate_x(_head, target_head.x, delta)
+    _rotate_x(_left_ankle, -left_knee * 0.25, delta)
+    _rotate_x(_right_ankle, -right_knee * 0.25, delta)
+
+func _rotate_x(node: Node3D, target_angle: float, delta: float) -> void:
+    if node == null:
+        return
+    var blend: float = clampf(joint_smoothing * delta, 0.0, 1.0)
+    node.rotation.x = lerpf(node.rotation.x, target_angle, blend)
