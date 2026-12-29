@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - fix/movement-camera-relative
   pull_request:
     branches:
       - main
@@ -29,6 +30,12 @@ jobs:
 
       - name: Run procedural world smoke tests
         run: godot --headless --path . --script res://tests/world_region_smoke_test.gd
+
+      - name: Run player movement smoke tests
+        run: godot --headless --path . --script res://tests/player_movement_smoke_test.gd
+
+      - name: Run mobile controls smoke tests
+        run: godot --headless --path . --script res://tests/mobile_controls_smoke_test.gd
 
       - name: Launch main scene briefly
         run: godot --headless --path . --quit-after 5

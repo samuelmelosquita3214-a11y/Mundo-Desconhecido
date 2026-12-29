@@ -47,10 +47,18 @@ func _setup_input_map() -> void:
     _add_key_action("move_left", KEY_A)
     _add_key_action("move_right", KEY_D)
     _add_key_action("jump", KEY_SPACE)
+    _add_key_action("sprint", KEY_SHIFT)
 
 func _add_key_action(action_name: StringName, keycode: Key) -> void:
     if not InputMap.has_action(action_name):
         InputMap.add_action(action_name)
+
+    for existing_event: InputEvent in InputMap.action_get_events(action_name):
+        if existing_event is InputEventKey:
+            var key_event: InputEventKey = existing_event as InputEventKey
+            if key_event.physical_keycode == keycode:
+                return
+
     var event := InputEventKey.new()
     event.physical_keycode = keycode
     InputMap.action_add_event(action_name, event)
