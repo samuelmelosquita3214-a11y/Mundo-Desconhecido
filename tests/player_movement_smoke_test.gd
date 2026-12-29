@@ -93,6 +93,7 @@ func _run_tests() -> void:
         await physics_frame
     Input.action_press("jump")
     await physics_frame
+    await physics_frame
     Input.action_release("jump")
     _expect(player.velocity.y > 0.0, "O comando de salto deve gerar velocidade vertical positiva.")
 
