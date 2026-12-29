@@ -1,0 +1,174 @@
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+
+import scripts.build_ai_handoff as handoff
+
+
+class RedactionTests(unittest.TestCase):
+    def test_redacts_json_and_ini_secrets(self) -> None:
+        source = '{"api_key": "abc123", "private_key": "secret-value"}\npassword = plain-text'
+        result = handoff.redact(source)
+        self.assertNotIn("abc123", result)
+        self.assertNotIn("secret-value", result)
+        self.assertNotIn("plain-text", result)
+        self.assertIn("[REDACTED]", result)
+
+    def test_redacts_bearer_provider_tokens_and_aws_key(self) -> None:
+        source = (
+            "Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.secret.signature\n"
+            "ghp_abcdefghijklmnopqrstuvwxyz123456\n"
+            "AKIA1234567890ABCDEF"
+        )
+        result = handoff.redact(source)
+        for secret in (
+            "eyJhbGciOiJIUzI1NiJ9.secret.signature",
+            "ghp_abcdefghijklmnopqrstuvwxyz123456",
+            "AKIA1234567890ABCDEF",
+        ):
+            self.assertNotIn(secret, result)
+
+    def test_redacts_private_key_body(self) -> None:
+        result = handoff.redact(
+            "-----BEGIN RSA PRIVATE KEY-----\nprivate-material\n-----END RSA PRIVATE KEY-----"
+        )
+        self.assertNotIn("private-material", result)
+        self.assertIn("[REDACTED PRIVATE KEY]", result)
+
+    def test_sensitive_names_and_suffixes(self) -> None:
+        for name in (
+            ".env", ".env.local", "credentials.json", "service-account.json",
+            "secrets.toml", "identity.pem", "release.keystore",
+        ):
+            self.assertTrue(handoff.sensitive(Path(name)), name)
+
+
+class FilesystemTests(unittest.TestCase):
+    def test_read_limited_accepts_limit_and_rejects_over_limit(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "sample.txt"
+            path.write_bytes(b"1234")
+            self.assertEqual(handoff.read_limited(path, 4), b"1234")
+            with self.assertRaises(ValueError):
+                handoff.read_limited(path, 3)
+
+    def test_inventory_excludes_private_and_generated_files(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "project.godot").write_text("config", encoding="utf-8")
+            (root / ".env.local").write_text("API_KEY=secret", encoding="utf-8")
+            (root / "credentials.json").write_text('{"token":"secret"}', encoding="utf-8")
+            (root / ".godot").mkdir()
+            (root / ".godot" / "cache.bin").write_bytes(b"cache")
+            files, _warnings = handoff.inventory(root, 1024)
+            paths = {item.relative for item in files}
+            self.assertEqual(paths, {"project.godot"})
+
+    def test_inventory_reserves_manifest_name(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "HANDOFF_MANIFEST.json").write_text("not a manifest", encoding="utf-8")
+            (root / "scene.tscn").write_text("[gd_scene]", encoding="utf-8")
+            files, warnings = handoff.inventory(root, 1024)
+            self.assertEqual({item.relative for item in files}, {"scene.tscn"})
+            self.assertTrue(any("reservado" in warning for warning in warnings))
+
+    def test_inventory_skips_symlink_files(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            target = root / "target.txt"
+            target.write_text("safe", encoding="utf-8")
+            link = root / "link.txt"
+            try:
+                link.symlink_to(target)
+            except (OSError, NotImplementedError):
+                self.skipTest("Criação de link simbólico indisponível neste sistema")
+            files, warnings = handoff.inventory(root, 1024)
+            self.assertEqual({item.relative for item in files}, {"target.txt"})
+            self.assertTrue(any("simbólico" in warning for warning in warnings))
+
+    def test_append_budget_never_exceeds_utf8_byte_limit(self) -> None:
+        parts: list[str] = []
+        remaining = [19]
+        handoff.append_budget(parts, "áéíóú" * 20, remaining)
+        self.assertLessEqual(len("".join(parts).encode("utf-8")), 19)
+
+    def test_diff_sections_keep_file_metadata_and_hunks_together(self) -> None:
+        diff = (
+            "diff --git a/a.gd b/a.gd\nindex 1..2 100644\n"
+            "@@ -1 +1 @@\n-old\n+new\n"
+            "diff --git a/b.gd b/b.gd\nindex 3..4 100644\n"
+            "@@ -1 +1 @@\n-x\n+y\n"
+        )
+        sections = handoff.diff_hunks(diff)
+        self.assertEqual(len(sections), 2)
+        self.assertTrue(sections[0].startswith("diff --git a/a.gd"))
+        self.assertIn("@@ -1 +1 @@", sections[0])
+        self.assertTrue(sections[1].startswith("diff --git a/b.gd"))
+
+
+class OutputAndArchiveTests(unittest.TestCase):
+    def test_rejects_output_inside_project(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder) / "project"
+            root.mkdir()
+            with self.assertRaises(ValueError):
+                handoff.validate_outputs(root, root / "report.md", Path(folder) / "out.zip")
+
+    def test_rejects_same_output_path(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder) / "project"
+            root.mkdir()
+            same = Path(folder) / "same.out"
+            with self.assertRaises(ValueError):
+                handoff.validate_outputs(root, same, same)
+
+    def test_rejects_hardlinked_output_when_supported(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder) / "project"
+            root.mkdir()
+            first = Path(folder) / "first.out"
+            second = Path(folder) / "second.out"
+            first.write_text("preserve", encoding="utf-8")
+            try:
+                os.link(first, second)
+            except (OSError, NotImplementedError):
+                self.skipTest("Hardlinks indisponíveis neste sistema")
+            with self.assertRaises(ValueError):
+                handoff.validate_outputs(root, first, Path(folder) / "archive.zip")
+            self.assertEqual(second.read_text(encoding="utf-8"), "preserve")
+
+    def test_archive_manifest_hashes_and_redaction(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder) / "project"
+            root.mkdir()
+            source = root / "settings.json"
+            source.write_text('{"api_key":"do-not-export"}', encoding="utf-8")
+            stat = source.stat()
+            item = handoff.ProjectFile(
+                source, "settings.json", stat.st_size,
+                hashlib.sha256(source.read_bytes()).hexdigest(),
+            )
+            archive_path = Path(folder) / "handoff.zip"
+            info = handoff.create_archive(archive_path, [item], root, 4096)
+            self.assertEqual(info["entry_count"], 1)
+            with zipfile.ZipFile(archive_path) as archive:
+                payload = archive.read("settings.json").decode("utf-8")
+                manifest = json.loads(archive.read("HANDOFF_MANIFEST.json"))
+                self.assertNotIn("do-not-export", payload)
+                self.assertEqual(manifest["entry_count"], 1)
+                self.assertEqual(
+                    hashlib.sha256(payload.encode("utf-8")).hexdigest(),
+                    manifest["entries"][0]["sha256"],
+                )
+                self.assertIsNone(archive.testzip())
+
+
+if __name__ == "__main__":
+    unittest.main()
