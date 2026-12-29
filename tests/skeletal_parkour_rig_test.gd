@@ -60,11 +60,27 @@ func _run_tests() -> void:
             action_animation.get_track_count() >= 10,
             "%s deve animar tronco, membros e pelve, não apenas uma pose estática." % String(action_name)
         )
+        var expected_interpolation: Animation.InterpolationType = (
+            Animation.INTERPOLATION_LINEAR
+            if action_animation.loop_mode == Animation.LOOP_LINEAR
+            else Animation.INTERPOLATION_CUBIC
+        )
+        var has_chest_track: bool = false
+        var has_head_track: bool = false
         for track_index: int in range(action_animation.get_track_count()):
             _expect(
                 action_animation.track_get_key_count(track_index) == 5,
                 "%s deve ter cinco fases de movimento para transições mais orgânicas." % String(action_name)
             )
+            _expect(
+                action_animation.track_get_interpolation_type(track_index) == expected_interpolation,
+                "%s deve usar interpolação suave em ações e interpolação leve nos ciclos." % String(action_name)
+            )
+            var track_path: String = String(action_animation.track_get_path(track_index))
+            has_chest_track = has_chest_track or track_path == "Skeleton3D:Chest"
+            has_head_track = has_head_track or track_path == "Skeleton3D:Head"
+        _expect(has_chest_track, "%s deve transmitir movimento do tronco ao tórax." % String(action_name))
+        _expect(has_head_track, "%s deve manter a cabeça integrada à ação." % String(action_name))
 
     if player != null:
         var fall_animation: Animation = player.get_animation(&"parkour/fall")
@@ -324,6 +340,11 @@ func _run_tests() -> void:
         var idle_animation: Animation = player.get_animation(&"parkour/idle")
         var walk_animation: Animation = player.get_animation(&"parkour/walk")
         var run_animation: Animation = player.get_animation(&"parkour/run")
+        for track_index: int in range(run_animation.get_track_count()):
+            _expect(
+                run_animation.track_get_interpolation_type(track_index) == Animation.INTERPOLATION_LINEAR,
+                "Locomoção deve manter interpolação linear para reduzir custo no dispositivo móvel."
+            )
         _expect(
             is_equal_approx(idle_animation.length, 3.2),
             "O ciclo de repouso deve respirar lentamente, sem oscilar como uma passada."
