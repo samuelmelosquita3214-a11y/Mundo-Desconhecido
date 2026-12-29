@@ -15,7 +15,7 @@ var _current_target: WorldInteractable
 var _scan_remaining: float = 0.0
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
     _scan_remaining -= delta
     if _scan_remaining <= 0.0:
         _scan_remaining = scan_interval
