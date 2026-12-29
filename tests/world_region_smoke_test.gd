@@ -33,7 +33,7 @@ func _run_tests() -> void:
                     _expect(first_terrain_normals[0].y > 0.0, "As normais do terreno devem apontar para cima.")
 
     var terrain_collision := first_region.get_node_or_null(
-        "TerrainCollision/CollisionShape3D"
+        "TerrainCollision/TerrainShape"
     ) as CollisionShape3D
     _expect(terrain_collision != null, "O terreno deve ter colisão.")
     if terrain_collision != null:
@@ -134,7 +134,7 @@ func _run_tests() -> void:
         if world_bounds != null:
             _expect(world_bounds.get_child_count() == 4, "O mundo deve possuir quatro paredes de limite.")
             _expect(
-                world_bounds.get_node_or_null("NorthBoundary/CollisionShape3D") != null,
+                world_bounds.get_node_or_null("NorthBoundary/BoundaryShape") != null,
                 "O limite norte deve possuir colisão."
             )
         _expect(
