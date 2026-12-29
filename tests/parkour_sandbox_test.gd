@@ -190,6 +190,8 @@ func _run_tests() -> void:
             # próximo obstáculo quando o personagem ainda conserva velocidade.
             player.global_position = Vector3(0.0, 0.95, -5.7)
             player.velocity = Vector3(0.0, 0.0, -6.0)
+            player.set("_auto_parkour_probe_remaining", 1.0)
+            player.set("_auto_parkour_cooldown", 1.0)
             Input.action_press("move_forward")
             await physics_frame
             player.call("_set_state", ExplorationPlayer.MovementState.LANDING)
