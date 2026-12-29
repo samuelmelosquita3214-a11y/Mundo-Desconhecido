@@ -13,6 +13,7 @@ signal point_of_interest_discovered(region_coordinate: Vector2i)
 @onready var player: CharacterBody3D = get_node_or_null("Player") as CharacterBody3D
 
 var _regions: Dictionary = {}
+var _discovered_points: Dictionary = {}
 var _pending_regions: Array[Vector2i] = []
 var _update_timer: float = 0.0
 var _last_center: Vector2i = Vector2i(999999, 999999)
@@ -125,9 +126,16 @@ func _create_region(coordinate: Vector2i) -> void:
         "point_of_interest_discovered",
         _on_point_of_interest_discovered
     )
-    region.call("configure", coordinate, region_size, terrain_resolution)
+    region.call(
+        "configure",
+        coordinate,
+        region_size,
+        terrain_resolution,
+        _discovered_points.has(coordinate)
+    )
     _regions[coordinate] = region
 
 func _on_point_of_interest_discovered(region_coordinate: Vector2i) -> void:
+    _discovered_points[region_coordinate] = true
     point_of_interest_discovered.emit(region_coordinate)
     print("Ponto de interesse descoberto na região: ", region_coordinate)
