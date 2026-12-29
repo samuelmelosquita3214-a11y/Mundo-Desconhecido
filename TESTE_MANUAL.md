@@ -122,7 +122,7 @@ Checklist:
 
 - Obstáculo próximo: a sondagem do topo usa a distância real da primeira colisão, não uma distância fixa à frente.
 - Salto de vão: só é aceito quando existe piso na chegada e a cápsula inteira tem espaço livre.
-- Configuração: os limites de Vault/Mantle e a duração de travessia vêm do recurso PlayerMovementConfig.
+- Configuração: os limites de Vault/Mantle e a duração de travessia vêm do recurso PlayerMovementConfig; a altura inicial do arco considera a altura do obstáculo.
 - Animação: Rail Run possui estado próprio, separado de Wall Run.
 - Direção: a rotação do personagem usa velocidade de resposta configurável e inclinação visual sutil em curvas.
 
