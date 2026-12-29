@@ -161,6 +161,27 @@ class CommandIntegrationTests(unittest.TestCase):
                 self.assertNotIn("secret-value", archive.read("settings.json").decode("utf-8"))
                 self.assertIsNone(archive.testzip())
 
+    def test_full_report_redacts_text_files(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / "settings.json"
+            source.write_text('{"api_key":"report-secret"}', encoding="utf-8")
+            stat_result = source.stat()
+            item = handoff.ProjectFile(
+                source, "settings.json", stat_result.st_size,
+                hashlib.sha256(source.read_bytes()).hexdigest(),
+            )
+            git = {
+                "branch": "test",
+                "commit": "abc123",
+                "status": "",
+                "diff": "",
+            }
+            with patch.object(handoff, "git_state", return_value=git):
+                report = handoff.make_report(root, [item], [], 4096, True, 4096)
+            self.assertNotIn("report-secret", report)
+            self.assertIn("[REDACTED]", report)
+
     def test_main_rejects_invalid_limits_without_creating_outputs(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             base = Path(folder)
