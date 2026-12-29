@@ -22,7 +22,7 @@ Projeto 3D de exploração com movimentação e parkour contextual, desenvolvido
 
 ## Personagem e animação
 - Rig procedural articulado de baixo custo, construído com primitivas 3D.
-- Ciclos de caminhada (1,05 s) e corrida (0,68 s) com cadências distintas; sprint usa ciclo de 0,56 s.
+- Repouso com respiração sutil de 3,2 s; caminhada (1,05 s), corrida (0,68 s) e sprint (0,56 s) usam cadências distintas.
 - BlendSpace mapeado às velocidades de caminhada (3,0), corrida (6,5) e sprint (9,5), evitando que o clipe de corrida fique fora da faixa normal de movimento.
 - Joelhos flexionam para trás no eixo local validado, com limite de 0° a 135°.
 - Braços em contra-movimento às pernas e cotovelos flexionados na corrida.
