@@ -135,7 +135,7 @@ func _run_tests() -> void:
 
     var edge_platform := StaticBody3D.new()
     edge_platform.name = "CoyoteTestPlatform"
-    edge_platform.position = Vector3(20.0, -0.25, 0.0)
+    edge_platform.position = Vector3(22.0, -0.25, 0.0)
     var edge_collision := CollisionShape3D.new()
     var edge_shape := BoxShape3D.new()
     edge_shape.size = Vector3(4.0, 0.5, 4.0)
@@ -143,7 +143,7 @@ func _run_tests() -> void:
     edge_platform.add_child(edge_collision)
     root.add_child(edge_platform)
 
-    player.position = Vector3(20.0, 1.0, 0.0)
+    player.position = Vector3(22.0, 1.0, 0.0)
     player.velocity = Vector3.ZERO
     camera_pivot.rotation = Vector3.ZERO
     for _frame in range(20):
