@@ -42,6 +42,11 @@ Projeto 3D de exploração com movimentação e parkour contextual, desenvolvido
 - Rail Run com transição vertical suave até a altura útil do trilho, sem teletransporte do personagem.
 - Renderizador Compatibility e física configurada a 60 Hz.
 
+## Desempenho e geração do mundo
+- A geração das regiões é distribuída em lotes para reduzir picos de processamento.
+- A malha de terreno reutiliza uma grade compacta de alturas para construir vértices e normais, evitando chamadas repetidas de cálculo trigonométrico.
+- A cena principal de validação não instancia o mundo procedural completo, preservando recursos durante o teste de parkour.
+
 ## Arena de teste
 A arena temporária possui faixas separadas para Vault e Mantle, Slide sob passagem baixa, salto de vãos com plataformas de aterrissagem, Wall Run e Rail Run, câmera, colisão, reset e HUD.
 
