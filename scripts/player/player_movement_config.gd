@@ -12,9 +12,6 @@ class_name PlayerMovementConfig
 
 @export_group("Salto")
 @export_range(3.0, 12.0, 0.1) var jump_velocity: float = 7.2
-@export_range(0.0, 0.3, 0.01) var coyote_time: float = 0.12
-@export_range(0.0, 0.3, 0.01) var jump_buffer_time: float = 0.12
-@export_range(0.1, 1.0, 0.05) var jump_release_multiplier: float = 0.5
 @export_range(5.0, 35.0, 0.5) var gravity: float = 20.0
 
 @export_group("Slide")
