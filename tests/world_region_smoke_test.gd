@@ -18,12 +18,19 @@ func _run_tests() -> void:
     first_region.call("configure", Vector2i(0, 0), 64.0, 24)
     await process_frame
 
+    var first_terrain_normals := PackedVector3Array()
     var terrain := first_region.get_node_or_null("Terrain") as MeshInstance3D
     _expect(terrain != null, "A região deve criar a malha do terreno.")
     if terrain != null:
         _expect(terrain.mesh != null, "A malha do terreno não pode ser nula.")
         if terrain.mesh != null:
             _expect(terrain.mesh.get_surface_count() > 0, "O terreno deve ter ao menos uma superfície.")
+            if terrain.mesh.get_surface_count() > 0:
+                var terrain_arrays: Array = terrain.mesh.surface_get_arrays(0)
+                first_terrain_normals = terrain_arrays[Mesh.ARRAY_NORMAL]
+                _expect(first_terrain_normals.size() == 625, "A malha deve ter normais para todos os vértices.")
+                if not first_terrain_normals.is_empty():
+                    _expect(first_terrain_normals[0].y > 0.0, "As normais do terreno devem apontar para cima.")
 
     var terrain_collision := first_region.get_node_or_null(
         "TerrainCollision/CollisionShape3D"
@@ -66,6 +73,24 @@ func _run_tests() -> void:
         is_equal_approx(first_edge_height, second_edge_height),
         "A altura do terreno deve ser contínua entre duas regiões vizinhas."
     )
+
+    var second_terrain := second_region.get_node_or_null("Terrain") as MeshInstance3D
+    if second_terrain != null and second_terrain.mesh != null and second_terrain.mesh.get_surface_count() > 0:
+        var second_terrain_arrays: Array = second_terrain.mesh.surface_get_arrays(0)
+        var second_terrain_normals: PackedVector3Array = second_terrain_arrays[Mesh.ARRAY_NORMAL]
+        var first_boundary_index: int = 16 * 25 + 24
+        var second_boundary_index: int = 16 * 25
+        if first_terrain_normals.size() > first_boundary_index and second_terrain_normals.size() > second_boundary_index:
+            _expect(
+                first_terrain_normals[first_boundary_index].distance_to(
+                    second_terrain_normals[second_boundary_index]
+                ) < 0.0001,
+                "As normais devem ser contínuas entre regiões vizinhas."
+            )
+        else:
+            _expect(false, "As duas regiões devem conter normais suficientes para comparar as bordas.")
+    else:
+        _expect(false, "A região vizinha deve possuir terreno para testar as normais.")
 
     var landmark_coordinate := Vector2i.ZERO
     var found_landmark_region: bool = false
