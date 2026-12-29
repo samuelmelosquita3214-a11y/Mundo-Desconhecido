@@ -215,6 +215,12 @@ func _update_input_timers(delta: float) -> void:
 
 
 func _update_state_logic(_delta: float) -> void:
+    # A detecção vem antes da recuperação de aterrissagem: se o jogador pousar
+    # correndo diante de outro obstáculo, o próximo parkour não fica bloqueado
+    # pela animação de recuperação.
+    if _try_automatic_parkour():
+        return
+
     if _landing_remaining > 0.0 and is_on_floor():
         _set_state(MovementState.LANDING)
         return
@@ -288,7 +294,10 @@ func _try_automatic_parkour() -> bool:
     if horizontal_speed < movement_config.auto_parkour_min_speed:
         return false
 
-    _auto_parkour_probe_remaining = movement_config.auto_parkour_probe_interval
+    var probe_interval: float = movement_config.auto_parkour_probe_interval
+    if horizontal_speed >= movement_config.sprint_speed * 0.75:
+        probe_interval *= 0.65
+    _auto_parkour_probe_remaining = probe_interval
 
     if is_on_floor():
         var candidate: Dictionary = traversal_detector.get_traversal_candidate(direction)
