@@ -2,6 +2,7 @@ extends Resource
 class_name PlayerMovementConfig
 
 @export_group("Movimentação")
+@export_range(0.5, 6.0, 0.1) var walk_speed: float = 3.0
 @export_range(1.0, 12.0, 0.1) var run_speed: float = 6.5
 @export_range(1.0, 16.0, 0.1) var sprint_speed: float = 9.5
 @export_range(1.0, 40.0, 0.5) var ground_acceleration: float = 20.0
