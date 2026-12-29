@@ -47,7 +47,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          TEMPLATE_URL="https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz"
+          TEMPLATE_URL="https://github.com/godotengine/godot-builds/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz"
           curl --fail --location --retry 3 "$TEMPLATE_URL" -o "$RUNNER_TEMP/godot-templates.tpz"
           mkdir -p "$RUNNER_TEMP/godot-templates"
           unzip -q "$RUNNER_TEMP/godot-templates.tpz" -d "$RUNNER_TEMP/godot-templates"
