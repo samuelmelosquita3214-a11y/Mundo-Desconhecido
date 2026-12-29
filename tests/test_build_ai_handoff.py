@@ -6,6 +6,7 @@ import os
 import tempfile
 import unittest
 import zipfile
+from unittest.mock import patch
 from pathlib import Path
 
 import scripts.build_ai_handoff as handoff
@@ -143,6 +144,32 @@ class OutputAndArchiveTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 handoff.validate_outputs(root, first, Path(folder) / "archive.zip")
             self.assertEqual(second.read_text(encoding="utf-8"), "preserve")
+
+    def test_atomic_report_write_replaces_existing_file(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            destination = Path(folder) / "report.md"
+            destination.write_text("old report", encoding="utf-8")
+            handoff.write_text_atomic(destination, "new report\\n")
+            self.assertEqual(destination.read_text(encoding="utf-8"), "new report\\n")
+
+    def test_archive_failure_preserves_previous_destination(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder) / "project"
+            root.mkdir()
+            source = root / "large.txt"
+            source.write_text("payload", encoding="utf-8")
+            stat_result = source.stat()
+            item = handoff.ProjectFile(
+                source, "large.txt", stat_result.st_size,
+                hashlib.sha256(source.read_bytes()).hexdigest(),
+            )
+            destination = Path(folder) / "existing.zip"
+            destination.write_bytes(b"previous archive")
+            with patch.object(handoff, "MAX_ARCHIVE_BYTES", 1):
+                with self.assertRaises(RuntimeError):
+                    handoff.create_archive(destination, [item], root, 4096)
+            self.assertEqual(destination.read_bytes(), b"previous archive")
+            self.assertEqual(list(Path(folder).glob(".existing.zip.*.tmp")), [])
 
     def test_archive_manifest_hashes_and_redaction(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
