@@ -57,6 +57,7 @@ var _mantle_pull_position: Vector3 = Vector3.ZERO
 var _mantle_contact_point: Vector3 = Vector3.ZERO
 var _mantle_surface_normal: Vector3 = Vector3.ZERO
 var _mantle_hand_support_active: bool = false
+var _queued_parkour_scan: bool = false
 var _rail_direction: Vector3 = Vector3.ZERO
 var _wall_run_direction: Vector3 = Vector3.ZERO
 var _wall_run_normal: Vector3 = Vector3.ZERO
@@ -189,6 +190,9 @@ func _physics_process(delta: float) -> void:
 
     if not was_on_floor and is_on_floor():
         _landing_remaining = movement_config.landing_recovery_duration
+        if _queued_parkour_scan:
+            _auto_parkour_probe_remaining = 0.0
+            _queued_parkour_scan = false
         _set_state(MovementState.LANDING)
         _restore_standing_collision()
     elif was_on_floor and not is_on_floor() and velocity.y <= 0.0:
@@ -301,6 +305,18 @@ func _try_automatic_parkour() -> bool:
     if horizontal_speed >= movement_config.sprint_speed * 0.75:
         probe_interval *= 0.65
     _auto_parkour_probe_remaining = probe_interval
+
+    if not is_on_floor():
+        # Durante o salto, registra que há uma travessia alcançável à frente.
+        # A decisão final é refeita no chão para não usar coordenadas antigas.
+        var airborne_candidate: Dictionary = traversal_detector.get_traversal_candidate(direction)
+        var airborne_type: int = int(airborne_candidate.get("type", TraversalDetector.ObstacleType.NONE))
+        if (
+            airborne_type == TraversalDetector.ObstacleType.VAULT
+            or airborne_type == TraversalDetector.ObstacleType.MANTLE
+        ):
+            _queued_parkour_scan = true
+        return false
 
     if is_on_floor():
         var candidate: Dictionary = traversal_detector.get_traversal_candidate(direction)
@@ -862,6 +878,7 @@ func reset_test_position() -> void:
     _slide_acceleration_remaining = 0.0
     _auto_parkour_probe_remaining = 0.0
     _auto_parkour_cooldown = 0.0
+    _queued_parkour_scan = false
     _wall_run_remaining = 0.0
     _landing_remaining = 0.0
     _blocked_remaining = 0.0
