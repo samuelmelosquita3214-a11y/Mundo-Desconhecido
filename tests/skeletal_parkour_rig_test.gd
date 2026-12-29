@@ -60,7 +60,7 @@ func _run_tests() -> void:
             action_animation.get_track_count() >= 10,
             "%s deve animar tronco, membros e pelve, não apenas uma pose estática." % String(action_name)
         )
-        var expected_interpolation: Animation.InterpolationType = (
+        var expected_interpolation: int = (
             Animation.INTERPOLATION_LINEAR
             if action_animation.loop_mode == Animation.LOOP_LINEAR
             else Animation.INTERPOLATION_CUBIC
