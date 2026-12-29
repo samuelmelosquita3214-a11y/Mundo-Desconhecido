@@ -72,7 +72,9 @@ func get_traversal_candidate(direction: Vector3) -> Dictionary:
 	if hit_found[3]:
 		return {"type": ObstacleType.BLOCKED}
 
-	if hit_found[1] and not hit_found[0] and not hit_found[2]:
+	# Uma colisão apenas na faixa superior indica uma passagem baixa:
+	# o jogador precisa agachar/deslizar, não tentar escalar o obstáculo.
+	if hit_found[2] and not hit_found[0] and not hit_found[1]:
 		return {"type": ObstacleType.SLIDE}
 
 	var obstacle_top: Dictionary = _find_obstacle_top(space_state, flat_direction, excluded)
