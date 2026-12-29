@@ -12,6 +12,8 @@ class_name ArticulatedCharacter
 
 var _phase: float = 0.0
 var _idle_phase: float = 0.0
+var _previous_state: int = -1
+var _state_blend: float = 1.0
 var _base_chest_height: float = 0.25
 var _base_pelvis_height: float = -0.13
 var _skin_material: StandardMaterial3D
@@ -190,8 +192,14 @@ func _add_sphere(parent: Node3D, node_name: String, local_position: Vector3, rad
 func _animate_character(delta: float) -> void:
     var horizontal_speed: float = Vector2(_body.velocity.x, _body.velocity.z).length()
     var on_floor: bool = _body.is_on_floor()
-    var moving: bool = horizontal_speed > 0.15 and on_floor
-    var running: bool = horizontal_speed > run_speed_threshold
+    var moving: bool = walking and horizontal_speed > 0.12 and on_floor
+    var state: int = _body.movement_state
+    var running: bool = state == ExplorationPlayer.MovementState.RUN
+    var walking: bool = state == ExplorationPlayer.MovementState.WALK or running
+    if state != _previous_state:
+        _previous_state = state
+        _state_blend = 0.0
+    _state_blend = minf(1.0, _state_blend + delta * 5.5)
     var frequency: float = maxf(0.0, horizontal_speed * stride_cycles_per_meter)
     var speed_ratio: float = clampf(horizontal_speed / maxf(run_speed_threshold, 0.1), 0.0, 1.0)
     var swing: float = lerpf(walk_swing, run_swing, speed_ratio)
@@ -228,6 +236,24 @@ func _animate_character(delta: float) -> void:
         chest_bob = absf(sin(_phase * 2.0)) * (0.025 if running else 0.012)
         pelvis_bob = absf(sin(_phase * 2.0)) * 0.018
         elbow_bend = 0.28 if running else 0.18
+    elif state == ExplorationPlayer.MovementState.VAULT or state == ExplorationPlayer.MovementState.MANTLE:
+        chest_pitch = -0.24
+        left_arm = -0.82
+        right_arm = -0.82
+        left_elbow_target = -0.72
+        right_elbow_target = -0.72
+        left_knee = 0.48
+        right_knee = 0.48
+        elbow_bend = 0.42
+    elif state == ExplorationPlayer.MovementState.ROLL:
+        chest_pitch = 0.62
+        left_arm = 0.58
+        right_arm = 0.58
+        left_knee = 0.82
+        right_knee = 0.82
+        left_ankle = -0.28
+        right_ankle = -0.28
+        elbow_bend = 0.62
     elif not on_floor:
         chest_pitch = -0.12 if _body.velocity.y > 0.0 else 0.16
         left_arm = -0.38
@@ -242,7 +268,7 @@ func _animate_character(delta: float) -> void:
         pelvis_pitch = sin(_idle_phase * 0.5) * 0.006
         chest_bob = sin(_idle_phase) * 0.006
 
-    if _body.landing_impact > 0.01:
+    if state == ExplorationPlayer.MovementState.LAND or _body.landing_impact > 0.01:
         var landing_strength: float = _body.landing_impact
         chest_pitch += 0.16 * landing_strength
         left_knee += 0.32 * landing_strength
@@ -250,6 +276,12 @@ func _animate_character(delta: float) -> void:
         left_ankle -= 0.18 * landing_strength
         right_ankle -= 0.18 * landing_strength
         pelvis_bob -= 0.055 * landing_strength
+
+    var anticipation: float = 0.0
+    if _body._jump_buffer_remaining > 0.0 and on_floor:
+        anticipation = clampf(_body._jump_buffer_remaining / maxf(_body.jump_buffer_time, 0.01), 0.0, 1.0)
+    chest_pitch += anticipation * 0.12
+    pelvis_bob -= anticipation * 0.035
 
     _chest.position.y = lerpf(_chest.position.y, _base_chest_height + chest_bob, _blend(delta))
     _pelvis.position.y = lerpf(_pelvis.position.y, _base_pelvis_height + pelvis_bob, _blend(delta))
