@@ -80,6 +80,22 @@ jobs:
           set -o pipefail
           godot --headless --path . --quit-after 120 2>&1 | tee ci-logs/06-main-scene.log
 
+      - name: Package Godot project for manual testing
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          zip -r Mundo-Desconhecido-Godot.zip . \
+            -x ".git/*" ".godot/*" "ci-logs/*" "Mundo-Desconhecido-Godot.zip"
+
+      - name: Upload Godot project package
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mundo-desconhecido-godot-project
+          path: Mundo-Desconhecido-Godot.zip
+          if-no-files-found: error
+          retention-days: 14
       - name: Upload Godot diagnostic logs
         if: always()
         uses: actions/upload-artifact@v4
