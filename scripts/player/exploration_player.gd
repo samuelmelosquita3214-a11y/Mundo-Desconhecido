@@ -53,6 +53,7 @@ var _traversal_elapsed: float = 0.0
 var _traversal_duration: float = 0.0
 var _rail_direction: Vector3 = Vector3.ZERO
 var _rail_remaining: float = 0.0
+var _rail_grace_remaining: float = 0.0
 
 
 func _ready() -> void:
@@ -364,6 +365,7 @@ func _begin_rail_run(candidate: Dictionary, input_direction: Vector3) -> void:
 	_rail_direction.y = 0.0
 	_rail_direction = _rail_direction.normalized()
 	_rail_remaining = 2.5
+	_rail_grace_remaining = 0.3
 	var current_speed: float = Vector2(velocity.x, velocity.z).length()
 	var rail_speed: float = maxf(current_speed, movement_config.sprint_speed * 0.8)
 	velocity = _rail_direction * rail_speed
@@ -373,7 +375,12 @@ func _begin_rail_run(candidate: Dictionary, input_direction: Vector3) -> void:
 
 func _physics_rail_run(delta: float) -> void:
 	_rail_remaining = maxf(_rail_remaining - delta, 0.0)
-	if _rail_remaining <= 0.0 or traversal_detector == null or not traversal_detector.is_over_rail() or Input.is_action_just_pressed("jump"):
+	_rail_grace_remaining = maxf(_rail_grace_remaining - delta, 0.0)
+	var lost_rail: bool = (
+		traversal_detector == null
+		or (_rail_grace_remaining <= 0.0 and not traversal_detector.is_over_rail())
+	)
+	if _rail_remaining <= 0.0 or lost_rail or Input.is_action_just_pressed("jump"):
 		velocity.y = movement_config.jump_velocity * 0.55 if Input.is_action_just_pressed("jump") else -1.0
 		_set_state(MovementState.FALL)
 		return
