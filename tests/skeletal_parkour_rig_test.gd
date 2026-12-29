@@ -165,6 +165,11 @@ func _run_tests() -> void:
         and right_solver != null and right_solver.magnet.z > 0.0,
         "Os pole vectors do IK devem apontar para trás (+Z), oposto à frente do personagem (-Z)."
     )
+    _expect(
+        left_solver != null and left_solver.magnet.y < -0.2
+        and right_solver != null and right_solver.magnet.y < -0.2,
+        "Os pole vectors devem ficar na altura aproximada dos joelhos, não acima da pelve."
+    )
 
     if player != null:
         var walk_animation: Animation = player.get_animation(&"parkour/walk")
