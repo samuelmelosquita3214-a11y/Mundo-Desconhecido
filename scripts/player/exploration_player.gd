@@ -552,7 +552,6 @@ func _apply_pending_camera_look() -> void:
 
 
 func _update_visuals(delta: float) -> void:
-	_visual_clock += delta
 	if camera != null:
 		var target_fov: float = _camera_base_fov
 		if _state == MovementState.SPRINT:
@@ -562,38 +561,33 @@ func _update_visuals(delta: float) -> void:
 
 	if visual == null:
 		return
-	var horizontal_speed: float = Vector2(velocity.x, velocity.z).length()
-	var bob: float = 0.0
-	if is_on_floor() and horizontal_speed > 0.25:
-		bob = sin(_visual_clock * 12.0) * 0.035
 	var target_position: Vector3 = _visual_base_position
-	var target_scale: Vector3 = _visual_base_scale
-	target_position.y += bob
-	match _state:
-		MovementState.SLIDE:
-			target_position.y -= 0.22
-			target_scale = _visual_base_scale * Vector3(1.05, 0.62, 1.05)
-		MovementState.JUMP, MovementState.COYOTE_JUMP:
-			target_scale = _visual_base_scale * Vector3(0.94, 1.12, 0.94)
-		MovementState.FALL:
-			target_scale = _visual_base_scale * Vector3(0.98, 1.04, 0.98)
-		MovementState.VAULT, MovementState.MANTLE:
-			target_scale = _visual_base_scale * Vector3(0.92, 1.10, 0.92)
-		MovementState.SPRINT:
-			target_scale = _visual_base_scale * Vector3(1.03, 0.98, 1.03)
+	if _state == MovementState.SLIDE:
+		target_position.y -= 0.16
 	var smoothing: float = 1.0 - exp(-movement_config.visual_smoothing * delta)
 	visual.position = visual.position.lerp(target_position, smoothing)
-	visual.scale = visual.scale.lerp(target_scale, smoothing)
+	visual.scale = visual.scale.lerp(_visual_base_scale, smoothing)
 	visual.rotation.x = lerp_angle(
 		visual.rotation.x,
 		_visual_base_rotation.x,
 		smoothing
 	)
+	var turn_error: float = wrapf(_desired_visual_yaw - visual.rotation.y, -PI, PI)
+	var turn_inertia: float = clampf(turn_error * 2.4, -1.0, 1.0)
 	visual.rotation.y = lerp_angle(
 		visual.rotation.y,
 		_desired_visual_yaw,
 		smoothing
 	)
+	if visual.has_method("update_animation"):
+		visual.call(
+			"update_animation",
+			delta,
+			_state_name(_state),
+			velocity,
+			is_on_floor(),
+			turn_inertia
+		)
 
 
 func _set_state(next_state: MovementState) -> void:
