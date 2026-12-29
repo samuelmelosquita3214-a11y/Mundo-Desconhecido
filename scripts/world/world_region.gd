@@ -205,8 +205,8 @@ func _build_terrain() -> void:
         var sample_local_z: float = float(sample_z - 1) * step_size
         for sample_x: int in range(sample_side):
             var sample_local_x: float = float(sample_x - 1) * step_size
-            var sample_index: int = sample_z * sample_side + sample_x
-            height_samples[sample_index] = _height_at(sample_local_x, sample_local_z)
+            var height_sample_index: int = sample_z * sample_side + sample_x
+            height_samples[height_sample_index] = _height_at(sample_local_x, sample_local_z)
 
     for z in range(_resolution + 1):
         for x in range(_resolution + 1):
@@ -214,13 +214,13 @@ func _build_terrain() -> void:
             var local_z: float = float(z) * step_size
             var world_x: float = float(_coordinate.x) * _region_size + local_x
             var world_z: float = float(_coordinate.y) * _region_size + local_z
-            var sample_index: int = (z + 1) * sample_side + x + 1
-            var center_height: float = height_samples[sample_index]
+            var vertex_sample_index: int = (z + 1) * sample_side + x + 1
+            var center_height: float = height_samples[vertex_sample_index]
             vertices.append(Vector3(local_x, center_height, local_z))
-            var left_height: float = height_samples[sample_index - 1]
-            var right_height: float = height_samples[sample_index + 1]
-            var near_height: float = height_samples[sample_index - sample_side]
-            var far_height: float = height_samples[sample_index + sample_side]
+            var left_height: float = height_samples[vertex_sample_index - 1]
+            var right_height: float = height_samples[vertex_sample_index + 1]
+            var near_height: float = height_samples[vertex_sample_index - sample_side]
+            var far_height: float = height_samples[vertex_sample_index + sample_side]
             var terrain_normal := Vector3(
                 left_height - right_height,
                 step_size * 2.0,
