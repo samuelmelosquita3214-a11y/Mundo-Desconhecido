@@ -71,7 +71,8 @@ func _run_tests() -> void:
         if detector != null:
             _expect(
                 is_equal_approx(detector.vault_max_height, player.movement_config.vault_max_height)
-                and is_equal_approx(detector.mantle_max_height, player.movement_config.mantle_max_height),
+                and is_equal_approx(detector.mantle_max_height, player.movement_config.mantle_max_height)
+                and is_equal_approx(detector.traversal_duration, player.movement_config.traversal_duration),
                 "O detector deve respeitar os limites configurados no recurso de movimento."
             )
             player.global_position = Vector3(0.0, 0.95, 2.5)
