@@ -60,6 +60,16 @@ func _run_tests() -> void:
         var viewmodel: FirstPersonViewmodel = camera.get_node_or_null("FirstPersonViewmodel") as FirstPersonViewmodel
         _expect(viewmodel != null, "O modelo leve de braços em primeira pessoa deve existir.")
         if viewmodel != null:
+            var interactor: FirstPersonInteractor = camera.get_node_or_null("FirstPersonInteractor") as FirstPersonInteractor
+            _expect(
+                interactor != null and interactor.interaction_completed.is_connected(Callable(viewmodel, "_on_interaction_completed")),
+                "A interação concluída deve acionar a animação das mãos em primeira pessoa."
+            )
+            viewmodel.call("_on_interaction_completed", null)
+            _expect(
+                float(viewmodel.get("_interaction_remaining")) > 0.0,
+                "A interação deve iniciar a animação curta de alcance das mãos."
+            )
             _expect(
                 viewmodel.get_node_or_null("LeftArm") != null
                 and viewmodel.get_node_or_null("RightArm") != null,
