@@ -105,6 +105,16 @@ func _run_tests() -> void:
 
     _expect(InputMap.has_action("jump"), "A ação de pulo deve estar registrada.")
     _expect(InputMap.has_action("slide"), "A ação de slide deve estar registrada.")
+    _expect(InputMap.has_action("interact"), "A tecla E deve estar registrada como ação de interação.")
+
+    var scene_interactor: FirstPersonInteractor = camera.get_node_or_null("FirstPersonInteractor") as FirstPersonInteractor
+    var demo_switch: WorldInteractable = main.get_node_or_null("TestSandbox/DemoSwitch") as WorldInteractable
+    if scene_interactor != null and demo_switch != null:
+        scene_interactor.call("_set_target", demo_switch)
+        player.call("_on_mobile_action_button_changed", &"interact", true)
+        _expect(demo_switch.is_active, "O botão USAR do touchscreen deve acionar o objeto selecionado.")
+        player.call("_on_mobile_action_button_changed", &"interact", false)
+        _expect(demo_switch.is_active, "Soltar USAR não deve executar a interação uma segunda vez.")
 
     # A direção de parkour acompanha o movimento do jogador, não a frente fixa
     # do personagem. Isso permite abordar objetos pelos quatro lados.
