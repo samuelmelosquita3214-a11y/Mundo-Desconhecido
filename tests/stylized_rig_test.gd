@@ -42,14 +42,18 @@ func _run_tests() -> void:
 
     var left_knee: Node3D = rig.get_node("Hips/LeftThigh/LeftKnee") as Node3D
     var right_knee: Node3D = rig.get_node("Hips/RightThigh/RightKnee") as Node3D
-    _expect(left_knee.rotation.x <= 0.0, "O joelho esquerdo deve flexionar para a frente no eixo -Z.")
-    _expect(right_knee.rotation.x <= 0.0, "O joelho direito deve flexionar para a frente no eixo -Z.")
-    _expect(absf(left_knee.rotation.x) <= deg_to_rad(135.0), "A flexão esquerda não pode exceder 135 graus.")
-    _expect(absf(right_knee.rotation.x) <= deg_to_rad(135.0), "A flexão direita não pode exceder 135 graus.")
+    _expect(left_knee.rotation.x >= 0.0, "O joelho esquerdo deve flexionar para a frente no eixo -Z.")
+    _expect(right_knee.rotation.x >= 0.0, "O joelho direito deve flexionar para a frente no eixo -Z.")
+    _expect(left_knee.rotation.x <= deg_to_rad(135.0), "A flexão esquerda não pode exceder 135 graus.")
+    _expect(right_knee.rotation.x <= deg_to_rad(135.0), "A flexão direita não pode exceder 135 graus.")
+    var left_shin_direction: Vector3 = Vector3.DOWN.rotated(Vector3.RIGHT, left_knee.rotation.x)
+    var right_shin_direction: Vector3 = Vector3.DOWN.rotated(Vector3.RIGHT, right_knee.rotation.x)
+    _expect(left_shin_direction.z < 0.0, "A canela esquerda deve apontar para a frente (-Z) ao flexionar.")
+    _expect(right_shin_direction.z < 0.0, "A canela direita deve apontar para a frente (-Z) ao flexionar.")
 
     rig.call("update_animation", 1.0 / 60.0, &"slide", Vector3(0.0, 0.0, -8.0), true, -0.5)
     var slide_knee_angle: float = left_knee.rotation.x
-    _expect(slide_knee_angle < 0.0, "O Slide deve manter a flexão do joelho no sentido anatômico.")
+    _expect(slide_knee_angle > 0.0, "O Slide deve manter a flexão do joelho no sentido anatômico.")
     rig.call("update_animation", 1.0 / 60.0, &"jump", Vector3(0.0, 5.0, -4.0), false, 0.0)
     _expect(
         absf(left_knee.rotation.x - slide_knee_angle) < 0.2,
