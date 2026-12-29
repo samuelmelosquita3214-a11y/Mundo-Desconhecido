@@ -5,6 +5,10 @@ class_name SkeletalParkourRig
 @export_range(0.1, 1.0, 0.05) var foot_probe_height: float = 0.32
 @export_range(0.2, 1.0, 0.05) var foot_probe_distance: float = 0.72
 @export_flags_3d_physics var foot_collision_mask: int = 1
+@export_group("Locomoção")
+@export_range(0.5, 5.0, 0.1) var walk_speed: float = 3.0
+@export_range(3.0, 9.0, 0.1) var run_speed: float = 6.5
+@export_range(5.0, 14.0, 0.1) var sprint_speed: float = 9.5
 
 var _skeleton: Skeleton3D
 var _animation_player: AnimationPlayer
@@ -42,7 +46,7 @@ func update_animation(
         return
 
     var horizontal_speed: float = Vector2(world_velocity.x, world_velocity.z).length()
-    var blend_speed: float = clampf(horizontal_speed / 8.0, 0.0, 3.0)
+    var blend_speed: float = _get_locomotion_blend_speed(horizontal_speed)
     var blend_alpha: float = 1.0 - exp(-maxf(delta, 0.0) / maxf(pose_smoothing, 0.01))
     _last_blend = lerpf(maxf(_last_blend, 0.0), blend_speed, blend_alpha)
     _animation_tree.set("parameters/Locomotion/blend_position", _last_blend)
@@ -52,6 +56,30 @@ func update_animation(
     if next_state != _last_state and _playback != null:
         _playback.travel(String(next_state))
         _last_state = next_state
+
+func _get_locomotion_blend_speed(horizontal_speed: float) -> float:
+    var safe_walk_speed: float = maxf(walk_speed, 0.1)
+    var safe_run_speed: float = maxf(run_speed, safe_walk_speed + 0.1)
+    var safe_sprint_speed: float = maxf(sprint_speed, safe_run_speed + 0.1)
+    var speed: float = maxf(horizontal_speed, 0.0)
+    if speed <= safe_walk_speed:
+        return lerpf(0.0, 0.8, speed / safe_walk_speed)
+    if speed <= safe_run_speed:
+        return lerpf(
+            0.8,
+            1.8,
+            (speed - safe_walk_speed) / (safe_run_speed - safe_walk_speed)
+        )
+    return lerpf(
+        1.8,
+        3.0,
+        clampf(
+            (speed - safe_run_speed) / (safe_sprint_speed - safe_run_speed),
+            0.0,
+            1.0
+        )
+    )
+
 
 func _resolve_animation_state(state: StringName, on_floor: bool, vertical_speed: float) -> StringName:
     match state:
