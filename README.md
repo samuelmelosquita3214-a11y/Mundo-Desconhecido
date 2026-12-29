@@ -51,6 +51,8 @@ Projeto 3D de exploração com movimentação e parkour contextual, desenvolvido
 - Animação própria de Rail Run e inclinação visual suave durante mudanças de direção.
 - Salto automático de vãos somente quando há superfície de aterrissagem detectada.
 - Wall Run e Rail Run com detecção ambiental, condições de entrada/saída e estados de animação independentes.
+- Wall Jump com impulso para longe da parede e componente vertical, permitindo continuar o fluxo sem uma queda passiva.
+- Câmera com inclinação sutil no Wall Run e no Slide, além de FOV contextual para ações de velocidade e travessia.
 - Rail Run com transição vertical suave até a altura útil do trilho, sem teletransporte do personagem.
 - Renderizador Compatibility e física configurada a 60 Hz.
 

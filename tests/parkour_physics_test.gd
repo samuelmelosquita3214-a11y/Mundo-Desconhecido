@@ -139,6 +139,24 @@ func _run_tests() -> void:
         "A cápsula deve retornar à altura normal quando houver espaço livre."
     )
 
+    player.set("_wall_run_normal", Vector3.RIGHT)
+    player.set("_wall_run_direction", Vector3.FORWARD)
+    player.set("_wall_run_remaining", 1.0)
+    player.call("_set_state", ExplorationPlayer.MovementState.WALL_RUN)
+    Input.action_press("jump")
+    await physics_frame
+    Input.action_release("jump")
+    _expect(
+        player.velocity.x > 0.0 and player.velocity.y > 0.0,
+        "O salto na parede deve impulsionar o jogador para longe da parede e para cima."
+    )
+    _expect(
+        player.get_debug_state_name() == "jump",
+        "O salto na parede deve retornar ao estado de salto."
+    )
+    for _wall_jump_frame: int in range(50):
+        await physics_frame
+
     Input.action_release("move_forward")
     player.velocity = Vector3.ZERO
     var wall: StaticBody3D = StaticBody3D.new()

@@ -258,6 +258,21 @@ func _update_input_timers(delta: float) -> void:
 
 
 func _update_state_logic(_delta: float) -> void:
+    if _state == MovementState.WALL_RUN and _jump_buffer_remaining > 0.0:
+        var wall_jump_velocity: Vector3 = (
+            _wall_run_normal * movement_config.wall_jump_push
+            + _wall_run_direction * movement_config.run_speed * 0.55
+        )
+        wall_jump_velocity.y = 0.0
+        velocity.x = wall_jump_velocity.x
+        velocity.z = wall_jump_velocity.z
+        velocity.y = movement_config.jump_velocity
+        _wall_run_remaining = 0.0
+        _jump_buffer_remaining = 0.0
+        _auto_parkour_cooldown = 0.18
+        _set_state(MovementState.JUMP)
+        return
+
     # A detecção vem antes da recuperação de aterrissagem: se o jogador pousar
     # correndo diante de outro obstáculo, o próximo parkour não fica bloqueado
     # pela animação de recuperação.
@@ -265,6 +280,10 @@ func _update_state_logic(_delta: float) -> void:
         return
 
     if is_on_floor() and _jump_buffer_remaining > 0.0:
+        if _state == MovementState.SLIDE and collision_shape != null:
+            _restore_standing_collision()
+            if collision_shape.shape == _slide_shape:
+                return
         velocity.y = movement_config.jump_velocity
         _jump_buffer_remaining = 0.0
         _coyote_remaining = 0.0
@@ -818,8 +837,15 @@ func _update_visuals(delta: float) -> void:
     var speed_reference: float = maxf(movement_config.sprint_speed, 0.1)
     _camera_speed_ratio = clampf(horizontal_speed / speed_reference, 0.0, 1.35)
     var target_fov: float = _camera_base_fov + movement_config.sprint_fov_add * clampf(_camera_speed_ratio, 0.0, 1.0)
-    if _state == MovementState.SLIDE:
-        target_fov += 3.0
+    match _state:
+        MovementState.SLIDE:
+            target_fov += 3.0
+        MovementState.WALL_RUN:
+            target_fov += 4.0
+        MovementState.RAIL_RUN:
+            target_fov += 2.5
+        MovementState.VAULT, MovementState.MANTLE:
+            target_fov += 1.5
     var camera_alpha: float = 1.0 - exp(-5.5 * delta)
     camera.fov = lerpf(camera.fov, target_fov, camera_alpha)
 
@@ -838,7 +864,16 @@ func _update_visuals(delta: float) -> void:
     elif _state == MovementState.JUMP or _state == MovementState.FALL:
         target_camera_position.y += clampf(velocity.y * 0.018, -0.12, 0.08)
     target_camera_position.y -= _camera_landing_kick
-    camera.position = camera.position.lerp(target_camera_position, 1.0 - exp(-10.0 * delta))
+    var camera_blend: float = 1.0 - exp(-10.0 * delta)
+    camera.position = camera.position.lerp(target_camera_position, camera_blend)
+
+    var target_camera_roll: float = 0.0
+    if _state == MovementState.WALL_RUN:
+        var wall_side: float = signf(camera_pivot.global_basis.x.dot(_wall_run_normal))
+        target_camera_roll = -wall_side * 0.12
+    elif _state == MovementState.SLIDE:
+        target_camera_roll = clampf(velocity.x / maxf(movement_config.sprint_speed, 0.1), -1.0, 1.0) * 0.045
+    camera.rotation.z = lerp_angle(camera.rotation.z, target_camera_roll, camera_blend)
 
 
 func get_camera_speed_ratio() -> float:

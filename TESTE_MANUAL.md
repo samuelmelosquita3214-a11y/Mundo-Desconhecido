@@ -307,3 +307,11 @@ Para exibir um nome específico quando o jogador mirar no objeto, adicione o met
 4. Atravesse o portal verde no fim da arena e confira o tempo final.
 5. Pressione R no PC para reiniciar a posição, a pontuação, o combo e o cronômetro.
 6. Confirme que movimentos realizados antes do portal inicial não geram pontos e que o placar para de mudar após o portal final.
+
+
+## Wall Jump, câmera e saída do Slide
+
+- Durante Wall Run, pressionar PULAR deve impulsionar o jogador para longe da parede e para cima.
+- Conferir que a câmera inclina suavemente para o lado da parede e retorna ao centro ao sair do estado.
+- Conferir aumento moderado de FOV durante Wall Run, Rail Run, Vault e Mantle.
+- Durante Slide, pressionar PULAR só deve iniciar o salto quando houver altura livre para restaurar a cápsula normal; não permitir salto com a cápsula presa sob um teto baixo.
