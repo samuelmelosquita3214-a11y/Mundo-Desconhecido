@@ -6,34 +6,41 @@ enum ObstacleType {
 	SLIDE,
 	VAULT,
 	MANTLE,
-	WALL_RUN,
 	BLOCKED
 }
 
 @export_range(0.5, 3.0, 0.1) var forward_distance: float = 1.35
 @export_range(0.05, 0.5, 0.05) var fan_spacing: float = 0.22
 @export_flags_3d_physics var collision_mask: int = 1
+@export_range(0.1, 0.5, 0.05) var landing_margin: float = 0.2
 
-var _owner_body: CollisionObject3D
+var _owner_body: CharacterBody3D
+var _owner_collision: CollisionShape3D
 
 
 func _ready() -> void:
-	_owner_body = get_parent() as CollisionObject3D
+	_owner_body = get_parent() as CharacterBody3D
+	if _owner_body != null:
+		_owner_collision = _owner_body.get_node_or_null("CollisionShape3D") as CollisionShape3D
 
 
 func classify_forward(direction: Vector3) -> ObstacleType:
+	var candidate: Dictionary = get_traversal_candidate(direction)
+	return int(candidate.get("type", ObstacleType.NONE)) as ObstacleType
+
+
+func get_traversal_candidate(direction: Vector3) -> Dictionary:
 	var flat_direction: Vector3 = Vector3(direction.x, 0.0, direction.z).normalized()
-	if flat_direction.length_squared() < 0.001:
-		return ObstacleType.NONE
+	if flat_direction.length_squared() < 0.001 or _owner_body == null:
+		return {"type": ObstacleType.NONE}
 
 	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	var right: Vector3 = flat_direction.cross(Vector3.UP).normalized()
-	var heights: Array[float] = [0.45, 0.9, 1.3, 1.7]
-	var hits_by_height: Array[bool] = [false, false, false, false]
+	var excluded: Array[RID] = [_owner_body.get_rid()]
+	var heights: Array[float] = [0.45, 0.9, 1.3, 1.65]
 	var lateral_offsets: Array[float] = [-fan_spacing, 0.0, fan_spacing]
-	var excluded: Array[RID] = []
-	if _owner_body != null:
-		excluded.append(_owner_body.get_rid())
+	var hit_positions: Array[Vector3] = []
+	var hit_found: Array[bool] = [false, false, false, false]
 
 	for height_index: int in range(heights.size()):
 		for lateral_offset: float in lateral_offsets:
@@ -45,25 +52,110 @@ func classify_forward(direction: Vector3) -> ObstacleType:
 				collision_mask,
 				excluded
 			)
-			if not space_state.intersect_ray(query).is_empty():
-				hits_by_height[height_index] = true
+			var hit: Dictionary = space_state.intersect_ray(query)
+			if not hit.is_empty():
+				hit_found[height_index] = true
+				hit_positions.append(hit.get("position", Vector3.ZERO) as Vector3)
 				break
 
-	if not hits_by_height[0] and not hits_by_height[1] and not hits_by_height[2] and not hits_by_height[3]:
-		return ObstacleType.NONE
+	if not hit_found[0] and not hit_found[1] and not hit_found[2] and not hit_found[3]:
+		return {"type": ObstacleType.NONE}
 
-	if hits_by_height[3]:
-		return ObstacleType.BLOCKED
-	if hits_by_height[1] and not hits_by_height[0] and not hits_by_height[2]:
-		return ObstacleType.SLIDE
-	if hits_by_height[2]:
-		return ObstacleType.MANTLE if _has_clear_top(space_state, flat_direction, excluded) else ObstacleType.BLOCKED
-	if hits_by_height[1]:
-		return ObstacleType.VAULT
-	if hits_by_height[0]:
-		return ObstacleType.VAULT
+	if hit_found[3]:
+		return {"type": ObstacleType.BLOCKED}
 
-	return ObstacleType.NONE
+	if hit_found[1] and not hit_found[0] and not hit_found[2]:
+		return {"type": ObstacleType.SLIDE}
+
+	var landing: Dictionary = _find_landing_position(space_state, flat_direction, excluded)
+	if landing.is_empty():
+		return {"type": ObstacleType.BLOCKED}
+
+	var landing_position: Vector3 = landing.get("position", Vector3.ZERO) as Vector3
+	var obstacle_height: float = landing_position.y - global_position.y
+	var player_height: float = 1.8
+	if _owner_collision != null and _owner_collision.shape is CapsuleShape3D:
+		player_height = (_owner_collision.shape as CapsuleShape3D).height
+
+	var target_position: Vector3 = landing_position + Vector3.UP * (player_height * 0.5 + landing_margin)
+	if not _has_capsule_clearance(space_state, target_position, excluded):
+		return {"type": ObstacleType.BLOCKED}
+
+	if obstacle_height <= 0.0:
+		return {"type": ObstacleType.BLOCKED}
+
+	if obstacle_height <= 1.2 and not hit_found[2]:
+		return {
+			"type": ObstacleType.VAULT,
+			"target": target_position,
+			"height": obstacle_height,
+			"duration": 0.42
+		}
+
+	if obstacle_height <= 2.0:
+		return {
+			"type": ObstacleType.MANTLE,
+			"target": target_position,
+			"height": obstacle_height,
+			"duration": 0.62
+		}
+
+	return {"type": ObstacleType.BLOCKED}
+
+
+func find_rail(direction: Vector3) -> Dictionary:
+	var flat_direction: Vector3 = Vector3(direction.x, 0.0, direction.z).normalized()
+	if flat_direction.length_squared() < 0.001:
+		return {}
+
+	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var origin: Vector3 = global_position + Vector3.UP * 0.8
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+		origin,
+		origin + flat_direction * forward_distance,
+		collision_mask,
+		[_owner_body.get_rid()] if _owner_body != null else []
+	)
+	query.collide_with_areas = true
+	var hit: Dictionary = space_state.intersect_ray(query)
+	if hit.is_empty():
+		return {}
+
+	var collider: Object = hit.get("collider") as Object
+	if collider == null or not collider is Node3D:
+		return {}
+	var rail: Node3D = collider as Node3D
+	if not rail.is_in_group("parkour_rail"):
+		return {}
+
+	var tangent: Vector3 = -rail.global_basis.z
+	if tangent.length_squared() < 0.001:
+		tangent = rail.global_basis.x
+	tangent.y = 0.0
+	tangent = tangent.normalized()
+	if tangent.dot(flat_direction) < 0.0:
+		tangent = -tangent
+	return {"rail": rail, "tangent": tangent}
+
+
+func is_over_rail() -> bool:
+	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var origin: Vector3 = global_position + Vector3.UP * 0.8
+	var excluded: Array[RID] = []
+	if _owner_body != null:
+		excluded.append(_owner_body.get_rid())
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+		origin,
+		origin + Vector3.DOWN * 1.5,
+		collision_mask,
+		excluded
+	)
+	query.collide_with_areas = true
+	var hit: Dictionary = space_state.intersect_ray(query)
+	if hit.is_empty():
+		return false
+	var collider: Object = hit.get("collider") as Object
+	return collider is Node and (collider as Node).is_in_group("parkour_rail")
 
 
 func has_wall_on_side(side: float) -> bool:
@@ -82,17 +174,39 @@ func has_wall_on_side(side: float) -> bool:
 	return not space_state.intersect_ray(query).is_empty()
 
 
-func _has_clear_top(
+func _find_landing_position(
 	space_state: PhysicsDirectSpaceState3D,
 	direction: Vector3,
 	excluded: Array[RID]
-) -> bool:
-	var origin: Vector3 = global_position + direction * forward_distance
-	origin.y += 2.25
+) -> Dictionary:
+	var origin: Vector3 = global_position + direction * (forward_distance + 0.45)
+	origin.y += 2.6
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
 		origin,
-		origin + Vector3.DOWN * 1.1,
+		origin + Vector3.DOWN * 3.2,
 		collision_mask,
 		excluded
 	)
-	return not space_state.intersect_ray(query).is_empty()
+	var hit: Dictionary = space_state.intersect_ray(query)
+	if hit.is_empty():
+		return {}
+	var normal: Vector3 = hit.get("normal", Vector3.UP) as Vector3
+	if normal.dot(Vector3.UP) < 0.75:
+		return {}
+	return hit
+
+
+func _has_capsule_clearance(
+	space_state: PhysicsDirectSpaceState3D,
+	target_position: Vector3,
+	excluded: Array[RID]
+) -> bool:
+	if _owner_collision == null or _owner_collision.shape == null:
+		return false
+	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	query.shape = _owner_collision.shape
+	query.transform = Transform3D(Basis.IDENTITY, target_position)
+	query.collision_mask = collision_mask
+	query.exclude = excluded
+	query.collide_with_areas = false
+	return space_state.intersect_shape(query, 8).is_empty()
