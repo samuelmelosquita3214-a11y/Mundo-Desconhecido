@@ -8,6 +8,7 @@ import os
 import re
 import stat
 import subprocess
+import tempfile
 import sys
 import zipfile
 from dataclasses import dataclass
@@ -297,52 +298,86 @@ def validate_outputs(root: Path, report: Path, archive: Path) -> None:
 def create_archive(destination: Path, files: list[ProjectFile], root: Path, file_limit: int) -> dict[str, object]:
     entries: list[dict[str, object]] = []
     total_uncompressed_bytes = 0
-    with zipfile.ZipFile(destination, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
-        for item in files:
-            if contains_symlink(item.path, root):
-                continue
-            original_data = read_limited(item.path, file_limit)
-            if sha256_bytes(original_data) != item.sha256:
-                raise RuntimeError(f"Arquivo mudou durante a geração: {item.relative}")
-            data = original_data
-            if item.path.suffix.lower() in TEXT_SUFFIXES or item.path.name in {".gitignore", "project.godot"}:
-                try:
-                    data = redact(data.decode("utf-8")).encode("utf-8")
-                except UnicodeDecodeError:
-                    pass
-            total_uncompressed_bytes += len(data)
-            if total_uncompressed_bytes > MAX_ARCHIVE_BYTES:
-                raise RuntimeError(
-                    f"Conteúdo do ZIP excede o limite total de {MAX_ARCHIVE_BYTES} bytes."
-                )
-            digest = sha256_bytes(data)
-            archive.writestr(item.relative, data)
-            entries.append({"path": item.relative, "size": len(data), "sha256": digest})
-        manifest = {
-            "tool_version": VERSION,
-            "created_at_utc": datetime.now(timezone.utc).isoformat(),
-            "project": root.name,
-            "entry_count": len(entries),
-            "entries": entries,
-            "hash_scope": "SHA-256 do conteúdo descompactado de cada entrada.",
-        }
-        archive.writestr("HANDOFF_MANIFEST.json", json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
-    with zipfile.ZipFile(destination, "r") as verification:
-        bad_entry = verification.testzip()
-        if bad_entry is not None:
-            raise RuntimeError(f"Falha de integridade no ZIP, entrada corrompida: {bad_entry}")
-        stored_manifest = json.loads(verification.read("HANDOFF_MANIFEST.json").decode("utf-8"))
-        if stored_manifest.get("entry_count") != len(entries):
-            raise RuntimeError("Manifesto do ZIP não corresponde à quantidade de entradas.")
-        for entry in stored_manifest.get("entries", []):
-            payload = verification.read(entry["path"])
-            if hashlib.sha256(payload).hexdigest() != entry["sha256"]:
-                raise RuntimeError(f"Hash divergente no ZIP: {entry['path']}")
-    archive_hasher = hashlib.sha256()
-    with destination.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            archive_hasher.update(chunk)
-    return {"entry_count": len(entries), "archive_sha256": archive_hasher.hexdigest()}
+    temp_fd, temp_name = tempfile.mkstemp(
+        prefix=f".{destination.name}.",
+        suffix=".tmp",
+        dir=destination.parent,
+    )
+    os.close(temp_fd)
+    temporary = Path(temp_name)
+    try:
+        with zipfile.ZipFile(temporary, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
+            for item in files:
+                if contains_symlink(item.path, root):
+                    continue
+                original_data = read_limited(item.path, file_limit)
+                if sha256_bytes(original_data) != item.sha256:
+                    raise RuntimeError(f"Arquivo mudou durante a geração: {item.relative}")
+                data = original_data
+                if item.path.suffix.lower() in TEXT_SUFFIXES or item.path.name in {".gitignore", "project.godot"}:
+                    try:
+                        data = redact(data.decode("utf-8")).encode("utf-8")
+                    except UnicodeDecodeError:
+                        pass
+                total_uncompressed_bytes += len(data)
+                if total_uncompressed_bytes > MAX_ARCHIVE_BYTES:
+                    raise RuntimeError(
+                        f"Conteúdo do ZIP excede o limite total de {MAX_ARCHIVE_BYTES} bytes."
+                    )
+                digest = sha256_bytes(data)
+                archive.writestr(item.relative, data)
+                entries.append({"path": item.relative, "size": len(data), "sha256": digest})
+            manifest = {
+                "tool_version": VERSION,
+                "created_at_utc": datetime.now(timezone.utc).isoformat(),
+                "project": root.name,
+                "entry_count": len(entries),
+                "entries": entries,
+                "hash_scope": "SHA-256 do conteúdo descompactado de cada entrada.",
+            }
+            archive.writestr("HANDOFF_MANIFEST.json", json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n")
+        with zipfile.ZipFile(temporary, "r") as verification:
+            bad_entry = verification.testzip()
+            if bad_entry is not None:
+                raise RuntimeError(f"Falha de integridade no ZIP, entrada corrompida: {bad_entry}")
+            stored_manifest = json.loads(verification.read("HANDOFF_MANIFEST.json").decode("utf-8"))
+            if stored_manifest.get("entry_count") != len(entries):
+                raise RuntimeError("Manifesto do ZIP não corresponde à quantidade de entradas.")
+            for entry in stored_manifest.get("entries", []):
+                payload = verification.read(entry["path"])
+                if hashlib.sha256(payload).hexdigest() != entry["sha256"]:
+                    raise RuntimeError(f"Hash divergente no ZIP: {entry['path']}")
+        archive_hasher = hashlib.sha256()
+        with temporary.open("rb") as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                archive_hasher.update(chunk)
+        archive_digest = archive_hasher.hexdigest()
+        os.replace(temporary, destination)
+        return {"entry_count": len(entries), "archive_sha256": archive_digest}
+    finally:
+        try:
+            temporary.unlink()
+        except FileNotFoundError:
+            pass
+
+def write_text_atomic(destination: Path, content: str) -> None:
+    temp_fd, temp_name = tempfile.mkstemp(
+        prefix=f".{destination.name}.",
+        suffix=".tmp",
+        dir=destination.parent,
+    )
+    temporary = Path(temp_name)
+    try:
+        with os.fdopen(temp_fd, "w", encoding="utf-8", newline="\\n") as stream:
+            stream.write(content)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, destination)
+    finally:
+        try:
+            temporary.unlink()
+        except FileNotFoundError:
+            pass
 
 def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Gera relatório Markdown e ZIP de repasse para projeto Godot.")
@@ -367,7 +402,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         validate_outputs(root, report, archive)
         files, warnings = inventory(root, args.file_limit)
         report_text = make_report(root, files, warnings, args.markdown_limit, args.full_files, args.file_limit)
-        report.write_text(report_text, encoding="utf-8", newline="\n")
+        write_text_atomic(report, report_text)
         info = create_archive(archive, files, root, args.file_limit)
         print(f"Relatório: {report}")
         print(f"ZIP: {archive}")
