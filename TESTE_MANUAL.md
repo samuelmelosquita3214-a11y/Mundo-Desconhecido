@@ -46,35 +46,43 @@
 - **Tecla R (no computador):** voltar ao ponto inicial.
 - O topo da tela mostra FPS e estado atual do personagem.
 
-## Verificação do rig e das poses
+## Verificação do rig esquelético e das animações
 
-O personagem desta versão usa pivôs `Node3D` procedurais, não um `Skeleton3D` com `SkeletonIK3D` ou `AnimationTree`. A correção de joelhos é aplicada diretamente no pivô da articulação:
+O visual do personagem agora é construído em runtime por `SkeletalParkourRig`:
+- `Skeleton3D` com hierarquia de pelve, coluna, peito, pescoço, cabeça, braços, antebraços, coxas, canelas e pés.
+- Peças visuais leves em `MeshInstance3D`, ligadas aos ossos por `BoneAttachment3D`. Isso permite que as partes acompanhem a pose do esqueleto sem exigir uma malha externa com pesos de skinning.
+- `AnimationPlayer` com clipes procedurais IDLE, WALK, RUN, SPRINT, SLIDE, JUMP, FALL, VAULT, MANTLE, WALL RUN e LANDING.
+- `AnimationTree` ativo, com `AnimationNodeStateMachine`, BlendSpace 1D de locomoção e BlendSpace 1D de salto/queda.
+- Transições com suavização entre locomoção, ar, slide, vault, mantle, wall run e aterrissagem.
+- Solvers `SkeletonIK3D` nas duas pernas. Alvos dos pés são atualizados por consultas de chão com RayCast via espaço físico; as consultas excluem o corpo do jogador.
+- O controlador de movimento existente continua responsável pela física e pela detecção contextual. O rig recebe o estado e a velocidade e apenas representa a ação visualmente.
 
-- Frente do personagem: eixo local `-Z`.
-- Flexão dos joelhos: rotação positiva em `X`, que leva a canela para a frente (`-Z`), limitada a 135 graus.
-- Mudanças de pose: interpolação de quaternions com `slerp()`; deslocamento vertical do quadril suavizado com `lerp()`.
-- Corrida: ciclo de passada com fases de apoio e balanço; os pés avançam durante o balanço e permanecem baixos durante o apoio.
-- Coordenação corporal: braços alternam em oposição às pernas; pelve e tronco fazem contrarrotação moderada; a cabeça compensa parte da inclinação do tronco.
-- Articulações: joelhos mantêm flexão mínima de 5° e limite máximo de 135°, sempre no eixo local X positivo do rig atual.
-- Pés: cada pé possui pivô próprio para elevação e ajuste de ponta durante o balanço.
-- Slide: pose assimétrica controlada, com uma perna mais estendida e outra recolhida; a mudança de estado é amortecida pela interpolação.
-- Salto/queda: a passada deixa de avançar no ar; as pernas e os braços usam poses específicas para cada estado.
-- Aterrissagem: o quadril abaixa, os joelhos flexionam e o tronco acompanha a absorção visual do impacto.
-- Limite atual: o rig ainda é procedural e estilizado. O apoio do pé é aproximado por fase local, não é um sistema completo de IK com travamento do pé no mundo.
+### Testes automatizados adicionados
 
-Checklist adicional:
-- [ ] IDLE: joelhos mantêm microflexão e a cabeça permanece relativamente estável.
-- [ ] RUN em linha reta: joelhos dobram para a frente, pés alternam apoio/balanço e braços se movem em oposição às pernas.
-- [ ] RUN em curva fechada para os dois lados: sem inversão de joelho nem torção visual brusca do quadril.
-- [ ] RUN -> SLIDE -> RUN repetidamente: sem snap de pose, pés atravessando o piso ou tronco esticando.
-- [ ] SLIDE sob a passagem baixa: cápsula reduzida passa sem perder contato com o chão; ao sair, a cápsula só volta à altura normal quando houver espaço livre.
-- [ ] VAULT e MANTLE: pés terminam sobre a superfície, sem afundar ou permanecer suspensos.
-- [ ] JUMP -> FALL -> LANDING: flexão dos joelhos permanece no sentido correto, os pés não continuam uma passada de corrida no ar e a aterrissagem absorve o impacto visualmente.
-- [ ] Android/Moto G53 5G: testar por pelo menos 5 minutos, observar FPS no overlay e procurar quedas persistentes, travamentos ou aquecimento anormal.
+O teste `tests/skeletal_parkour_rig_test.gd` verifica a criação do Skeleton3D, quantidade mínima de ossos, clipes essenciais, AnimationTree ativo e presença dos dois solvers IK. Execute com:
 
-## Estado da migração para AnimationTree e IK
+```bash
+godot --headless --path . --script res://tests/skeletal_parkour_rig_test.gd
+```
 
-A migração solicitada para `AnimationTree` + `AnimationNodeStateMachine`, BlendSpaces e IK esquelético não pode ser considerada concluída nesta revisão. A cena atual gera o personagem por primitivas `MeshInstance3D` parentadas em pivôs `Node3D`; não há malha com skinning, hierarquia de ossos importada nem clipes de animação para alimentar os BlendSpaces. Criar um `AnimationTree` vazio ou nós IK sem uma malha vinculada produziria uma implementação apenas nominal, sem animação ou correção biomecânica visível. Para concluir essa etapa corretamente, a cena precisa receber um personagem com `Skeleton3D` e animações compatíveis (Idle, Walk, Run, Sprint, Slide, Jump/Fall, Vault, Mantle e WallRun). A automação contextual já existente permanece independente e não deve ser substituída por animações.
+Também execute os testes existentes de controles, movimentação e sandbox.
+
+### Limites que ainda precisam de validação visual
+
+- O personagem é modular e procedural, não uma malha única com skinning e pesos pintados. As peças são primitivas leves presas aos ossos.
+- Os clipes são gerados por código e precisam de ajuste visual fino no editor e no aparelho.
+- O IK depende de colisores no layer configurado em `foot_collision_mask`; ajuste esse valor se o piso usar outra camada.
+- A execução do teste automatizado e a inspeção visual no Godot 4.4.1 ainda precisam ser realizadas antes de considerar a migração validada.
+- A performance final no Moto G53 5G precisa ser medida no aparelho real.
+
+Checklist:
+- [ ] Confirmar no Godot que o Skeleton3D é construído sem erros.
+- [ ] Conferir se os BoneAttachment3D acompanham os ossos.
+- [ ] Verificar transições IDLE/WALK/RUN/SPRINT.
+- [ ] Verificar SLIDE, JUMP/FALL, VAULT, MANTLE, WALL RUN e LANDING.
+- [ ] Conferir se os alvos IK acompanham o piso em rampas e pequenas irregularidades.
+- [ ] Repetir curvas e mudanças rápidas de estado sem torção ou estalos.
+- [ ] Testar por pelo menos 5 minutos no Moto G53 5G e observar FPS, travamentos e aquecimento.
 
 ## Roteiro curto de teste
 
