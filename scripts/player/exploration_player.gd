@@ -189,6 +189,8 @@ func _update_state_logic(_delta: float) -> void:
                 + _wall_run_direction * movement_config.run_speed * 0.35
             )
             _wall_run_remaining = 0.0
+            _jump_buffer_remaining = 0.0
+            _jump_cut_applied = false
             _set_state(MovementState.JUMP)
             return
         var wall_data: Dictionary = (
@@ -492,6 +494,7 @@ func _physics_traversal(delta: float) -> void:
     if weight >= 1.0:
         velocity = (_traversal_target - _traversal_start) / _traversal_duration
         velocity.y = 0.0
+        _landing_remaining = 0.16
         _set_state(MovementState.LANDING)
 
 
@@ -529,6 +532,9 @@ func _physics_rail_run(delta: float) -> void:
     )
     if _rail_remaining <= 0.0 or lost_rail or _jump_just_pressed:
         velocity.y = movement_config.jump_velocity * 0.55 if _jump_just_pressed else -1.0
+        if _jump_just_pressed:
+            _jump_buffer_remaining = 0.0
+            _jump_cut_applied = false
         _active_rail = null
         _set_state(MovementState.FALL)
         return
