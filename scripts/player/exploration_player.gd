@@ -30,6 +30,6 @@ func _physics_process(delta: float) -> void:
     velocity.x = move_toward(velocity.x, target_velocity.x, acceleration * delta)
     velocity.z = move_toward(velocity.z, target_velocity.z, acceleration * delta)
     if direction.length_squared() > 0.001:
-        var target_angle: float = atan2(direction.x, direction.z)
+        var target_angle: float = atan2(-direction.x, -direction.z)
         rotation.y = lerp_angle(rotation.y, target_angle, 8.0 * delta)
     move_and_slide()
