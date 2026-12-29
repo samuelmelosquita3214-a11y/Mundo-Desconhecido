@@ -61,7 +61,9 @@
 
 ## Limites conhecidos desta entrega
 
-- A cápsula é o personagem provisório; não representa o modelo articulado definitivo.
+- O personagem usa um rig procedural articulado de baixo custo; a cápsula continua sendo apenas a colisão física invisível.
 - O sandbox é uma plataforma de teste elevada e temporária sobre o mundo procedural. Não é conteúdo final do mapa.
 - A validação do GitHub Actions ainda precisa de diagnóstico: a execução mais recente falhou antes de registrar qualquer step do job (runner não provisionado/sem identificação), e os logs retornaram 404. Portanto, não há aprovação automatizada nem confirmação de execução local nesta entrega.
+- A arena de teste mede 24 × 34 m e contém faixas para Vault, Mantle, Wall Run, Rail Run, Slide e saltos.
+- Foram adicionados testes automatizados para estrutura da arena, movimentação básica, câmera, reset, articulações e animação. Eles ainda precisam ser executados em uma instalação funcional do Godot 4.4.1.
 - O funcionamento final de Vault, Mantle, Wall Run, Rail Run, câmera e multitouch precisa ser confirmado no Godot e no aparelho real.
