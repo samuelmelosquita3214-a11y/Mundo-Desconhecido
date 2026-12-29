@@ -321,15 +321,15 @@ Para exibir um nome específico quando o jogador mirar no objeto, adicione o met
 
 ## Interação com objetos — teste manual
 
-A arena agora inclui três objetos de demonstração e um sistema reutilizável de interação em primeira pessoa.
+A arena agora inclui quatro objetos de demonstração e um sistema reutilizável de interação em primeira pessoa.
 
 1. Localize o **Painel de energia** na lateral esquerda da arena. Mire diretamente nele até aparecer o prompt contextual; pressione **E** no PC ou **USAR** no Android. O painel deve alternar entre ligado e desligado.
 2. Localize a **Porta de teste**. Interaja uma vez para abrir e novamente para fechar. A rotação deve ser suave, sem teletransporte.
-3. Localize o **Terminal de ativação**. Ele aceita uma ativação; interações seguintes devem ser recusadas.
-4. Coloque-se atrás de uma parede ou obstáculo e mire no objeto. A linha de visão deve ser bloqueada: não pode aparecer prompt nem ser possível interagir através da parede.
-5. Afaste-se além do alcance configurado (3,2 m por padrão). O prompt deve desaparecer.
-6. Mire em superfícies de parkour que não sejam interativas. Elas não devem receber o comando USAR.
-7. Repita as interações enquanto anda, salta e aterrissa. O alvo deve acompanhar a mira e a detecção não deve interromper o controlador de movimento.
+3. Localize a **Caixa transportável**. Use USAR para pegá-la; ela deve acompanhar a câmera sem bloquear o jogador. Pressione USAR novamente para soltá-la. A colisão deve ser restaurada e o prompt deve continuar disponível enquanto a caixa estiver sendo carregada.\n4. Localize o **Terminal de ativação**. Ele aceita uma ativação; interações seguintes devem ser recusadas.
+5. Coloque-se atrás de uma parede ou obstáculo e mire no objeto. A linha de visão deve ser bloqueada: não pode aparecer prompt nem ser possível interagir através da parede.
+6. Afaste-se além do alcance configurado (3,2 m por padrão). O prompt deve desaparecer.
+7. Mire em superfícies de parkour que não sejam interativas. Elas não devem receber o comando USAR.
+8. Repita as interações enquanto anda, salta e aterrissa. O alvo deve acompanhar a mira e a detecção não deve interromper o controlador de movimento.
 
 ### Critérios de aceitação
 
@@ -337,7 +337,7 @@ A arena agora inclui três objetos de demonstração e um sistema reutilizável 
 - Objetos atrás de paredes ou fora do alcance não podem ser selecionados.
 - A interface mostra o nome e a ação do objeto atual.
 - O teclado usa E e o Android usa o botão USAR.
-- toggle alterna estado; open abre/fecha com animação; activate aceita apenas a primeira ativação.
+- toggle alterna estado; open abre/fecha com animação; activate aceita apenas a primeira ativação; pickup permite pegar/soltar e restaura as camadas de colisão.
 - O componente de interação é independente do controlador de parkour e pode ser reutilizado em objetos novos.
 - A bateria automatizada tests/world_interactable_test.gd deve passar no Godot 4.4.1 antes de considerar o sistema validado.
 
