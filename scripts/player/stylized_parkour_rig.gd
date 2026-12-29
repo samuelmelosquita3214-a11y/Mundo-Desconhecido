@@ -8,7 +8,7 @@ class_name StylizedParkourRig
 @export_range(0.05, 0.3, 0.01) var pose_smoothing_time: float = 0.11
 
 const MIN_KNEE_FLEX: float = 0.10
-const MAX_KNEE_FLEX: float = deg_to_rad(135.0)
+const MAX_KNEE_FLEX: float = 2.35619449
 const GAIT_STANCE_RATIO: float = 0.58
 
 var _animation_clock: float = 0.0
