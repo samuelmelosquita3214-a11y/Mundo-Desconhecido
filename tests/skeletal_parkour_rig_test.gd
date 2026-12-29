@@ -552,6 +552,17 @@ func _run_tests() -> void:
                 ]
             )
 
+        var spine_bone: int = skeleton.find_bone(&"Spine") if skeleton != null else -1
+        _expect(spine_bone >= 0, "O rig deve possuir o osso Spine para avaliar a pose aplicada.")
+        rig.call("update_animation", 1.0 / 60.0, &"vault", Vector3(0.0, 1.0, -5.0), false)
+        await create_timer(0.22).timeout
+        if spine_bone >= 0:
+            var applied_spine_rotation: Quaternion = skeleton.get_bone_pose_rotation(spine_bone)
+            _expect(
+                applied_spine_rotation.get_angle() > 0.04,
+                "O AnimationTree deve aplicar a pose Vault ao esqueleto, não apenas trocar o nome do estado."
+            )
+
     rig.queue_free()
     await process_frame
     if _failures == 0:
