@@ -127,3 +127,10 @@ Checklist:
 - Direção: a rotação do personagem usa velocidade de resposta configurável e inclinação visual sutil em curvas.
 
 Esses cenários estão cobertos por testes de regressão, ainda pendentes de execução real no Godot 4.4.1.
+
+
+## Desempenho de geração do terreno
+
+- A malha de cada região pré-calcula uma grade compacta de alturas com uma borda adicional.
+- Vértices e normais reutilizam essas amostras, preservando a função de altura original.
+- O ganho real precisa ser medido no Godot e no Moto G53 5G; esta alteração reduz cálculos repetidos, mas não substitui profiling.
