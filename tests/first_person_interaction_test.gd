@@ -79,6 +79,28 @@ func _run_tests() -> void:
     _expect(InputMap.has_action("jump"), "A ação de pulo deve estar registrada.")
     _expect(InputMap.has_action("slide"), "A ação de slide deve estar registrada.")
 
+    # A direção de parkour acompanha o movimento do jogador, não a frente fixa
+    # do personagem. Isso permite abordar objetos pelos quatro lados.
+    Input.action_press(&"move_forward")
+    var forward_direction: Vector3 = player.call("_get_movement_direction")
+    Input.action_release(&"move_forward")
+    _expect(forward_direction.z < -0.9, "A aproximação frontal deve produzir direção correta.")
+
+    Input.action_press(&"move_back")
+    var back_direction: Vector3 = player.call("_get_movement_direction")
+    Input.action_release(&"move_back")
+    _expect(back_direction.z > 0.9, "A aproximação por trás deve produzir direção correta.")
+
+    Input.action_press(&"move_left")
+    var left_direction: Vector3 = player.call("_get_movement_direction")
+    Input.action_release(&"move_left")
+    _expect(left_direction.x < -0.9, "A aproximação pela esquerda deve produzir direção correta.")
+
+    Input.action_press(&"move_right")
+    var right_direction: Vector3 = player.call("_get_movement_direction")
+    Input.action_release(&"move_right")
+    _expect(right_direction.x > 0.9, "A aproximação pela direita deve produzir direção correta.")
+
     var detector: TraversalDetector = player.get_node_or_null("TraversalDetector") as TraversalDetector
     _expect(detector != null, "O detector de travessia deve existir.")
     if detector != null:

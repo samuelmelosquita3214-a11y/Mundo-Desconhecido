@@ -111,7 +111,7 @@ func _create_arm(arm_name: String, side: float) -> Node3D:
     forearm.position = Vector3(0.0, -0.17, 0.0)
     arm_root.add_child(forearm)
 
-    var cuff: MeshInstance3D = _make_capsule(0.076, 0.075, _shoe_material)
+    var cuff: MeshInstance3D = _make_capsule(0.076, 0.16, _shoe_material)
     cuff.name = "WristCuff"
     cuff.position = Vector3(0.0, -0.355, -0.005)
     arm_root.add_child(cuff)
@@ -137,7 +137,7 @@ func _create_arm(arm_name: String, side: float) -> Node3D:
     for finger_index: int in range(4):
         var finger: MeshInstance3D = _make_capsule(0.018, 0.105, _skin_material)
         finger.name = "Finger%d" % finger_index
-        finger.rotation.z = PI * 0.5
+        finger.rotation.x = PI * 0.5
         finger.position = Vector3((float(finger_index) - 1.5) * 0.037, -0.018, -0.072)
         hand_root.add_child(finger)
 
@@ -153,7 +153,7 @@ func _create_arm(arm_name: String, side: float) -> Node3D:
 func _create_leg(leg_name: String, side: float) -> Node3D:
     var leg_root: Node3D = Node3D.new()
     leg_root.name = leg_name
-    leg_root.position = Vector3(side * 0.15, -0.78, -0.42)
+    leg_root.position = Vector3(side * 0.15, -0.56, -0.52)
 
     var thigh: MeshInstance3D = _make_capsule(0.085, 0.38, _pants_material)
     thigh.name = "Thigh"
@@ -227,8 +227,8 @@ func _update_leg_pose(movement_state: String, delta: float) -> void:
             leg_lift = 0.08
 
     var blend: float = 1.0 - exp(-animation_smoothing * delta)
-    _left_leg.position.y = lerpf(_left_leg.position.y, -0.78 + leg_lift, blend)
-    _right_leg.position.y = lerpf(_right_leg.position.y, -0.78 + leg_lift, blend)
+    _left_leg.position.y = lerpf(_left_leg.position.y, -0.56 + leg_lift, blend)
+    _right_leg.position.y = lerpf(_right_leg.position.y, -0.56 + leg_lift, blend)
     _left_leg.rotation.x = lerpf(_left_leg.rotation.x, left_thigh_angle, blend)
     _right_leg.rotation.x = lerpf(_right_leg.rotation.x, right_thigh_angle, blend)
 
