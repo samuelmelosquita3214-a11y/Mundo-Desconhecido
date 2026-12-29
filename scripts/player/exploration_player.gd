@@ -411,8 +411,17 @@ func _begin_traversal(next_state: MovementState, target_position: Vector3, durat
 	_traversal_target = target_position
 	_traversal_duration = maxf(duration, 0.1)
 	_traversal_elapsed = 0.0
-	var arc_height: float = 0.8 if next_state == MovementState.VAULT else 1.8
-	_traversal_control = (_traversal_start + _traversal_target) * 0.5 + Vector3.UP * arc_height
+	var arc_height: float = 2.0
+	var horizontal_direction: Vector3 = _traversal_target - _traversal_start
+	horizontal_direction.y = 0.0
+	horizontal_direction = horizontal_direction.normalized()
+	# A curva sobe antes de cruzar a face do obstáculo, evitando que a cápsula
+	# colida com a lateral durante Vault ou Mantle.
+	_traversal_control = (
+		(_traversal_start + _traversal_target) * 0.5
+		+ Vector3.UP * arc_height
+		- horizontal_direction * 1.8
+	)
 	if (
 		traversal_detector == null
 		or not traversal_detector.is_traversal_path_clear(
