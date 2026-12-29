@@ -230,6 +230,65 @@ func is_over_rail(expected_rail: Node3D = null) -> bool:
 	return expected_rail == null or rail == expected_rail
 
 
+func find_wall_run_candidate(direction: Vector3) -> Dictionary:
+	if _owner_body == null:
+		return {}
+
+	var flat_direction: Vector3 = Vector3(direction.x, 0.0, direction.z).normalized()
+	if flat_direction.length_squared() < 0.001:
+		return {}
+
+	var right: Vector3 = flat_direction.cross(Vector3.UP).normalized()
+	var origin: Vector3 = _owner_body.global_position + Vector3.UP * 1.0
+	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var excluded: Array[RID] = [_owner_body.get_rid()]
+
+	for side: float in [-1.0, 1.0]:
+		var side_direction: Vector3 = right * side
+		var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			origin,
+			origin + side_direction * 0.95,
+			collision_mask,
+			excluded
+		)
+		var hit: Dictionary = space_state.intersect_ray(query)
+		if hit.is_empty():
+			continue
+
+		var wall_normal: Vector3 = Vector3(hit.get("normal", Vector3.ZERO))
+		wall_normal.y = 0.0
+		if wall_normal.length_squared() < 0.01:
+			continue
+		wall_normal = wall_normal.normalized()
+		var tangent: Vector3 = wall_normal.cross(Vector3.UP).normalized()
+		if tangent.dot(flat_direction) < 0.0:
+			tangent = -tangent
+		if tangent.dot(flat_direction) < 0.45:
+			continue
+		return {
+			"normal": wall_normal,
+			"tangent": tangent,
+			"side": side
+		}
+
+	return {}
+
+
+func is_wall_close(wall_normal: Vector3) -> bool:
+	if _owner_body == null or wall_normal.length_squared() < 0.01:
+		return false
+
+	var origin: Vector3 = _owner_body.global_position + Vector3.UP * 1.0
+	var wall_direction: Vector3 = -wall_normal.normalized()
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+		origin,
+		origin + wall_direction * 1.05,
+		collision_mask,
+		[_owner_body.get_rid()]
+	)
+	return not get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+
 func has_wall_on_side(side: float) -> bool:
 	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	var side_direction: Vector3 = global_basis.x * signf(side)
