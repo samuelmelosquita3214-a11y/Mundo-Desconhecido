@@ -37,13 +37,23 @@ func get_traversal_candidate(direction: Vector3) -> Dictionary:
 	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	var right: Vector3 = flat_direction.cross(Vector3.UP).normalized()
 	var excluded: Array[RID] = [_owner_body.get_rid()]
-	var heights: Array[float] = [0.45, 0.9, 1.3, 1.65]
+	# As alturas de varredura são medidas a partir dos pés do jogador,
+	# não do centro da cápsula. Isso permite detectar obstáculos baixos.
+	var player_height: float = 1.8
+	if _owner_collision != null and _owner_collision.shape is CapsuleShape3D:
+		player_height = (_owner_collision.shape as CapsuleShape3D).height
+	var player_feet_y: float = _owner_body.global_position.y - player_height * 0.5
+	var heights: Array[float] = [0.35, 0.8, 1.3, 2.1]
 	var lateral_offsets: Array[float] = [-fan_spacing, 0.0, fan_spacing]
 	var hit_found: Array[bool] = [false, false, false, false]
 
 	for height_index: int in range(heights.size()):
 		for lateral_offset: float in lateral_offsets:
-			var origin: Vector3 = global_position + Vector3.UP * heights[height_index]
+			var origin: Vector3 = Vector3(
+				global_position.x,
+				player_feet_y + heights[height_index],
+				global_position.z
+			)
 			origin += right * lateral_offset
 			var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
 				origin,
