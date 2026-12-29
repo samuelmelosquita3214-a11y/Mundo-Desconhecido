@@ -199,6 +199,7 @@ func _physics_process(delta: float) -> void:
     move_and_slide()
 
     if not was_on_floor and is_on_floor():
+        _camera_landing_kick = 0.12
         _landing_remaining = movement_config.landing_recovery_duration
         # Sempre refaz a sondagem no primeiro quadro após aterrissar.
         # Isso cobre também o caso em que o próximo objeto só entrou no alcance
@@ -207,8 +208,6 @@ func _physics_process(delta: float) -> void:
         _queued_parkour_scan = false
         _set_state(MovementState.LANDING)
         _restore_standing_collision()
-    elif was_on_floor and is_on_floor() and velocity.y <= 0.0:
-        _camera_landing_kick = 0.12
     elif was_on_floor and not is_on_floor() and velocity.y <= 0.0:
         var horizontal_velocity: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
         if _last_floor_velocity.length_squared() > 0.01:
