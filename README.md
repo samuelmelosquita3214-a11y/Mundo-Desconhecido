@@ -1,14 +1,17 @@
 # Mundo Desconhecido
 
-Jogo de exploração 3D em Godot 4, com foco em jogabilidade fluida, leitura visual clara e desempenho em Android intermediário.
+Projeto de exploração 3D em Godot 4. A fase atual está dedicada exclusivamente à construção do mundo: regiões, biomas, relevo, vegetação, marcos de exploração e carregamento progressivo.
 
-## Base técnica
+## Direção técnica
 - Renderizador Compatibility para ampliar a compatibilidade mobile.
 - Mundo dividido em regiões determinísticas de 64 metros.
-- Carregamento progressivo de uma grade de regiões ao redor do jogador.
-- Terreno procedural com variação de cor contínua entre regiões.
-- Colisão do terreno e das pedras geradas em cada região.
-- Controlador inicial em terceira pessoa; o parkour será construído sobre esta base.
+- Grade de regiões carregada ao redor do jogador.
+- Carregamento de uma região por quadro para reduzir picos de processamento.
+- Terreno procedural contínuo entre limites das regiões.
+- Quatro famílias de ambiente: pradarias, florestas, terras secas e áreas elevadas.
+- Vegetação agrupada com MultiMesh para reduzir chamadas de desenho.
+- Pedras e ruínas com colisão física.
+- Geração determinística: a mesma coordenada produz o mesmo cenário.
 
 ## Controles provisórios para computador
 - WASD: movimentar.
@@ -16,14 +19,10 @@ Jogo de exploração 3D em Godot 4, com foco em jogabilidade fluida, leitura vis
 - Mouse: girar a câmera.
 - Esc: liberar o mouse.
 
-As ações de entrada são criadas automaticamente na inicialização. Os controles de toque para Android serão adicionados em uma etapa própria.
+Os controles são apenas ferramentas provisórias para percorrer e inspecionar o mapa. Não fazem parte do foco atual de desenvolvimento.
 
 ## Validação automática
-O GitHub Actions executa uma verificação headless com Godot 4.4.1 ao receber alterações na branch principal ou em pull requests. A verificação importa o projeto e tenta iniciar a cena principal por alguns frames.
+O GitHub Actions está configurado para importar o projeto em modo headless com Godot 4.4.1 e tentar iniciar a cena principal quando houver alterações na branch principal ou em pull requests.
 
-## Próximas etapas
-1. Ampliar a variedade visual e a estrutura das regiões do mapa.
-2. Desenvolver movimentação contextual e sistema de parkour.
-3. Adicionar animações e feedback visual.
-4. Criar controles de toque para Android.
-5. Otimizar streaming, colisões e renderização para o Moto G53 5G.
+## Escopo atual
+Não desenvolver parkour, combate, progressão ou sistemas secundários nesta fase. O foco permanece no mapa: ampliar biomas, melhorar a silhueta do terreno, criar pontos de interesse e preparar o streaming para Android, especialmente o Moto G53 5G.
