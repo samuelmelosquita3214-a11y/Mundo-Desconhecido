@@ -85,11 +85,29 @@ func _run_tests() -> void:
     _expect(mobile_overlay != null, "A cena deve incluir a camada de controles touchscreen.")
     if mobile_overlay != null:
         var mobile_buttons: Dictionary = mobile_overlay.get("_button_centers")
-        _expect(mobile_buttons.size() == 2, "O HUD mobile deve exibir somente dois botões de ação.")
-        _expect(mobile_buttons.has(&"sprint") and mobile_buttons.has(&"slide"), "Os botões devem ser CORRER e SLIDE.")
+        _expect(mobile_buttons.size() == 3, "O HUD mobile deve exibir CORRER, SLIDE e RESET.")
+        _expect(
+            mobile_buttons.has(&"sprint")
+            and mobile_buttons.has(&"slide")
+            and mobile_buttons.has(&"reset_test"),
+            "Os três botões touchscreen devem estar disponíveis."
+        )
 
     var visual_rig: Node3D = main.get_node_or_null("Player/Visual") as Node3D
-    _expect(visual_rig != null and visual_rig.has_node("Hips/Torso"), "O personagem deve carregar o rig articulado.")
+    _expect(visual_rig != null, "O personagem deve possuir um nó visual.")
+    if visual_rig != null:
+        _expect(
+            visual_rig.get_node_or_null("Skeleton3D") is Skeleton3D,
+            "O personagem deve construir o Skeleton3D procedural."
+        )
+        _expect(
+            visual_rig.get_node_or_null("AnimationPlayer") is AnimationPlayer,
+            "O rig deve possuir o AnimationPlayer."
+        )
+        _expect(
+            visual_rig.get_node_or_null("AnimationTree") is AnimationTree,
+            "O rig deve possuir o AnimationTree."
+        )
 
     if _failures == 0:
         print("PARKOUR SANDBOX TESTS: PASS")
