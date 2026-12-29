@@ -91,7 +91,11 @@ def read_limited(path: Path, limit: int) -> bytes:
 def inventory(root: Path, file_limit: int) -> tuple[list[ProjectFile], list[str]]:
     result: list[ProjectFile] = []
     warnings: list[str] = []
-    for current, dirs, names in os.walk(root, topdown=True, followlinks=False):
+
+    def record_walk_error(error: OSError) -> None:
+        warnings.append(f"Falha ao percorrer diretório: {error}")
+
+    for current, dirs, names in os.walk(root, topdown=True, followlinks=False, onerror=record_walk_error):
         folder = Path(current)
         kept: list[str] = []
         for name in sorted(dirs):
@@ -106,6 +110,9 @@ def inventory(root: Path, file_limit: int) -> tuple[list[ProjectFile], list[str]
         for name in sorted(names):
             path = folder / name
             rel = path.relative_to(root).as_posix()
+            if rel.lower() == "handoff_manifest.json":
+                warnings.append("Arquivo reservado pelo formato de repasse e ignorado: HANDOFF_MANIFEST.json")
+                continue
             if excluded(path, root):
                 continue
             if path.is_symlink() or contains_symlink(path, root):
@@ -261,9 +268,21 @@ def validate_outputs(root: Path, report: Path, archive: Path) -> None:
             raise ValueError(f"Saída não pode ficar dentro do projeto: {output}")
         if contains_symlink(output.parent, Path(output.parent.anchor)):
             raise ValueError(f"Caminho de saída contém componente simbólico: {output.parent}")
-        if output.exists() and output.is_symlink():
+        if output.is_symlink():
             raise ValueError(f"Saída é link simbólico: {output}")
+        if output.exists() and output.is_file():
+            try:
+                if output.stat().st_nlink > 1:
+                    raise ValueError(f"Saída é um hardlink compartilhado; escolha outro caminho: {output}")
+            except OSError as exc:
+                raise ValueError(f"Não foi possível validar a saída {output}: {exc}") from exc
         output.parent.mkdir(parents=True, exist_ok=True)
+    if report.exists() and archive.exists():
+        try:
+            if os.path.samefile(report, archive):
+                raise ValueError("Relatório e ZIP apontam para o mesmo arquivo físico.")
+        except OSError as exc:
+            raise ValueError(f"Não foi possível comparar os arquivos de saída: {exc}") from exc
 
 def create_archive(destination: Path, files: list[ProjectFile], root: Path, file_limit: int) -> dict[str, object]:
     entries: list[dict[str, object]] = []
@@ -303,8 +322,11 @@ def create_archive(destination: Path, files: list[ProjectFile], root: Path, file
             payload = verification.read(entry["path"])
             if hashlib.sha256(payload).hexdigest() != entry["sha256"]:
                 raise RuntimeError(f"Hash divergente no ZIP: {entry['path']}")
-    archive_digest = hashlib.sha256(destination.read_bytes()).hexdigest()
-    return {"entry_count": len(entries), "archive_sha256": archive_digest}
+    archive_hasher = hashlib.sha256()
+    with destination.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            archive_hasher.update(chunk)
+    return {"entry_count": len(entries), "archive_sha256": archive_hasher.hexdigest()}
 
 def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Gera relatório Markdown e ZIP de repasse para projeto Godot.")
