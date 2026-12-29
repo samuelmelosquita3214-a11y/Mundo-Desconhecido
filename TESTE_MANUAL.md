@@ -48,6 +48,23 @@
 - **RESET (canto superior direito):** voltar ao ponto inicial.
 - O topo da tela mostra FPS e estado atual do personagem.
 
+## Verificação do rig e das poses
+
+O personagem desta versão usa pivôs `Node3D` procedurais, não um `Skeleton3D` com `SkeletonIK3D` ou `AnimationTree`. A correção de joelhos é aplicada diretamente no pivô da articulação:
+
+- Frente do personagem: eixo local `-Z`.
+- Flexão dos joelhos: rotação negativa em `X`, limitada a 135 graus.
+- Mudanças de pose: interpolação de quaternions com `slerp()`; deslocamento vertical do quadril suavizado com `lerp()`.
+
+Checklist adicional:
+- [ ] RUN em linha reta: joelhos dobram para a frente e permanecem alinhados com as canelas.
+- [ ] RUN em curva fechada para os dois lados: sem inversão de joelho nem torção visual brusca do quadril.
+- [ ] RUN -> SLIDE -> RUN repetidamente: sem snap de pose, pés atravessando o piso ou tronco esticando.
+- [ ] SLIDE sob a passagem baixa: cápsula reduzida passa sem perder contato com o chão; ao sair, a cápsula só volta à altura normal quando houver espaço livre.
+- [ ] VAULT e MANTLE: pés terminam sobre a superfície, sem afundar ou permanecer suspensos.
+- [ ] JUMP -> FALL -> LANDING: flexão dos joelhos permanece no sentido correto e a pose retorna gradualmente.
+- [ ] Android/Moto G53 5G: testar por pelo menos 5 minutos, observar FPS no overlay e procurar quedas persistentes, travamentos ou aquecimento anormal.
+
 ## Roteiro curto de teste
 
 1. No piso amplo, caminhe, corra, use sprint e slide.
