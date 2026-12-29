@@ -51,18 +51,16 @@ script = ExtResource("2_traversal")
 shape = SubResource("CapsuleShape3D_player")
 
 [node name="Visual" type="Node3D" parent="Player"]
+visible = false
 script = ExtResource("5_stylized_rig")
 
 [node name="CameraPivot" type="Node3D" parent="Player"]
-position = Vector3(0, 1.4, 0)
+position = Vector3(0, 1.52, 0)
 
-[node name="SpringArm3D" type="SpringArm3D" parent="Player/CameraPivot"]
-spring_length = 5.0
-margin = 0.2
-
-[node name="Camera3D" type="Camera3D" parent="Player/CameraPivot/SpringArm3D"]
+[node name="Camera3D" type="Camera3D" parent="Player/CameraPivot"]
+position = Vector3(0, 0.04, 0)
 current = true
-fov = 75.0
+fov = 76.0
 
 [node name="MobileControls" type="CanvasLayer" parent="."]
 
