@@ -63,6 +63,15 @@ O visual do personagem agora é construído em runtime por `SkeletalParkourRig`:
 
 ### Testes automatizados adicionados
 
+O teste `tests/parkour_sandbox_test.gd` também verifica:
+- reconhecimento do obstáculo baixo como Vault;
+- início do Vault após a verificação adaptativa de espaço da cápsula;
+- reconhecimento da plataforma elevada como Mantle;
+- início do Mantle sem atravessar a plataforma;
+- classificação da passagem baixa como Slide, evitando tratá-la como parede escalável.
+
+Essas verificações foram adicionadas como regressões, mas ainda dependem de uma execução real no Godot 4.4.1 para serem consideradas aprovadas.
+
 O teste `tests/skeletal_parkour_rig_test.gd` verifica a criação do Skeleton3D, quantidade mínima de ossos, clipes essenciais, AnimationTree ativo e presença dos dois solvers IK. Execute com:
 
 ```bash
