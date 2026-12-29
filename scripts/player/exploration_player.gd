@@ -30,8 +30,9 @@ enum MovementState {
 
 var _state: MovementState = MovementState.IDLE
 var _coyote_remaining: float = 0.0
-var _jump_buffer_remaining: float = 0.0
 var _slide_remaining: float = 0.0
+var _auto_parkour_probe_remaining: float = 0.0
+var _auto_parkour_cooldown: float = 0.0
 var _traversal_remaining: float = 0.0
 var _wall_run_remaining: float = 0.0
 var _landing_remaining: float = 0.0
@@ -56,12 +57,8 @@ var _rail_direction: Vector3 = Vector3.ZERO
 var _active_rail: Node3D
 var _rail_remaining: float = 0.0
 var _rail_grace_remaining: float = 0.0
-var _jump_button_was_down: bool = false
 var _slide_button_was_down: bool = false
-var _parkour_button_was_down: bool = false
-var _jump_just_pressed: bool = false
 var _slide_just_pressed: bool = false
-var _parkour_just_pressed: bool = false
 var _spawn_position: Vector3 = Vector3.ZERO
 
 
@@ -202,20 +199,11 @@ func _process(delta: float) -> void:
 
 
 func _update_input_timers(delta: float) -> void:
-	var jump_down: bool = Input.is_action_pressed("jump")
 	var slide_down: bool = Input.is_action_pressed("slide")
-	var parkour_down: bool = Input.is_action_pressed("parkour")
-	_jump_just_pressed = jump_down and not _jump_button_was_down
 	_slide_just_pressed = slide_down and not _slide_button_was_down
-	_parkour_just_pressed = parkour_down and not _parkour_button_was_down
-	_jump_button_was_down = jump_down
 	_slide_button_was_down = slide_down
-	_parkour_button_was_down = parkour_down
-
-	if _jump_just_pressed:
-		_jump_buffer_remaining = movement_config.jump_buffer_time
-	else:
-		_jump_buffer_remaining = maxf(_jump_buffer_remaining - delta, 0.0)
+	_auto_parkour_probe_remaining = maxf(_auto_parkour_probe_remaining - delta, 0.0)
+	_auto_parkour_cooldown = maxf(_auto_parkour_cooldown - delta, 0.0)
 
 	if is_on_floor():
 		_coyote_remaining = movement_config.coyote_time
@@ -229,17 +217,6 @@ func _update_input_timers(delta: float) -> void:
 
 
 func _update_state_logic(_delta: float) -> void:
-	if _jump_buffer_remaining > 0.0 and (is_on_floor() or _coyote_remaining > 0.0):
-		var used_coyote: bool = not is_on_floor()
-		velocity.y = movement_config.jump_velocity
-		_jump_buffer_remaining = 0.0
-		_coyote_remaining = 0.0
-		_jump_cut_applied = false
-		_set_state(
-			MovementState.COYOTE_JUMP if used_coyote else MovementState.JUMP
-		)
-		return
-
 	if _landing_remaining > 0.0 and is_on_floor():
 		_set_state(MovementState.LANDING)
 		return
@@ -248,42 +225,19 @@ func _update_state_logic(_delta: float) -> void:
 		_begin_slide(_get_movement_direction())
 		return
 
-	if _parkour_just_pressed and traversal_detector != null:
-		var direction: Vector3 = _get_movement_direction()
-		if direction.length_squared() < 0.001:
-			direction = -global_basis.z
-		var rail_candidate: Dictionary = traversal_detector.find_rail(direction)
-		if not rail_candidate.is_empty() and is_on_floor():
-			_begin_rail_run(rail_candidate, direction)
-			return
-		var candidate: Dictionary = traversal_detector.get_traversal_candidate(direction)
-		var obstacle_type: int = int(candidate.get("type", TraversalDetector.ObstacleType.NONE))
-		if obstacle_type == TraversalDetector.ObstacleType.NONE:
-			print("[PARKOUR] Ação recebida; nenhum obstáculo transponível à frente.")
-			_set_state(MovementState.BLOCKED)
-			return
-		if obstacle_type == TraversalDetector.ObstacleType.MANTLE:
-			_begin_traversal(MovementState.MANTLE, Vector3(candidate.get("target", global_position)), float(candidate.get("duration", 0.62)))
-			return
-		if obstacle_type == TraversalDetector.ObstacleType.VAULT:
-			_begin_traversal(MovementState.VAULT, Vector3(candidate.get("target", global_position)), float(candidate.get("duration", 0.42)))
-			return
-		if obstacle_type == TraversalDetector.ObstacleType.SLIDE and is_on_floor():
-			_begin_slide(direction)
-			return
-		if obstacle_type == TraversalDetector.ObstacleType.BLOCKED:
-			_set_state(MovementState.BLOCKED)
-			return
+	if _try_automatic_parkour():
+		return
 
 	if (
-		not is_on_floor()
-		and Input.is_action_pressed("sprint")
+		Input.is_action_pressed("sprint")
 		and traversal_detector != null
 		and _wall_run_remaining <= 0.0
+		and not is_on_floor()
 	):
 		var wall_side: float = 1.0 if traversal_detector.has_wall_on_side(1.0) else -1.0
 		if traversal_detector.has_wall_on_side(wall_side):
 			_wall_run_remaining = movement_config.wall_run_duration
+			_auto_parkour_cooldown = 0.18
 			_set_state(MovementState.WALL_RUN)
 			return
 
@@ -315,18 +269,68 @@ func _update_state_logic(_delta: float) -> void:
 		_set_state(MovementState.RUN)
 
 
+func _try_automatic_parkour() -> bool:
+	if (
+		traversal_detector == null
+		or _auto_parkour_cooldown > 0.0
+		or _auto_parkour_probe_remaining > 0.0
+	):
+		return false
+
+	var direction: Vector3 = _get_movement_direction()
+	if direction.length_squared() < 0.16:
+		return false
+
+	var horizontal_speed: float = Vector2(velocity.x, velocity.z).length()
+	if horizontal_speed < movement_config.auto_parkour_min_speed:
+		return false
+
+	_auto_parkour_probe_remaining = movement_config.auto_parkour_probe_interval
+
+	if is_on_floor():
+		var candidate: Dictionary = traversal_detector.get_traversal_candidate(direction)
+		var obstacle_type: int = int(candidate.get("type", TraversalDetector.ObstacleType.NONE))
+		if obstacle_type == TraversalDetector.ObstacleType.VAULT:
+			_begin_traversal(
+				MovementState.VAULT,
+				Vector3(candidate.get("target", global_position)),
+				float(candidate.get("duration", 0.42)),
+				float(candidate.get("height", 0.0))
+			)
+			_auto_parkour_cooldown = 0.28
+			return true
+		if obstacle_type == TraversalDetector.ObstacleType.MANTLE:
+			_begin_traversal(
+				MovementState.MANTLE,
+				Vector3(candidate.get("target", global_position)),
+				float(candidate.get("duration", 0.62)),
+				float(candidate.get("height", 0.0))
+			)
+			_auto_parkour_cooldown = 0.35
+			return true
+
+		if traversal_detector.has_gap_ahead(direction) and horizontal_speed >= movement_config.auto_gap_jump_min_speed:
+			velocity.y = movement_config.jump_velocity
+			_jump_cut_applied = true
+			_coyote_remaining = 0.0
+			_auto_parkour_cooldown = 0.48
+			_set_state(MovementState.JUMP)
+			return true
+
+		if Input.is_action_pressed("sprint"):
+			var rail_candidate: Dictionary = traversal_detector.find_rail(direction)
+			if not rail_candidate.is_empty():
+				_begin_rail_run(rail_candidate, direction)
+				_auto_parkour_cooldown = 0.4
+				return true
+
+	return false
+
+
 func _apply_vertical_physics(delta: float) -> void:
 	if not is_on_floor():
 		var gravity_scale: float = 0.28 if _state == MovementState.WALL_RUN else 1.0
 		velocity.y -= movement_config.gravity * gravity_scale * delta
-
-	if (
-		velocity.y > 0.0
-		and not Input.is_action_pressed("jump")
-		and not _jump_cut_applied
-	):
-		velocity.y *= movement_config.jump_release_multiplier
-		_jump_cut_applied = true
 
 	if is_on_floor() and velocity.y < 0.0:
 		velocity.y = -0.5
@@ -406,12 +410,21 @@ func _begin_slide(input_direction: Vector3 = Vector3.ZERO) -> void:
 	_set_state(MovementState.SLIDE)
 
 
-func _begin_traversal(next_state: MovementState, target_position: Vector3, duration: float) -> void:
+func _begin_traversal(
+	next_state: MovementState,
+	target_position: Vector3,
+	duration: float,
+	obstacle_height: float = 0.0
+) -> void:
 	_traversal_start = global_position
 	_traversal_target = target_position
 	_traversal_duration = maxf(duration, 0.1)
 	_traversal_elapsed = 0.0
-	var arc_height: float = 2.6
+	var arc_height: float = clampf(
+		obstacle_height * (0.78 if next_state == MovementState.VAULT else 0.92),
+		0.72,
+		1.72
+	)
 	var horizontal_direction: Vector3 = _traversal_target - _traversal_start
 	horizontal_direction.y = 0.0
 	horizontal_direction = horizontal_direction.normalized()
@@ -420,7 +433,7 @@ func _begin_traversal(next_state: MovementState, target_position: Vector3, durat
 	_traversal_control = (
 		(_traversal_start + _traversal_target) * 0.5
 		+ Vector3.UP * arc_height
-		- horizontal_direction * 1.8
+		- horizontal_direction * 0.22
 	)
 	if (
 		traversal_detector == null
@@ -490,7 +503,7 @@ func _physics_rail_run(delta: float) -> void:
 		)
 	)
 	if _rail_remaining <= 0.0 or lost_rail or _jump_just_pressed:
-		velocity.y = movement_config.jump_velocity * 0.55 if _jump_just_pressed else -1.0
+		velocity.y = -1.0
 		_active_rail = null
 		_set_state(MovementState.FALL)
 		return
@@ -635,10 +648,8 @@ func _ensure_input_actions() -> void:
 	_add_key_action(&"move_back", KEY_S)
 	_add_key_action(&"move_left", KEY_A)
 	_add_key_action(&"move_right", KEY_D)
-	_add_key_action(&"jump", KEY_SPACE)
 	_add_key_action(&"sprint", KEY_SHIFT)
 	_add_key_action(&"slide", KEY_CTRL)
-	_add_key_action(&"parkour", KEY_E)
 
 
 func _add_key_action(action_name: StringName, keycode: Key) -> void:
@@ -665,8 +676,9 @@ func reset_test_position() -> void:
 	velocity = Vector3.ZERO
 	_pending_camera_look = Vector2.ZERO
 	_coyote_remaining = 0.0
-	_jump_buffer_remaining = 0.0
 	_slide_remaining = 0.0
+	_auto_parkour_probe_remaining = 0.0
+	_auto_parkour_cooldown = 0.0
 	_traversal_remaining = 0.0
 	_wall_run_remaining = 0.0
 	_landing_remaining = 0.0
@@ -677,7 +689,7 @@ func reset_test_position() -> void:
 	_desired_visual_yaw = global_rotation.y
 	if visual != null:
 		visual.rotation = _visual_base_rotation
-	for action: StringName in [&"move_forward", &"move_back", &"move_left", &"move_right", &"jump", &"sprint", &"slide", &"parkour"]:
+	for action: StringName in [&"move_forward", &"move_back", &"move_left", &"move_right", &"sprint", &"slide"]:
 		if InputMap.has_action(action):
 			Input.action_release(action)
 	_set_state(MovementState.IDLE)
