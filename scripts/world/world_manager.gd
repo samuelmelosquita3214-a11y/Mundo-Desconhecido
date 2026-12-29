@@ -17,7 +17,6 @@ var _discovered_points: Dictionary = {}
 var _pending_regions: Array[Vector2i] = []
 var _update_timer: float = 0.0
 var _last_center: Vector2i = Vector2i(999999, 999999)
-var _training_course_built: bool = false
 
 func _ready() -> void:
     _setup_input_map()
@@ -49,7 +48,6 @@ func _setup_input_map() -> void:
     _add_key_action("move_right", KEY_D)
     _add_key_action("jump", KEY_SPACE)
     _add_key_action("sprint", KEY_SHIFT)
-    _add_key_action("roll", KEY_CTRL)
 
 func _add_key_action(action_name: StringName, keycode: Key) -> void:
     if not InputMap.has_action(action_name):
@@ -224,69 +222,7 @@ func _create_region(coordinate: Vector2i) -> void:
         _discovered_points.has(coordinate)
     )
     _regions[coordinate] = region
-    if coordinate == Vector2i.ZERO and not _training_course_built:
-        _build_training_course(region)
 
-
-func _build_training_course(region: Node3D) -> void:
-    _training_course_built = true
-    var course_x: float = 32.0
-    var obstacle_positions: Array[float] = [8.0, 14.0, 20.0, 26.0]
-    var obstacle_heights: Array[float] = [0.55, 0.78, 1.18, 1.48]
-    var obstacle_names: Array[String] = [
-        "Vault baixo",
-        "Vault médio",
-        "Subida",
-        "Subida alta"
-    ]
-
-    for index: int in range(obstacle_positions.size()):
-        var obstacle_z: float = obstacle_positions[index]
-        var obstacle_height: float = obstacle_heights[index]
-        var ground_height: float = float(region.call("_height_at", course_x, obstacle_z))
-        var obstacle := StaticBody3D.new()
-        obstacle.name = "ParkourObstacle_%d" % (index + 1)
-        obstacle.position = Vector3(
-            course_x,
-            ground_height + obstacle_height * 0.5,
-            obstacle_z
-        )
-        obstacle.collision_layer = 1
-        obstacle.collision_mask = 1
-
-        var collision := CollisionShape3D.new()
-        var box_shape := BoxShape3D.new()
-        box_shape.size = Vector3(3.2, obstacle_height, 1.4)
-        collision.shape = box_shape
-        obstacle.add_child(collision)
-
-        var visual := MeshInstance3D.new()
-        visual.name = "Visual"
-        var box_mesh := BoxMesh.new()
-        box_mesh.size = box_shape.size
-        visual.mesh = box_mesh
-        var material := StandardMaterial3D.new()
-        material.albedo_color = Color(0.28, 0.38, 0.52) if index < 2 else Color(0.42, 0.34, 0.25)
-        material.roughness = 0.9
-        visual.material_override = material
-        obstacle.add_child(visual)
-        region.add_child(obstacle)
-
-        var marker := Label3D.new()
-        marker.name = "ObstacleLabel_%d" % (index + 1)
-        marker.text = obstacle_names[index]
-        marker.position = Vector3(course_x, ground_height + obstacle_height + 0.65, obstacle_z)
-        marker.font_size = 32
-        marker.outline_size = 5
-        region.add_child(marker)
-
-    var start_label := Label3D.new()
-    start_label.name = "ParkourStartLabel"
-    start_label.text = "PERCURSO DE PARKOUR  |  CORRA, PULE E SUBA"
-    start_label.position = Vector3(course_x, float(region.call("_height_at", course_x, 2.0)) + 2.2, 2.0)
-    start_label.font_size = 42
-    start_label.outline_size = 6
-    region.add_child(start_label)
 
 func _on_point_of_interest_discovered(region_coordinate: Vector2i) -> void:
     _discovered_points[region_coordinate] = true
