@@ -57,6 +57,7 @@ func get_traversal_candidate(direction: Vector3) -> Dictionary:
 	var heights: Array[float] = [0.35, 0.8, 1.3, 2.1]
 	var lateral_offsets: Array[float] = [-fan_spacing, 0.0, fan_spacing]
 	var hit_found: Array[bool] = [false, false, false, false]
+	var nearest_hit_distance: float = INF
 
 	for height_index: int in range(heights.size()):
 		for lateral_offset: float in lateral_offsets:
@@ -75,6 +76,8 @@ func get_traversal_candidate(direction: Vector3) -> Dictionary:
 			var hit: Dictionary = space_state.intersect_ray(query)
 			if not hit.is_empty():
 				hit_found[height_index] = true
+				var hit_position: Vector3 = Vector3(hit.get("position", origin))
+				nearest_hit_distance = minf(nearest_hit_distance, origin.distance_to(hit_position))
 				break
 
 	if not hit_found[0] and not hit_found[1] and not hit_found[2] and not hit_found[3]:
@@ -88,8 +91,18 @@ func get_traversal_candidate(direction: Vector3) -> Dictionary:
 	if hit_found[2] and not hit_found[0] and not hit_found[1]:
 		return {"type": ObstacleType.SLIDE}
 
-	var obstacle_top: Dictionary = _find_obstacle_top(space_state, flat_direction, excluded)
-	var landing: Dictionary = _find_landing_position(space_state, flat_direction, excluded)
+	var obstacle_top: Dictionary = _find_obstacle_top(
+		space_state,
+		flat_direction,
+		excluded,
+		nearest_hit_distance
+	)
+	var landing: Dictionary = _find_landing_position(
+		space_state,
+		flat_direction,
+		excluded,
+		nearest_hit_distance
+	)
 	if obstacle_top.is_empty() or landing.is_empty():
 		return {"type": ObstacleType.BLOCKED}
 
@@ -331,11 +344,12 @@ func has_wall_on_side(side: float) -> bool:
 func _find_obstacle_top(
 	space_state: PhysicsDirectSpaceState3D,
 	direction: Vector3,
-	excluded: Array[RID]
+	excluded: Array[RID],
+	probe_distance: float
 ) -> Dictionary:
-	# Usa o alcance completo da varredura horizontal. Com 65% da distância,
-	# o raio vertical podia ficar antes da face frontal e não encontrar o topo.
-	var origin: Vector3 = global_position + direction * forward_distance
+	# Usa a distância real até a face detectada, avançando um pouco para
+	# posicionar a sondagem vertical dentro do obstáculo.
+	var origin: Vector3 = global_position + direction * (probe_distance + 0.08)
 	origin.y += 2.6
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
 		origin,
@@ -355,11 +369,13 @@ func _find_obstacle_top(
 func _find_landing_position(
 	space_state: PhysicsDirectSpaceState3D,
 	direction: Vector3,
-	excluded: Array[RID]
+	excluded: Array[RID],
+	probe_distance: float
 ) -> Dictionary:
-	# O ponto de aterrissagem precisa ficar além de obstáculos baixos e
+	# O ponto de aterrissagem precisa ficar além da face detectada e
 	# ainda dentro de plataformas largas que devem ser escaladas (Mantle).
-	var origin: Vector3 = global_position + direction * (forward_distance + 1.15)
+	var landing_distance: float = maxf(forward_distance + 1.15, probe_distance + 1.0)
+	var origin: Vector3 = global_position + direction * landing_distance
 	origin.y += 2.6
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
 		origin,
