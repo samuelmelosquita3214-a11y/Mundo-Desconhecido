@@ -57,8 +57,13 @@ func _run_tests() -> void:
                 var track_path: NodePath = animation.track_get_path(track_index)
                 var track_names: PackedStringArray = track_path.get_concatenated_names()
                 _expect(
-                    track_names.size() > 0 and track_names[0] == ".." and track_names[1] == "Skeleton3D",
+                    track_names.size() >= 2 and track_names[0] == ".." and track_names[1] == "Skeleton3D",
                     "A trilha %s deve apontar para ../Skeleton3D." % String(track_path)
+                )
+                var track_subnames: PackedStringArray = track_path.get_concatenated_subnames()
+                _expect(
+                    track_subnames.size() > 0 and skeleton.find_bone(StringName(track_subnames[0])) >= 0,
+                    "A trilha %s deve referenciar um osso existente." % String(track_path)
                 )
     var state_machine: AnimationNodeStateMachine = tree.tree_root as AnimationNodeStateMachine if tree != null else null
     var locomotion: AnimationNodeBlendSpace1D = state_machine.get_node("Locomotion") as AnimationNodeBlendSpace1D if state_machine != null else null
