@@ -44,6 +44,13 @@ func _process(delta: float) -> void:
         _update_timer_label()
 
 
+func _unhandled_input(event: InputEvent) -> void:
+    if event is InputEventKey:
+        var key_event: InputEventKey = event as InputEventKey
+        if key_event.pressed and not key_event.echo and key_event.keycode == KEY_R:
+            reset_run()
+
+
 func _on_movement_state_changed(previous_state: StringName, current_state: StringName) -> void:
     var trick_points: int = _get_trick_points(current_state)
     if trick_points > 0:
@@ -122,6 +129,16 @@ func _build_hud() -> void:
     panel.name = "FlowPanel"
     panel.position = Vector2(18.0, 18.0)
     panel.custom_minimum_size = Vector2(220.0, 118.0)
+    var panel_style: StyleBoxFlat = StyleBoxFlat.new()
+    panel_style.bg_color = Color(0.025, 0.045, 0.075, 0.82)
+    panel_style.border_color = Color(0.35, 0.68, 0.88, 0.72)
+    panel_style.set_border_width_all(1)
+    panel_style.set_corner_radius_all(9)
+    panel_style.content_margin_left = 12.0
+    panel_style.content_margin_top = 9.0
+    panel_style.content_margin_right = 12.0
+    panel_style.content_margin_bottom = 9.0
+    panel.add_theme_stylebox_override("panel", panel_style)
     root_control.add_child(panel)
 
     var column: VBoxContainer = VBoxContainer.new()

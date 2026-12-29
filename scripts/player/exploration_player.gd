@@ -389,6 +389,8 @@ func _try_automatic_parkour() -> bool:
 
         if traversal_detector.has_gap_ahead(direction) and horizontal_speed >= movement_config.auto_gap_jump_min_speed:
             velocity.y = movement_config.jump_velocity
+            _jump_buffer_remaining = 0.0
+            _coyote_remaining = 0.0
             _auto_parkour_cooldown = 0.48
             _set_state(MovementState.JUMP)
             return true
