@@ -187,7 +187,7 @@ func _update_state_logic(_delta: float) -> void:
 		var candidate: Dictionary = traversal_detector.get_traversal_candidate(direction)
 		var obstacle_type: int = int(candidate.get("type", TraversalDetector.ObstacleType.NONE))
 		if obstacle_type == TraversalDetector.ObstacleType.MANTLE:
-			_begin_traversal(MovementState.MANTLE, candidate.get("target", global_position) as Vector3, float(candidate.get("duration", 0.62)))
+			_begin_traversal(MovementState.MANTLE, Vector3(candidate.get("target", global_position)), float(candidate.get("duration", 0.62)))
 			return
 		if obstacle_type == TraversalDetector.ObstacleType.VAULT:
 			_begin_traversal(MovementState.VAULT, candidate.get("target", global_position) as Vector3, float(candidate.get("duration", 0.42)))
@@ -356,7 +356,7 @@ func _physics_traversal(delta: float) -> void:
 
 
 func _begin_rail_run(candidate: Dictionary, input_direction: Vector3) -> void:
-	_rail_direction = candidate.get("tangent", input_direction) as Vector3
+	_rail_direction = Vector3(candidate.get("tangent", input_direction))
 	if _rail_direction.length_squared() < 0.001:
 		_rail_direction = input_direction
 	if _rail_direction.dot(input_direction) < 0.0:
