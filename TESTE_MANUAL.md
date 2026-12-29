@@ -44,11 +44,11 @@ O repositório possui um preset Android ARM64 (export_presets.cfg) e um fluxo de
 
 - **Analógico inferior esquerdo:** movimentação.
 - Inclinação leve do analógico: caminhada; inclinação maior: corrida.
+- **PULAR:** executa o salto manual quando não houver travessia contextual automática.
 - **CORRER:** ativa o sprint independentemente da inclinação do analógico.
 - **CORRER:** aceleração gradual enquanto o botão estiver pressionado.
 - **SLIDE:** deslizar sob obstáculos baixos ou conservar/ganhar embalo.
 - **USAR:** aparece no conjunto de botões à direita; mire em um objeto interativo e toque para executar a ação.
-- **RESET:** retornar imediatamente ao ponto inicial da área de teste.
 - **Parkour automático:** Vault, Mantle, saltos de buracos, Wall Run e Rail Run são acionados pela leitura do ambiente; não exigem botão de ação.
 - **Arrastar no lado direito:** controlar a câmera.
 - **Tecla R (no computador):** voltar ao ponto inicial.
