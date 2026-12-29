@@ -161,10 +161,16 @@ Esses cenários estão cobertos por testes de regressão, ainda pendentes de exe
 - Vértices e normais reutilizam essas amostras, preservando a função de altura original.
 - O ganho real precisa ser medido no Godot e no Moto G53 5G; esta alteração reduz cálculos repetidos, mas não substitui profiling.
 
-## Atualização visual do personagem — dezembro de 2026
+## Atualização do personagem e da travessia — dezembro de 2026
 
-A revisão do rig adicionou volumes anatômicos suaves sobre os segmentos articulados: pelve, abdômen, tórax, deltoides, bíceps, antebraços, palmas, joelheiras, panturrilhas e volumes das botas. A cabeça recebeu nariz, orelhas e olhos simples voltados para -Z. Os volumes são gerados por `SphereMesh` de baixa resolução e ficam presos aos `BoneAttachment3D`; não há download de malha externa nem textura pesada.
+O objetivo visual foi simplificado: personagem humanoide funcional, não um modelo realista. O rig mantém volumes leves por segmentos articulados, com pelve, tronco, cabeça, ombros, braços, antebraços, mãos, coxas, canelas e pés. Foram removidos os volumes decorativos extras do último ajuste; permanecem apenas os ombros e mãos básicos necessários para uma silhueta legível. Isso reduz nós e geometria desnecessários para o Moto G53 5G.
 
-A locomoção foi refinada com maior inclinação frontal progressiva do tronco, maior amplitude de braços, contra-rotação da pelve/tórax e inclinação lateral discreta da pelve. O joelho continua com flexão posterior: frente do personagem = -Z; flexão negativa em X direciona a canela para +Z. O limite de flexão permanece em 135 graus.
+A cápsula física continua independente da malha visual. O esqueleto continua responsável por WALK/RUN/SPRINT, salto, queda, slide, vault, mantle, wall run e rail run. A meta é que o personagem tenha articulações suficientes para testar alcance, apoio e transferência de peso, sem gastar desempenho com rosto detalhado, músculos ou materiais complexos.
 
-**Limitação importante:** esta etapa melhora o bloqueio anatômico e a silhueta, mas ainda não substitui uma malha humana contínua, com topologia quad, pesos de skinning e texturas PBR. A inspeção visual e a execução dos testes no Godot 4.4.1 continuam obrigatórias antes de declarar o personagem aprovado.
+Ao iniciar Vault ou Mantle, a orientação visual agora acompanha a direção horizontal real da aproximação. Como o detector recebe o vetor de movimento relativo à câmera e lança sondagens em torno dessa direção, a abordagem pode acontecer pela frente, por trás, pela esquerda, pela direita ou na diagonal — não deve depender de um único lado frontal fixo.
+
+Foi acrescentado ao teste `tests/parkour_physics_test.gd` um cenário de regressão que posiciona uma caixa em cada uma das quatro direções cardinais e verifica se o detector classifica uma travessia Vault/Mantle em cada aproximação. O teste precisa passar no Godot 4.4.1 antes de considerar a interação validada.
+
+**Limite atual:** as mãos já existem como volumes simples e a animação Mantle leva os braços à frente, mas ainda não há IK de mãos prendendo cada palma exatamente à borda detectada. Isso é uma etapa posterior de interação física/visual; não será simulada como concluída antes de ser implementada e testada.
+
+A última execução do GitHub Actions falhou muito rapidamente, sem disponibilizar logs nem etapas do job. Não foi possível determinar se a falha veio do provisionamento do runner ou do projeto. O Godot não está instalado neste ambiente de execução, então a validação local também permanece pendente.
