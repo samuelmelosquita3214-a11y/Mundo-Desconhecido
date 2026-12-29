@@ -313,8 +313,26 @@ func _run_tests() -> void:
     )
 
     if player != null:
+        var idle_animation: Animation = player.get_animation(&"parkour/idle")
         var walk_animation: Animation = player.get_animation(&"parkour/walk")
         var run_animation: Animation = player.get_animation(&"parkour/run")
+        _expect(
+            is_equal_approx(idle_animation.length, 3.2),
+            "O ciclo de repouso deve respirar lentamente, sem oscilar como uma passada."
+        )
+        var chest_breath_track: int = -1
+        for track_index: int in range(idle_animation.get_track_count()):
+            if String(idle_animation.track_get_path(track_index)) == "Skeleton3D:Chest":
+                chest_breath_track = track_index
+                break
+        _expect(chest_breath_track >= 0, "O repouso deve incluir respiração sutil no tórax.")
+        if chest_breath_track >= 0:
+            var chest_rest: Vector3 = idle_animation.track_get_key_value(chest_breath_track, 0)
+            var chest_inhale: Vector3 = idle_animation.track_get_key_value(chest_breath_track, 2)
+            _expect(
+                chest_inhale.y > chest_rest.y,
+                "A animação idle deve elevar discretamente o tórax na inspiração."
+            )
         _expect(
             is_equal_approx(walk_animation.length, 1.05),
             "A caminhada deve ter ciclo mais lento que a corrida."
