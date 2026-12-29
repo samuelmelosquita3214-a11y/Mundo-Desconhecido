@@ -219,12 +219,12 @@ func _build_animation_library() -> void:
     }
     for animation_name: String in definitions:
         var values: Dictionary = definitions[animation_name]
-        var animation: Animation = _make_animation(values)
+        var animation: Animation = _make_animation(values, animation_name)
         library.add_animation(animation_name, animation)
     _animation_player.add_animation_library("parkour", library)
 
 
-func _make_animation(values: Dictionary) -> Animation:
+func _make_animation(values: Dictionary, animation_name: String) -> Animation:
     var animation: Animation = Animation.new()
     animation.length = 0.8
     animation.loop_mode = Animation.LOOP_LINEAR if bool(values["loop"]) else Animation.LOOP_NONE
@@ -232,25 +232,86 @@ func _make_animation(values: Dictionary) -> Animation:
     var arm_amount: float = float(values["arm"])
     var knee_amount: float = float(values["knee"])
     var spine_amount: float = float(values["spine"])
+    var is_walk_or_run: bool = animation_name == "walk" or animation_name == "run" or animation_name == "sprint"
+    var is_run: bool = animation_name == "run" or animation_name == "sprint"
+
     _add_rotation_track(animation, &"Spine", [0.0, spine_amount, 0.0, -spine_amount, 0.0])
     _add_rotation_track(animation, &"LeftUpperLeg", [0.0, leg_amount, 0.0, -leg_amount, 0.0])
     _add_rotation_track(animation, &"RightUpperLeg", [0.0, -leg_amount, 0.0, leg_amount, 0.0])
-    _add_rotation_track(animation, &"LeftLowerLeg", [knee_amount, knee_amount * 0.35, 0.08, knee_amount * 0.35, knee_amount])
-    _add_rotation_track(animation, &"RightLowerLeg", [0.08, knee_amount * 0.35, knee_amount, knee_amount * 0.35, 0.08])
+
+    # O personagem olha para -Z. Com os segmentos apontando para -Y,
+    # rotação X negativa leva a canela para +Z (posterior), dobrando o joelho
+    # para trás. O valor é sempre limitado a 0..135 graus de flexão.
+    var max_knee_flex: float = deg_to_rad(135.0)
+    var knee_peak: float = clampf(knee_amount, 0.0, max_knee_flex)
+    var left_knee: Array[float] = [
+        -minf(knee_peak * 0.08, max_knee_flex),
+        -knee_peak * (0.48 if is_run else 0.34),
+        -knee_peak,
+        -knee_peak * (0.42 if is_run else 0.30),
+        -minf(knee_peak * 0.08, max_knee_flex)
+    ]
+    var right_knee: Array[float] = [
+        -knee_peak,
+        -knee_peak * (0.42 if is_run else 0.30),
+        -minf(knee_peak * 0.08, max_knee_flex),
+        -knee_peak * (0.48 if is_run else 0.34),
+        -knee_peak
+    ]
+    _add_rotation_track(animation, &"LeftLowerLeg", left_knee)
+    _add_rotation_track(animation, &"RightLowerLeg", right_knee)
+
     _add_rotation_track(animation, &"LeftUpperArm", [-arm_amount, 0.0, arm_amount, 0.0, -arm_amount])
     _add_rotation_track(animation, &"RightUpperArm", [arm_amount, 0.0, -arm_amount, 0.0, arm_amount])
-    _add_rotation_track(animation, &"LeftForearm", [-0.16, -0.24, -0.16, -0.24, -0.16])
-    _add_rotation_track(animation, &"RightForearm", [-0.16, -0.24, -0.16, -0.24, -0.16])
+    var elbow_flex: float = deg_to_rad(90.0) if is_run else deg_to_rad(42.0)
+    if animation_name == "sprint":
+        elbow_flex = deg_to_rad(96.0)
+    _add_rotation_track(animation, &"LeftForearm", [-elbow_flex, -elbow_flex * 0.92, -elbow_flex, -elbow_flex * 0.92, -elbow_flex])
+    _add_rotation_track(animation, &"RightForearm", [-elbow_flex, -elbow_flex * 0.92, -elbow_flex, -elbow_flex * 0.92, -elbow_flex])
+
+    # Contra-rotação discreta entre pelve e tórax, com inclinação lateral alternada.
+    var pelvis_twist: float = 0.055 if is_walk_or_run else 0.0
+    var chest_twist: float = -pelvis_twist * 0.82
+    _add_axis_rotation_track(animation, &"Hips", Vector3.UP, [0.0, pelvis_twist, 0.0, -pelvis_twist, 0.0])
+    _add_axis_rotation_track(animation, &"Chest", Vector3.UP, [0.0, chest_twist, 0.0, -chest_twist, 0.0])
+    _add_axis_rotation_track(animation, &"Hips", Vector3.FORWARD, [0.0, 0.025, 0.0, -0.025, 0.0])
+
+    var pelvis_bob: float = 0.025 if animation_name == "walk" else (0.045 if is_run else 0.0)
+    _add_position_track(animation, &"Hips", [
+        Vector3(0.0, 0.0, 0.0),
+        Vector3(0.0, pelvis_bob, 0.0),
+        Vector3(0.0, 0.0, 0.0),
+        Vector3(0.0, pelvis_bob * 0.65, 0.0),
+        Vector3(0.0, 0.0, 0.0)
+    ])
+    _add_rotation_track(animation, &"LeftFoot", [0.12, -0.08, -0.18, 0.10, 0.12])
+    _add_rotation_track(animation, &"RightFoot", [-0.18, 0.10, 0.12, -0.08, -0.18])
     return animation
 
-
 func _add_rotation_track(animation: Animation, bone_name: StringName, angles: Array[float]) -> void:
+    _add_axis_rotation_track(animation, bone_name, Vector3.RIGHT, angles)
+
+
+func _add_axis_rotation_track(
+    animation: Animation,
+    bone_name: StringName,
+    axis: Vector3,
+    angles: Array[float]
+) -> void:
     var track_index: int = animation.add_track(Animation.TYPE_ROTATION_3D)
     animation.track_set_path(track_index, NodePath("Skeleton3D:" + String(bone_name)))
     for key_index: int in range(angles.size()):
         var time: float = float(key_index) * 0.2
-        var rotation: Quaternion = Quaternion(Vector3.RIGHT, angles[key_index])
+        var rotation: Quaternion = Quaternion(axis.normalized(), angles[key_index])
         animation.track_insert_key(track_index, time, rotation)
+
+
+func _add_position_track(animation: Animation, bone_name: StringName, positions: Array[Vector3]) -> void:
+    var track_index: int = animation.add_track(Animation.TYPE_POSITION_3D)
+    animation.track_set_path(track_index, NodePath("Skeleton3D:" + String(bone_name)))
+    for key_index: int in range(positions.size()):
+        var time: float = float(key_index) * 0.2
+        animation.track_insert_key(track_index, time, positions[key_index])
 
 
 func _build_animation_tree() -> void:
@@ -334,8 +395,8 @@ func _build_leg_ik() -> void:
     _left_foot_target = _make_foot_target(targets, "LeftFootTarget", Vector3(-0.12, -0.92, -0.02))
     _right_foot_target = _make_foot_target(targets, "RightFootTarget", Vector3(0.12, -0.92, -0.02))
 
-    _left_ik = _make_leg_solver("LeftLegIK", &"LeftUpperLeg", &"LeftFoot", _left_foot_target, Vector3(-0.22, 0.0, -0.35))
-    _right_ik = _make_leg_solver("RightLegIK", &"RightUpperLeg", &"RightFoot", _right_foot_target, Vector3(0.22, 0.0, -0.35))
+    _left_ik = _make_leg_solver("LeftLegIK", &"LeftUpperLeg", &"LeftFoot", _left_foot_target, Vector3(-0.22, 0.0, 0.35))
+    _right_ik = _make_leg_solver("RightLegIK", &"RightUpperLeg", &"RightFoot", _right_foot_target, Vector3(0.22, 0.0, 0.35))
 
 
 func _make_foot_target(parent: Node3D, target_name: String, local_position: Vector3) -> Node3D:
