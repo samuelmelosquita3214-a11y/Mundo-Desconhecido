@@ -9,8 +9,8 @@ enum ObstacleType {
     BLOCKED
 }
 
-@export_range(0.5, 3.0, 0.1) var forward_distance: float = 1.35
-@export_range(0.05, 0.5, 0.05) var fan_spacing: float = 0.22
+@export_range(0.5, 3.0, 0.1) var forward_distance: float = 2.4
+@export_range(0.05, 0.5, 0.05) var fan_spacing: float = 0.34
 @export_flags_3d_physics var collision_mask: int = 1
 @export_range(0.1, 0.5, 0.05) var landing_margin: float = 0.2
 
@@ -27,6 +27,7 @@ func configure(config: PlayerMovementConfig) -> void:
     vault_max_height = config.vault_max_height
     mantle_max_height = config.mantle_max_height
     traversal_duration = config.traversal_duration
+    forward_distance = clampf(1.6 + config.sprint_speed * 0.12, 1.6, 2.8)
 
 
 func _ready() -> void:
@@ -55,7 +56,7 @@ func get_traversal_candidate(direction: Vector3) -> Dictionary:
         player_height = (_owner_collision.shape as CapsuleShape3D).height
     var player_feet_y: float = _owner_body.global_position.y - player_height * 0.5
     var heights: Array[float] = [0.35, 0.8, 1.3, 2.1]
-    var lateral_offsets: Array[float] = [-fan_spacing, 0.0, fan_spacing]
+    var lateral_offsets: Array[float] = [-fan_spacing * 2.0, -fan_spacing, 0.0, fan_spacing, fan_spacing * 2.0]
     var hit_found: Array[bool] = [false, false, false, false]
     var nearest_hit_distance: float = INF
 
@@ -78,7 +79,6 @@ func get_traversal_candidate(direction: Vector3) -> Dictionary:
                 hit_found[height_index] = true
                 var hit_position: Vector3 = Vector3(hit.get("position", origin))
                 nearest_hit_distance = minf(nearest_hit_distance, origin.distance_to(hit_position))
-                break
 
     if not hit_found[0] and not hit_found[1] and not hit_found[2] and not hit_found[3]:
         return {"type": ObstacleType.NONE}
