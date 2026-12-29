@@ -99,6 +99,19 @@ func _run_tests() -> void:
     var right_solver: SkeletonIK3D = rig.get_node_or_null("Skeleton3D/RightLegIK") as SkeletonIK3D
     _expect(left_solver != null and left_solver.is_running(), "O solver IK esquerdo deve estar ativo.")
     _expect(right_solver != null and right_solver.is_running(), "O solver IK direito deve estar ativo.")
+    if left_solver != null and right_solver != null:
+        for _iteration: int in range(24):
+            rig.call("update_animation", 1.0 / 60.0, &"run", Vector3(0.0, 0.0, -6.5), true)
+        _expect(
+            left_solver.influence < 0.02 and right_solver.influence < 0.02,
+            "O IK deve liberar os pés durante a corrida para preservar o ciclo de passada."
+        )
+        for _iteration: int in range(24):
+            rig.call("update_animation", 1.0 / 60.0, &"idle", Vector3.ZERO, true)
+        _expect(
+            left_solver.influence > 0.70 and right_solver.influence > 0.70,
+            "O IK deve voltar a assentar os dois pés quando o personagem estiver parado."
+        )
     _expect(
         left_solver != null and left_solver.magnet.z > 0.0
         and right_solver != null and right_solver.magnet.z > 0.0,
