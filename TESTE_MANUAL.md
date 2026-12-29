@@ -63,6 +63,7 @@ O visual do personagem agora é construído em runtime por `SkeletalParkourRig`:
 - As trilhas do `AnimationPlayer` apontam para `Skeleton3D:<osso>` (relativo à raiz padrão `..` do AnimationPlayer), pois o player e o esqueleto são nós irmãos; o teste automatizado confere o caminho e a existência de cada osso referenciado.
 - Transições com suavização entre locomoção, ar, slide, vault, mantle, wall run e aterrissagem.
 - Solvers `SkeletonIK3D` nas duas pernas. Os alvos dos pés são atualizados no `_physics_process`, e as consultas excluem o corpo do jogador. A influência do IK é suavizada: fica ativa apenas quando o personagem está apoiado e praticamente parado; durante WALK/RUN/SPRINT, salto, slide e travessias, cai para zero para não prender os pés nem sobrescrever a passada. As sondagens do piso também são suspensas quando o IK está desligado.
+- A cadeia óssea foi dimensionada para alcançar o tornozelo sem exigir extensão impossível: a canela usa 0,48 m e o segmento do tornozelo/pé 0,34 m. O alvo fica cerca de 0,13 m acima do piso detectado, alinhando a sola da bota ao chão. Os pole vectors ficam atrás (+Z) e próximos à altura dos joelhos.
 - O controlador de movimento existente continua responsável pela física e pela detecção contextual. O rig recebe o estado e a velocidade e apenas representa a ação visualmente.
 
 ### Testes automatizados adicionados
