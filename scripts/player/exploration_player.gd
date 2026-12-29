@@ -429,13 +429,13 @@ func _begin_traversal(
     next_state: MovementState,
     target_position: Vector3,
     duration: float,
-    _obstacle_height: float = 0.0
+    obstacle_height: float = 0.0
 ) -> void:
     _traversal_start = global_position
     _traversal_target = target_position
     _traversal_duration = maxf(duration, 0.1)
     _traversal_elapsed = 0.0
-    var arc_height: float = 1.2
+    var arc_height: float = clampf(0.9 + obstacle_height * 0.35, 0.9, 1.7)
     var horizontal_direction: Vector3 = _traversal_target - _traversal_start
     horizontal_direction.y = 0.0
     horizontal_direction = horizontal_direction.normalized()
