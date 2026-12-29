@@ -335,7 +335,7 @@ def create_archive(destination: Path, files: list[ProjectFile], root: Path, file
                 "entries": entries,
                 "hash_scope": "SHA-256 do conteúdo descompactado de cada entrada.",
             }
-            archive.writestr("HANDOFF_MANIFEST.json", json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n")
+            archive.writestr("HANDOFF_MANIFEST.json", json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
         with zipfile.ZipFile(temporary, "r") as verification:
             bad_entry = verification.testzip()
             if bad_entry is not None:
@@ -368,7 +368,7 @@ def write_text_atomic(destination: Path, content: str) -> None:
     )
     temporary = Path(temp_name)
     try:
-        with os.fdopen(temp_fd, "w", encoding="utf-8", newline="\\n") as stream:
+        with os.fdopen(temp_fd, "w", encoding="utf-8", newline="\n") as stream:
             stream.write(content)
             stream.flush()
             os.fsync(stream.fileno())
