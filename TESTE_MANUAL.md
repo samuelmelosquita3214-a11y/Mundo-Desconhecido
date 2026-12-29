@@ -67,6 +67,7 @@ O visual do personagem agora é construído em runtime por `SkeletalParkourRig`:
 - Transições com suavização entre locomoção, ar, slide, vault, mantle, wall run, rail run e aterrissagem.
 - Clipes de ação separados em cinco fases (preparação, impulso/contato, pose principal, recuperação e saída), com trilhas próprias para tronco, tórax, cabeça, braços, antebraços, ombros, coxas, joelhos e pelve.
 - Interpolação cúbica nas ações de execução única para suavizar aceleração/desaceleração entre poses; ciclos e locomoção permanecem lineares para preservar desempenho.
+- WALK/RUN/SPRINT elevam alternadamente o pé em balanço (0,08/0,14/0,16 m) e mantêm o pé oposto na fase de apoio.
 - O tempo dos clipes Slide/Vault/Mantle/Landing é sincronizado com os respectivos estados de movimento: 0,85 s / 0,45 s / 0,621 s / 0,54 s nos valores padrão.
 - BLOCKED segura a reação por 0,28 s e desacelera o personagem para que a pose de proteção seja visível.
 - Fall, Wall Run e Rail Run são cíclicos; Slide, Jump, Vault, Mantle e Landing são de execução única. O teste de rig verifica os modos de loop, cinco chaves por trilha e poses centrais diferentes entre Slide, Vault e Mantle.
@@ -113,6 +114,7 @@ Checklist:
 - [ ] Verificar SLIDE, JUMP/FALL, VAULT, MANTLE, WALL RUN, RAIL RUN e LANDING; confirmar que cada movimento tem postura visual distinta.
 - [ ] Confirmar que as animações de ação começam e terminam sem cortes, que as poses-chave desaceleram suavemente, e que FALL/WALL RUN/RAIL RUN repetem sem salto visível entre o último e o primeiro quadro.
 - [ ] Observar se braços e pernas acompanham o sentido do movimento, sem cruzamentos exagerados nem inversão dos joelhos; durante Mantle, os dois braços devem alcançar a borda juntos e, durante Fall, os braços devem abrir para os lados.
+- [ ] Verificar que WALK/RUN/SPRINT levantam o pé em balanço e alternam corretamente o apoio, sem arrastar os dois pés ao mesmo tempo.
 - [ ] Confirmar que o IK dos pés não prende as pernas durante Slide, Jump, Vault, Mantle, Wall Run, Rail Run, Landing ou Blocked; os alvos fixos devem atuar somente em repouso.
 - [ ] Confirmar que Slide, Vault, Mantle e Landing não são interrompidos antes de concluir suas animações.
 - [ ] Tentar uma travessia sem espaço livre e confirmar que BLOCKED apresenta reação curta, sem deixar o personagem deslizar continuamente contra o obstáculo.
