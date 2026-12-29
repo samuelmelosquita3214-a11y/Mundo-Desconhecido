@@ -4,6 +4,7 @@ var _failures: int = 0
 var _last_action: StringName = &""
 var _last_pressed: bool = false
 var _last_direction: Vector2 = Vector2.ZERO
+var _action_states: Dictionary = {}
 var _action_events: int = 0
 var _movement_events: int = 0
 
@@ -27,18 +28,40 @@ func _run_tests() -> void:
 	controls.connect("movement_vector_changed", Callable(self, "_on_movement_changed"))
 
 	var viewport_size: Vector2 = root.get_viewport().get_visible_rect().size
-	var jump_center: Vector2 = Vector2(viewport_size.x - 82.0, viewport_size.y - 108.0)
+	var button_centers: Dictionary = controls.get("_button_centers")
+	var jump_center: Vector2 = button_centers.get(&"jump", Vector2.ZERO)
 	controls.call("_handle_touch_press", 1, jump_center)
 	_expect(_last_action == &"jump" and _last_pressed, "O toque em PULO deve emitir pressionado.")
 	controls.call("_handle_touch_release", 1)
 	_expect(_last_action == &"jump" and not _last_pressed, "Soltar PULO deve emitir liberado.")
 
-	var joystick_origin: Vector2 = Vector2(112.0, viewport_size.y - 112.0)
+	var joystick_origin: Vector2 = Vector2(viewport_size.x * 0.1, viewport_size.y * 0.8)
 	controls.call("_handle_touch_press", 2, joystick_origin)
 	controls.call("_update_joystick", joystick_origin + Vector2(58.0, 0.0))
 	_expect(_last_direction.x > 0.95, "O analógico deve emitir direção horizontal positiva.")
 	controls.call("_handle_touch_release", 2)
 	_expect(_last_direction == Vector2.ZERO, "Soltar o analógico deve zerar a direção.")
+
+	controls.call("_handle_touch_press", 3, jump_center)
+	controls.call("_handle_touch_press", 4, jump_center)
+	controls.call("_handle_touch_release", 3)
+	_expect(
+		_action_states.get(&"jump", false),
+		"Um segundo dedo mantendo PULO pressionado deve impedir a liberação prematura."
+	)
+	controls.call("_handle_touch_release", 4)
+	_expect(
+		not _action_states.get(&"jump", true),
+		"Soltar o último dedo deve liberar PULO."
+	)
+
+	controls.call("_handle_touch_press", 5, button_centers.get(&"sprint", Vector2.ZERO))
+	controls.call("_release_all_controls")
+	_expect(
+		not _action_states.get(&"sprint", true),
+		"Perder o foco deve liberar uma ação que estava pressionada."
+	)
+	_expect(_last_direction == Vector2.ZERO, "Perder o foco deve zerar o analógico.")
 
 	controls.queue_free()
 	await process_frame
@@ -53,6 +76,7 @@ func _run_tests() -> void:
 func _on_action_changed(action: StringName, pressed: bool) -> void:
 	_last_action = action
 	_last_pressed = pressed
+	_action_states[action] = pressed
 	_action_events += 1
 
 
