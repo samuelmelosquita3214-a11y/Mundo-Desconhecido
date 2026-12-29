@@ -3,6 +3,7 @@ class_name ArticulatedCharacter
 
 @export var walk_cycle_speed: float = 8.0
 @export var run_cycle_speed: float = 11.0
+@export var run_speed_threshold: float = 5.0
 @export var walk_swing: float = 0.48
 @export var run_swing: float = 0.72
 @export var joint_smoothing: float = 12.0
@@ -113,7 +114,7 @@ func _build_arm(side: float) -> void:
 
 func _build_leg(side: float) -> void:
     var side_name: String = "Left" if side < 0.0 else "Right"
-    var hip: Node3D = _make_pivot(self, side_name + "HipPivot", Vector3(side * 0.115, -0.28, 0.0))
+    var hip: Node3D = _make_pivot(self, side_name + "HipPivot", Vector3(side * 0.115, -0.04, 0.0))
     if side < 0.0:
         _left_hip = hip
     else:
@@ -185,7 +186,7 @@ func _add_sphere(parent: Node3D, node_name: String, local_position: Vector3, rad
 func _animate_character(delta: float) -> void:
     var horizontal_speed: float = Vector2(_body.velocity.x, _body.velocity.z).length()
     var moving: bool = horizontal_speed > 0.15 and _body.is_on_floor()
-    var running: bool = horizontal_speed > 7.0
+    var running: bool = horizontal_speed > run_speed_threshold
     var frequency: float = run_cycle_speed if running else walk_cycle_speed
     var swing: float = run_swing if running else walk_swing
     var target_chest: Vector3 = Vector3.ZERO
