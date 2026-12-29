@@ -74,6 +74,9 @@ func _ready() -> void:
     if camera != null:
         _camera_base_fov = camera.fov
     if visual != null:
+        visual.walk_speed = movement_config.walk_speed
+        visual.run_speed = movement_config.run_speed
+        visual.sprint_speed = movement_config.sprint_speed
         visual.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
         _visual_base_position = visual.position
         _visual_base_scale = visual.scale
