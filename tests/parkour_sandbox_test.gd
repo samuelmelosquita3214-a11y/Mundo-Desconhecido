@@ -163,6 +163,29 @@ func _run_tests() -> void:
                 int(slide_candidate.get("type", TraversalDetector.ObstacleType.NONE)) == TraversalDetector.ObstacleType.SLIDE,
                 "A passagem baixa deve ser classificada como Slide, não Mantle."
             )
+
+            player.velocity = Vector3.ZERO
+            player.global_position = Vector3(0.0, 0.95, -19.5)
+            await physics_frame
+            var rail_candidate: Dictionary = detector.find_rail(Vector3(0.0, 0.0, -1.0))
+            _expect(not rail_candidate.is_empty(), "O jogador deve detectar o trilho antes de alcançá-lo.")
+            if not rail_candidate.is_empty():
+                player.velocity = Vector3(0.0, 0.0, -7.0)
+                player.call("_begin_rail_run", rail_candidate, Vector3(0.0, 0.0, -1.0))
+                _expect(
+                    player.get_debug_state_name() == "rail_run",
+                    "A entrada no Rail Run deve alterar o estado de movimentação."
+                )
+                for _frame: int in range(20):
+                    await physics_frame
+                _expect(
+                    player.global_position.y > 2.0,
+                    "O personagem deve subir suavemente até a altura do trilho."
+                )
+                _expect(
+                    player.get_debug_state_name() == "rail_run",
+                    "O personagem deve permanecer no Rail Run após alcançar a altura do trilho."
+                )
         player.reset_test_position()
 
     var mobile_overlay: Control = main.get_node_or_null("MobileControls/Overlay") as Control
