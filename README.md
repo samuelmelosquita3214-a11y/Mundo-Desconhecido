@@ -1,57 +1,62 @@
 # Mundo Desconhecido
 
-Projeto de exploração e parkour 3D em Godot 4. A etapa atual usa uma arena temporária compacta para validar movimentação, câmera, colisões e controles antes de ampliar o mundo.
+Projeto 3D de exploração com movimentação e parkour contextual, desenvolvido em Godot 4. A versão atual é uma arena compacta de validação, separada dos sistemas de mundo procedural.
 
-## Arena temporária de mecânicas
+## Controles
 
-- Área jogável aproximada: **24 × 34 metros (816 m²)**.
-- Piso único e limites físicos baixos para manter o teste concentrado.
-- Pista central: Vault, Mantle, Wall Run e Rail Run.
-- Faixa lateral esquerda: passagem baixa para testar Slide.
-- Faixa lateral direita: plataformas em alturas diferentes para testar salto, aterrissagem e controle aéreo.
-- Geometria simples com colisões estáticas e renderizador Compatibility.
-- O gerenciador e os scripts do mundo procedural continuam no projeto, mas não são instanciados na cena principal de teste. Isso evita carregar terreno, vegetação e streaming durante a avaliação das mecânicas.
+### PC
+- **WASD:** movimentar.
+- **Mouse:** controlar a câmera.
+- **Shift:** correr.
+- **Ctrl:** slide.
+- **R:** retornar ao ponto inicial.
+- O parkour contextual é automático: Vault, Mantle, salto de vãos, Wall Run e Rail Run não exigem botão de ação.
 
-## Personagem e animação provisória
+### Touchscreen
+- **Analógico virtual esquerdo:** movimentação.
+- **CORRER:** aceleração gradual enquanto pressionado.
+- **SLIDE:** deslizar e conservar embalo.
+- **Arrastar no lado direito:** controlar a câmera.
+- Vault, Mantle, saltos de vãos, Wall Run e Rail Run são acionados automaticamente pela leitura do ambiente.
 
-- A cápsula continua sendo a colisão física do CharacterBody3D.
-- O visual é um rig procedural articulado de baixo custo, construído com cápsulas, esferas e caixas.
-- Braços e pernas alternam em oposição durante corrida e sprint.
-- Joelhos e cotovelos flexionam de forma contínua.
-- Pelve e tronco aplicam contrarotações suaves durante mudanças de direção.
-- O quadril recebe bobbing vertical sutil em movimento.
-- Estados de salto, queda, slide, Vault, Mantle, Wall Run, Rail Run e aterrissagem ajustam a pose.
-- A rotação visual suavizada do personagem alimenta a inércia de curva; nenhuma dessas animações altera a cápsula de colisão.
+## Personagem e animação
+- Rig procedural articulado de baixo custo, construído com primitivas 3D.
+- Pernas e braços em oposição durante a corrida.
+- Flexão de joelhos limitada ao eixo de dobra configurado no rig.
+- Pés com fases de apoio e balanço aproximadas.
+- Pelve e tronco com contrabalanço suavizado.
+- Poses específicas para slide, salto, queda, aterrissagem e travessias.
+- A cápsula física é independente do rig visual.
 
-## Controlador de movimentação
+## Parkour e física
+- Controlador CharacterBody3D com estados explícitos.
+- Aceleração e desaceleração suavizadas.
+- Slide com cápsula reduzida e restauração condicionada ao espaço livre.
+- Vault e Mantle com trajetória interpolada e verificações de espaço.
+- Salto automático de vãos somente quando há superfície de aterrissagem detectada.
+- Wall Run e Rail Run com detecção ambiental e condições de entrada/saída.
+- Renderizador Compatibility e física configurada a 60 Hz.
 
-- Controlador baseado em CharacterBody3D, com estados explícitos: Idle, Run, Sprint, Jump, CoyoteJump, Fall, Slide, Vault, WallRun, Mantle, Landing, Blocked e RailRun.
-- Coyote Time, Jump Buffer, salto variável, aceleração no chão e controle aéreo.
-- Slide com cápsula de colisão reduzida.
-- Vault e Mantle com trajetória quadrática e verificação de espaço livre.
-- Wall Run e Rail Run em implementação inicial, ainda sujeitos a teste prático.
-- Controles touchscreen multitouch: analógico virtual, pulo, corrida, slide e ação contextual; arrasto no lado direito controla a câmera.
-- Controles PC: WASD, Espaço, Shift, Ctrl, E, mouse e R para reset.
-- Renderizador Compatibility e física a 60 Hz.
+## Arena de teste
+A arena temporária possui faixas separadas para Vault e Mantle, Slide sob passagem baixa, salto de vãos com plataformas de aterrissagem, Wall Run e Rail Run, câmera, colisão, reset e HUD.
 
-## Expansão futura do mundo
+Os sistemas de mundo procedural permanecem no projeto, mas não são instanciados na cena principal de teste para reduzir a carga.
 
-Os sistemas de mundo procedural permanecem separados e podem ser reativados quando a fase de mecânicas estiver estável. A escala planejada anterior é de regiões de 64 × 64 m, com streaming por proximidade e terreno determinístico. A arena temporária não substitui nem apaga esses sistemas; apenas mantém a cena principal leve durante os testes.
+## Requisitos
+- Godot **4.4.1 Standard** (sem .NET).
+- Renderizador **Compatibility**.
+- Cena principal: scenes/main.tscn.
 
-## Validação
+## Validação automatizada
+O workflow do GitHub Actions executa importação/análise dos recursos, smoke test do mundo procedural, testes de colisão e transições do parkour, testes da arena e do rig, testes de controles touchscreen/multitouch, consistência física em 30/60/120 Hz e inicialização breve da cena principal.
 
-- Testes existentes: testes de região, física de parkour, controles mobile e consistência de framerate.
-- Novos testes: tests/stylized_rig_test.gd (articulações, contrabalanço, oposição dos membros e bobbing) e tests/parkour_sandbox_test.gd (dimensões da arena, obstáculos, movimento básico, câmera, reset e controles touchscreen).
-- O projeto deve ser importado e executado no Godot 4.4.1 para validar parsing, poses, colisões e câmera.
-- O ambiente desta execução não possui Godot instalado. Portanto, as alterações de código ainda não foram compiladas nem executadas aqui; a confirmação final depende do Godot 4.4.1 e de teste no Moto G53 5G.
+A aprovação do CI confirma parsing e testes automatizados no ambiente Linux. Ela não substitui o teste visual no aparelho Android real; FPS, latência de toque, câmera e qualidade das animações ainda precisam ser avaliados no Moto G53 5G.
 
-## Roteiro rápido de teste
+## Executar no Godot
+1. Extraia o ZIP do projeto.
+2. No Godot Project Manager, escolha **Importar**.
+3. Selecione o arquivo project.godot extraído.
+4. Aguarde a importação e pressione **F6** ou **F5**.
+5. Para testar no PC, use WASD, mouse, Shift, Ctrl e R.
 
-1. Caminhe, corra e faça curvas em torno da arena.
-2. Teste salto normal, salto variável e coyote time.
-3. Use Slide na faixa lateral esquerda.
-4. Use Vault no bloco baixo da pista central.
-5. Use Mantle na plataforma azul.
-6. Salte ao lado da parede roxa e mantenha Sprint para testar Wall Run.
-7. Alcance o trilho amarelo e use a ação contextual para Rail Run.
-8. Use R ou RESET para voltar ao início.
+Consulte TESTE_MANUAL.md para o roteiro detalhado.
