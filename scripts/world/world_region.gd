@@ -192,6 +192,7 @@ func _build_lakes() -> void:
 
 func _build_terrain() -> void:
     var vertices := PackedVector3Array()
+    var normals := PackedVector3Array()
     var colors := PackedColorArray()
     var indices := PackedInt32Array()
     var step_size: float = _region_size / float(_resolution)
@@ -203,6 +204,16 @@ func _build_terrain() -> void:
             var world_x: float = float(_coordinate.x) * _region_size + local_x
             var world_z: float = float(_coordinate.y) * _region_size + local_z
             vertices.append(Vector3(local_x, _height_at(local_x, local_z), local_z))
+            var left_height: float = _height_at(local_x - step_size, local_z)
+            var right_height: float = _height_at(local_x + step_size, local_z)
+            var near_height: float = _height_at(local_x, local_z - step_size)
+            var far_height: float = _height_at(local_x, local_z + step_size)
+            var terrain_normal := Vector3(
+                left_height - right_height,
+                step_size * 2.0,
+                near_height - far_height
+            ).normalized()
+            normals.append(terrain_normal)
             colors.append(_terrain_vertex_color(world_x, world_z))
 
     for z in range(_resolution):
@@ -221,15 +232,12 @@ func _build_terrain() -> void:
     var arrays: Array = []
     arrays.resize(Mesh.ARRAY_MAX)
     arrays[Mesh.ARRAY_VERTEX] = vertices
+    arrays[Mesh.ARRAY_NORMAL] = normals
     arrays[Mesh.ARRAY_COLOR] = colors
     arrays[Mesh.ARRAY_INDEX] = indices
 
     var mesh := ArrayMesh.new()
     mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-    var surface_tool := SurfaceTool.new()
-    surface_tool.create_from(mesh, 0)
-    surface_tool.generate_normals()
-    mesh = surface_tool.commit()
 
     var terrain := MeshInstance3D.new()
     terrain.name = "Terrain"
