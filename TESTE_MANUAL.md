@@ -325,7 +325,8 @@ A arena agora inclui quatro objetos de demonstração e um sistema reutilizável
 
 1. Localize o **Painel de energia** na lateral esquerda da arena. Mire diretamente nele até aparecer o prompt contextual; pressione **E** no PC ou **USAR** no Android. O painel deve alternar entre ligado e desligado.
 2. Localize a **Porta de teste**. Interaja uma vez para abrir e novamente para fechar. A rotação deve ser suave, sem teletransporte.
-3. Localize a **Caixa transportável**. Use USAR para pegá-la; ela deve acompanhar a câmera sem bloquear o jogador. Pressione USAR novamente para soltá-la. A colisão deve ser restaurada e o prompt deve continuar disponível enquanto a caixa estiver sendo carregada.\n4. Localize o **Terminal de ativação**. Ele aceita uma ativação; interações seguintes devem ser recusadas.
+3. Localize a **Caixa transportável**. Use USAR para pegá-la; ela deve acompanhar a câmera sem bloquear o jogador. Pressione USAR novamente para soltá-la. A colisão deve ser restaurada e o prompt deve continuar disponível enquanto a caixa estiver sendo carregada.
+4. Localize o **Terminal de ativação**. Ele aceita uma ativação; interações seguintes devem ser recusadas.
 5. Coloque-se atrás de uma parede ou obstáculo e mire no objeto. A linha de visão deve ser bloqueada: não pode aparecer prompt nem ser possível interagir através da parede.
 6. Afaste-se além do alcance configurado (3,2 m por padrão). O prompt deve desaparecer.
 7. Mire em superfícies de parkour que não sejam interativas. Elas não devem receber o comando USAR.
