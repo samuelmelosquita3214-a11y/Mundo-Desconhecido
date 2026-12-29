@@ -32,6 +32,10 @@ func _run_tests() -> void:
     _expect(tree != null and tree.active, "O AnimationTree deve estar ativo.")
     _expect(rig.get_node_or_null("Skeleton3D/LeftLegIK") is SkeletonIK3D, "A perna esquerda deve ter solver IK.")
     _expect(rig.get_node_or_null("Skeleton3D/RightLegIK") is SkeletonIK3D, "A perna direita deve ter solver IK.")
+    var left_solver: SkeletonIK3D = rig.get_node_or_null("Skeleton3D/LeftLegIK") as SkeletonIK3D
+    var right_solver: SkeletonIK3D = rig.get_node_or_null("Skeleton3D/RightLegIK") as SkeletonIK3D
+    _expect(left_solver != null and left_solver.is_running(), "O solver IK esquerdo deve estar ativo.")
+    _expect(right_solver != null and right_solver.is_running(), "O solver IK direito deve estar ativo.")
 
     if rig.has_method("update_animation"):
         rig.call("update_animation", 1.0 / 60.0, &"run", Vector3(0.0, 0.0, -5.0), true, 0.0)
