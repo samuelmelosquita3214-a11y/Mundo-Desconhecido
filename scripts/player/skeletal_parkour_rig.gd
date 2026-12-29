@@ -24,7 +24,6 @@ var _left_ik: SkeletonIK3D
 var _right_ik: SkeletonIK3D
 var _last_state: StringName = &"idle"
 var _last_blend: float = -1.0
-var _turn_inertia: float = 0.0
 
 
 func _ready() -> void:
@@ -45,8 +44,7 @@ func update_animation(
     delta: float,
     state: StringName,
     world_velocity: Vector3,
-    on_floor: bool,
-    turn_inertia: float
+    on_floor: bool
 ) -> void:
     if _animation_tree == null or not _animation_tree.active:
         return
@@ -57,9 +55,6 @@ func update_animation(
     _last_blend = lerpf(maxf(_last_blend, 0.0), blend_speed, blend_alpha)
     _animation_tree.set("parameters/Locomotion/blend_position", _last_blend)
     _animation_tree.set("parameters/Air/blend_position", clampf(-world_velocity.y / 7.0, -1.0, 1.0))
-
-    var target_turn: float = clampf(turn_inertia, -1.0, 1.0)
-    _turn_inertia = lerpf(_turn_inertia, target_turn, blend_alpha)
 
     var next_state: StringName = _resolve_animation_state(state, on_floor, world_velocity.y)
     if next_state != _last_state and _playback != null:
@@ -74,8 +69,10 @@ func _resolve_animation_state(state: StringName, on_floor: bool, vertical_speed:
             return &"Vault"
         &"mantle":
             return &"Mantle"
-        &"wall_run", &"rail_run":
+        &"wall_run":
             return &"WallRun"
+        &"rail_run":
+            return &"RailRun"
         &"landing":
             return &"Landing"
         &"jump", &"coyote_jump":
@@ -225,6 +222,7 @@ func _build_animation_library() -> void:
         "vault": {"loop": false, "spine": -0.34, "arm": 0.92, "leg": 0.52, "knee": 0.82},
         "mantle": {"loop": false, "spine": -0.42, "arm": 1.10, "leg": 0.60, "knee": 0.92},
         "wall_run": {"loop": true, "spine": 0.12, "arm": 0.48, "leg": 0.52, "knee": 0.46},
+        "rail_run": {"loop": true, "spine": 0.08, "arm": 0.66, "leg": 0.48, "knee": 0.36},
         "landing": {"loop": false, "spine": -0.24, "arm": 0.24, "leg": 0.24, "knee": 0.92}
     }
     for animation_name: String in definitions:
@@ -282,9 +280,10 @@ func _build_animation_tree() -> void:
     _add_state_animation(state_machine, "Vault", "parkour/vault", Vector2(740.0, 100.0))
     _add_state_animation(state_machine, "Mantle", "parkour/mantle", Vector2(740.0, 220.0))
     _add_state_animation(state_machine, "WallRun", "parkour/wall_run", Vector2(500.0, 300.0))
+    _add_state_animation(state_machine, "RailRun", "parkour/rail_run", Vector2(740.0, 340.0))
     _add_state_animation(state_machine, "Landing", "parkour/landing", Vector2(260.0, 300.0))
 
-    var states: Array[StringName] = [&"Locomotion", &"Air", &"Slide", &"Vault", &"Mantle", &"WallRun", &"Landing"]
+    var states: Array[StringName] = [&"Locomotion", &"Air", &"Slide", &"Vault", &"Mantle", &"WallRun", &"RailRun", &"Landing"]
     for source: StringName in states:
         for destination: StringName in states:
             if source == destination:
@@ -325,7 +324,7 @@ func _add_state_animation(
 func _transition_time(source: StringName, destination: StringName) -> float:
     if destination == &"Slide":
         return 0.12
-    if destination == &"Vault" or destination == &"Mantle" or destination == &"WallRun":
+    if destination == &"Vault" or destination == &"Mantle" or destination == &"WallRun" or destination == &"RailRun":
         return 0.10
     if destination == &"Air" or source == &"Air":
         return 0.12
