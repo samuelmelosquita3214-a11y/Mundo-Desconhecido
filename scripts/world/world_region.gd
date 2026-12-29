@@ -1,6 +1,8 @@
 extends Node3D
 class_name WorldRegion
 
+signal point_of_interest_discovered(region_coordinate: Vector2i)
+
 enum Biome {
     MEADOW,
     FOREST,
@@ -32,7 +34,7 @@ func _height_at(x: float, z: float) -> float:
     var broad: float = sin(world_x * 0.035) * 1.8
     var detail: float = cos(world_z * 0.052) * 0.8
     var rolling: float = sin((world_x + world_z) * 0.021) * 1.2
-    var ridge_signal: float = sin((world_x * 0.013) + cos(world_z * 0.017)) 
+    var ridge_signal: float = sin((world_x * 0.013) + cos(world_z * 0.017))
     var highland_lift: float = maxf(0.0, ridge_signal - 0.25) * 3.2
     return broad + detail + rolling + highland_lift
 
@@ -265,6 +267,38 @@ func _build_points_of_interest() -> void:
     _add_ruin_block("Ruin_Left", Vector3(center_x - 2.0, base_y + 1.1, center_z), Vector3(0.65, 2.2, 0.65), ruin_material)
     _add_ruin_block("Ruin_Right", Vector3(center_x + 2.0, base_y + 1.1, center_z), Vector3(0.65, 2.2, 0.65), ruin_material)
     _add_ruin_block("Ruin_Top", Vector3(center_x, base_y + 2.3, center_z), Vector3(4.6, 0.55, 0.8), ruin_material)
+
+    var discovery_area := Area3D.new()
+    discovery_area.name = "DiscoveryArea"
+    discovery_area.position = Vector3(center_x, base_y, center_z)
+    discovery_area.collision_layer = 0
+    discovery_area.collision_mask = 1
+
+    var area_shape := CollisionShape3D.new()
+    var sphere := SphereShape3D.new()
+    sphere.radius = 4.5
+    area_shape.shape = sphere
+    discovery_area.add_child(area_shape)
+
+    var discovery_label := Label3D.new()
+    discovery_label.name = "DiscoveryLabel"
+    discovery_label.text = "LOCAL DESCOBERTO"
+    discovery_label.position = Vector3(0.0, 4.0, 0.0)
+    discovery_label.font_size = 48
+    discovery_label.outline_size = 8
+    discovery_label.visible = false
+    discovery_area.add_child(discovery_label)
+
+    discovery_area.body_entered.connect(
+        _on_point_of_interest_body_entered.bind(discovery_label)
+    )
+    add_child(discovery_area)
+
+func _on_point_of_interest_body_entered(body: Node3D, discovery_label: Label3D) -> void:
+    if not body is CharacterBody3D or discovery_label.visible:
+        return
+    discovery_label.visible = true
+    point_of_interest_discovered.emit(_coordinate)
 
 func _add_ruin_block(
     node_name: String,
