@@ -221,26 +221,6 @@ func _update_state_logic(_delta: float) -> void:
 	if _try_automatic_parkour():
 		return
 
-	if (
-		Input.is_action_pressed("sprint")
-		and traversal_detector != null
-		and _state != MovementState.SLIDE
-		and _state != MovementState.LANDING
-		and _wall_run_remaining <= 0.0
-		and Vector2(velocity.x, velocity.z).length() >= movement_config.auto_parkour_min_speed
-	):
-		var wall_candidate: Dictionary = traversal_detector.find_wall_run_candidate(
-			_get_movement_direction()
-		)
-		if not wall_candidate.is_empty():
-			_wall_run_direction = Vector3(wall_candidate.get("tangent", Vector3.ZERO))
-			_wall_run_normal = Vector3(wall_candidate.get("normal", Vector3.ZERO))
-			if is_on_floor():
-				velocity.y = movement_config.wall_run_launch_velocity
-			_wall_run_remaining = movement_config.wall_run_duration
-			_auto_parkour_cooldown = 0.18
-			_set_state(MovementState.WALL_RUN)
-			return
 
 	if _state == MovementState.SLIDE:
 		if _slide_remaining <= 0.0 or not is_on_floor():
@@ -331,6 +311,21 @@ func _try_automatic_parkour() -> bool:
 				_begin_rail_run(rail_candidate, direction)
 				_auto_parkour_cooldown = 0.4
 				return true
+
+	if (
+		Input.is_action_pressed("sprint")
+		and _wall_run_remaining <= 0.0
+	):
+		var wall_candidate: Dictionary = traversal_detector.find_wall_run_candidate(direction)
+		if not wall_candidate.is_empty():
+			_wall_run_direction = Vector3(wall_candidate.get("tangent", Vector3.ZERO))
+			_wall_run_normal = Vector3(wall_candidate.get("normal", Vector3.ZERO))
+			if is_on_floor():
+				velocity.y = movement_config.wall_run_launch_velocity
+			_wall_run_remaining = movement_config.wall_run_duration
+			_auto_parkour_cooldown = 0.18
+			_set_state(MovementState.WALL_RUN)
+			return true
 
 	return false
 
