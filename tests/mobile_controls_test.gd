@@ -36,6 +36,8 @@ func _run_tests() -> void:
     var control_constants: Dictionary = controls_script.get_script_constant_map()
     _expect(float(control_constants.get("BUTTON_RADIUS", 0.0)) >= 38.0, "Os botões touchscreen devem ter área visual ampliada.")
     _expect(float(control_constants.get("JOYSTICK_RADIUS", 0.0)) >= 64.0, "O analógico touchscreen deve ter área visual ampliada.")
+    var jump_center: Vector2 = button_centers.get(&"jump", Vector2.ZERO)
+    var slide_center: Vector2 = button_centers.get(&"slide", Vector2.ZERO)
     var sprint_center: Vector2 = button_centers.get(&"sprint", Vector2.ZERO)
     _expect(
         sprint_center.distance_to(jump_center) > 80.3
@@ -44,11 +46,10 @@ func _run_tests() -> void:
     )
     _expect(not button_centers.has(&"reset_test"), "O botão RESET não deve ocupar a interface.")
     _expect(
-        Vector2(button_centers[&"jump"]).distance_to(Vector2(button_centers[&"slide"])) > 80.3,
+        jump_center.distance_to(slide_center) > 80.3,
         "As áreas de toque de PULAR e SLIDE não podem se sobrepor."
     )
 
-    var jump_center: Vector2 = button_centers.get(&"jump", Vector2.ZERO)
     controls.call("_handle_touch_press", 1, jump_center)
     _expect(_last_action == &"jump" and _last_pressed, "O toque em PULAR deve emitir pressionado.")
     controls.call("_handle_touch_release", 1)
