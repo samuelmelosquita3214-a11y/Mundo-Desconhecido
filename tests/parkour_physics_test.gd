@@ -72,10 +72,20 @@ func _run_tests() -> void:
     for _walk_frame: int in range(18):
         await physics_frame
     _expect(_observed_states.has(&"walk"), "O jogador deve entrar em WALK quando a tecla de caminhada estiver pressionada.")
+    var walk_velocity: Vector2 = Vector2(player.velocity.x, player.velocity.z)
+    _expect(
+        walk_velocity.length() >= 2.5 and walk_velocity.length() <= 3.5,
+        "A velocidade efetiva de WALK deve ficar próxima de 3,0 m/s."
+    )
     Input.action_release("walk")
     for _run_frame: int in range(18):
         await physics_frame
     _expect(_observed_states.has(&"run"), "O jogador deve entrar em RUN quando a direção estiver em intensidade normal.")
+    var run_velocity: Vector2 = Vector2(player.velocity.x, player.velocity.z)
+    _expect(
+        run_velocity.length() >= 5.5,
+        "A velocidade efetiva de RUN deve superar claramente a caminhada."
+    )
 
     Input.action_press("sprint")
     for _frame: int in range(20):
