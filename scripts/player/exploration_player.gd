@@ -415,7 +415,7 @@ func _can_restore_standing_collision() -> bool:
 	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
 	query.shape = _standing_shape
-	query.transform = collision_shape.global_transform
+	query.transform = global_transform * Transform3D(Basis.IDENTITY, _standing_collision_position)
 	query.collision_mask = collision_mask
 	query.exclude = [get_rid()]
 	return space_state.intersect_shape(query, 8).is_empty()
