@@ -94,6 +94,28 @@ func _run_tests() -> void:
     _expect(bool(door.call("interact", actor)), "Uma porta aberta deve aceitar o fechamento.")
     _expect(not bool(door.get("is_active")), "A porta deve registrar o estado fechado.")
 
+    var pickup: Node3D = Node3D.new()
+    pickup.name = "CarryableObject"
+    pickup.set_script(interactable_script)
+    pickup.set("interaction_label", "Caixa")
+    pickup.set("interaction_mode", "pickup")
+    var pickup_body: StaticBody3D = StaticBody3D.new()
+    pickup_body.collision_layer = 1
+    pickup_body.collision_mask = 1
+    var pickup_shape: CollisionShape3D = CollisionShape3D.new()
+    var pickup_box: BoxShape3D = BoxShape3D.new()
+    pickup_box.size = Vector3(0.5, 0.5, 0.5)
+    pickup_shape.shape = pickup_box
+    pickup_body.add_child(pickup_shape)
+    pickup.add_child(pickup_body)
+    root.add_child(pickup)
+    _expect(bool(pickup.call("interact", actor)), "Um objeto transportável deve poder ser pego.")
+    _expect(pickup.get_parent() == camera, "O objeto pego deve acompanhar a câmera em uma posição de transporte.")
+    _expect(pickup_body.collision_layer == 0, "A colisão do objeto deve ser desativada enquanto estiver na mão.")
+    _expect(bool(pickup.call("interact", actor)), "O objeto transportado deve poder ser solto.")
+    _expect(pickup.get_parent() == root, "O objeto solto deve voltar ao seu nó de origem.")
+    _expect(pickup_body.collision_layer == 1, "A colisão original deve ser restaurada ao soltar o objeto.")
+
     root.remove_child(actor)
     actor.free()
     root.remove_child(target)
@@ -104,6 +126,8 @@ func _run_tests() -> void:
     activation.free()
     root.remove_child(door)
     door.free()
+    root.remove_child(pickup)
+    pickup.free()
 
     if _failures == 0:
         print("WORLD INTERACTION TESTS: PASS")
