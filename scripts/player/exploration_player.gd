@@ -5,6 +5,7 @@ signal movement_state_changed(previous_state: StringName, current_state: StringN
 
 enum MovementState {
     IDLE,
+    WALK,
     RUN,
     SPRINT,
     JUMP,
@@ -245,13 +246,13 @@ func _update_state_logic(_delta: float) -> void:
         _set_state(MovementState.JUMP if velocity.y > 0.0 else MovementState.FALL)
         return
 
-    var input_vector: Vector2 = Input.get_vector(
-        "move_left", "move_right", "move_forward", "move_back"
-    )
-    if input_vector.length_squared() < 0.001:
+    var input_strength: float = _get_movement_input_strength()
+    if input_strength < 0.01:
         _set_state(MovementState.IDLE)
     elif Input.is_action_pressed("sprint"):
         _set_state(MovementState.SPRINT)
+    elif Input.is_action_pressed("walk") or input_strength < 0.55:
+        _set_state(MovementState.WALK)
     else:
         _set_state(MovementState.RUN)
 
@@ -365,10 +366,12 @@ func _apply_horizontal_physics(delta: float) -> void:
         if direction.length_squared() > 0.001:
             horizontal = direction * traversal_speed
     elif direction.length_squared() > 0.001:
+        var input_strength: float = _get_movement_input_strength()
+        var walk_run_blend: float = clampf((input_strength - 0.25) / 0.30, 0.0, 1.0)
         var target_speed: float = (
             movement_config.sprint_speed
             if Input.is_action_pressed("sprint")
-            else movement_config.run_speed
+            else lerpf(movement_config.walk_speed, movement_config.run_speed, walk_run_blend)
         )
         var target_velocity: Vector3 = direction * target_speed
         var acceleration_value: float = (
@@ -391,6 +394,16 @@ func _apply_horizontal_physics(delta: float) -> void:
 
     if direction.length_squared() > 0.001:
         _desired_visual_yaw = atan2(-direction.x, -direction.z)
+
+
+func _get_movement_input_strength() -> float:
+    var input_vector: Vector2 = Input.get_vector(
+        "move_left", "move_right", "move_forward", "move_back"
+    )
+    var strength: float = input_vector.length()
+    if Input.is_action_pressed("walk"):
+        return minf(strength, 0.25)
+    return strength
 
 
 func _get_movement_direction() -> Vector3:
@@ -656,6 +669,8 @@ func _state_name(state: MovementState) -> StringName:
     match state:
         MovementState.IDLE:
             return &"idle"
+        MovementState.WALK:
+            return &"walk"
         MovementState.RUN:
             return &"run"
         MovementState.SPRINT:
@@ -687,6 +702,7 @@ func _ensure_input_actions() -> void:
     _add_key_action(&"move_back", KEY_S)
     _add_key_action(&"move_left", KEY_A)
     _add_key_action(&"move_right", KEY_D)
+    _add_key_action(&"walk", KEY_ALT)
     _add_key_action(&"sprint", KEY_SHIFT)
     _add_key_action(&"slide", KEY_CTRL)
 
@@ -730,7 +746,7 @@ func reset_test_position() -> void:
     _desired_visual_yaw = global_rotation.y
     if visual != null:
         visual.rotation = _visual_base_rotation
-    for action: StringName in [&"move_forward", &"move_back", &"move_left", &"move_right", &"sprint", &"slide"]:
+    for action: StringName in [&"move_forward", &"move_back", &"move_left", &"move_right", &"walk", &"sprint", &"slide"]:
         if InputMap.has_action(action):
             Input.action_release(action)
     _set_state(MovementState.IDLE)
