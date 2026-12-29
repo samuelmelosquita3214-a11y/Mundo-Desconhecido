@@ -467,8 +467,8 @@ func _build_leg_ik() -> void:
     var targets: Node3D = Node3D.new()
     targets.name = "FootIKTargets"
     add_child(targets)
-    _left_foot_target = _make_foot_target(targets, "LeftFootTarget", Vector3(-0.12, -0.92, -0.02))
-    _right_foot_target = _make_foot_target(targets, "RightFootTarget", Vector3(0.12, -0.92, -0.02))
+    _left_foot_target = _make_foot_target(targets, "LeftFootTarget", Vector3(-0.12, -0.82, -0.02))
+    _right_foot_target = _make_foot_target(targets, "RightFootTarget", Vector3(0.12, -0.82, -0.02))
 
     _left_ik = _make_leg_solver("LeftLegIK", &"LeftUpperLeg", &"LeftFoot", _left_foot_target, Vector3(-0.22, -0.45, 0.35))
     _right_ik = _make_leg_solver("RightLegIK", &"RightUpperLeg", &"RightFoot", _right_foot_target, Vector3(0.22, -0.45, 0.35))
