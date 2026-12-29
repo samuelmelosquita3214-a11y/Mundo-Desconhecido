@@ -256,7 +256,7 @@ func _make_animation(values: Dictionary) -> Animation:
 
 func _add_rotation_track(animation: Animation, bone_name: StringName, angles: Array[float]) -> void:
     var track_index: int = animation.add_track(Animation.TYPE_ROTATION_3D)
-    animation.track_set_path(track_index, NodePath("Skeleton3D:" + String(bone_name)))
+    animation.track_set_path(track_index, NodePath("../Skeleton3D:" + String(bone_name)))
     for key_index: int in range(angles.size()):
         var time: float = float(key_index) * 0.2
         var rotation: Quaternion = Quaternion(Vector3.RIGHT, angles[key_index])
