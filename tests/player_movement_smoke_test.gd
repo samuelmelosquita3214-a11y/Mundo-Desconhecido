@@ -136,6 +136,26 @@ func _run_tests() -> void:
         "O personagem deve desacelerar até parar depois que o comando é solto."
     )
 
+    var viewport_width: float = player.get_viewport().get_visible_rect().size.x
+    var left_drag := InputEventScreenDrag.new()
+    left_drag.position = Vector2(viewport_width * 0.2, 100.0)
+    left_drag.relative = Vector2(40.0, 0.0)
+    player.call("_unhandled_input", left_drag)
+    _expect(
+        is_zero_approx(camera_pivot.rotation.y),
+        "Arrastar no lado esquerdo não deve girar a câmera."
+    )
+
+    var right_drag := InputEventScreenDrag.new()
+    right_drag.position = Vector2(viewport_width * 0.8, 100.0)
+    right_drag.relative = Vector2(40.0, 0.0)
+    player.call("_unhandled_input", right_drag)
+    _expect(
+        camera_pivot.rotation.y < 0.0,
+        "Arrastar no lado direito deve girar a câmera no celular."
+    )
+    camera_pivot.rotation = Vector3.ZERO
+
     player.position = Vector3(0.0, 1.0, 0.0)
     player.velocity = Vector3.ZERO
     camera_pivot.rotation.y = PI * 0.5
