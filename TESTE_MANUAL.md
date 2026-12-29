@@ -60,7 +60,7 @@ O visual do personagem agora é construído em runtime por `SkeletalParkourRig`:
 - `AnimationPlayer` com clipes procedurais IDLE, WALK, RUN, SPRINT, SLIDE, JUMP, FALL, VAULT, MANTLE, WALL RUN e LANDING.
 - `AnimationTree` ativo, com `AnimationNodeStateMachine`, BlendSpace 1D de locomoção e BlendSpace 1D de salto/queda.
 - O BlendSpace converte velocidades de 3,0 / 6,5 / 9,5 m/s nos pontos de WALK / RUN / SPRINT, respectivamente; isso mantém a corrida acessível na velocidade normal do controlador.
-- Ciclos de WALK / RUN / SPRINT com 1,05 / 0,68 / 0,56 segundos e trilhas de animação com chaves distribuídas proporcionalmente ao ciclo.
+- IDLE usa respiração discreta de 3,2 s; WALK / RUN / SPRINT usam ciclos de 1,05 / 0,68 / 0,56 s, com contra-rotação da cabeça e trilhas de animação proporcionais ao ciclo.
 - Joelhos com rotação local negativa em X, direcionando a canela para +Z (posterior) no personagem voltado para -Z; flexão limitada a 0–135 graus. WALK usa cerca de 24°, RUN cerca de 86° e SPRINT cerca de 100° no pico de balanço.
 - Braço esquerdo recua quando a perna esquerda avança (e vice-versa); pelve e tórax têm contra-rotação discreta.
 - As trilhas do `AnimationPlayer` apontam para `Skeleton3D:<osso>` (relativo à raiz padrão `..` do AnimationPlayer), pois o player e o esqueleto são nós irmãos; o teste automatizado confere o caminho e a existência de cada osso referenciado.
