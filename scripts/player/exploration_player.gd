@@ -31,7 +31,6 @@ var _state: MovementState = MovementState.IDLE
 var _slide_remaining: float = 0.0
 var _auto_parkour_probe_remaining: float = 0.0
 var _auto_parkour_cooldown: float = 0.0
-var _traversal_remaining: float = 0.0
 var _wall_run_remaining: float = 0.0
 var _landing_remaining: float = 0.0
 var _slide_shape: CapsuleShape3D
@@ -41,7 +40,6 @@ var _visual_base_position: Vector3
 var _visual_base_scale: Vector3
 var _visual_base_rotation: Vector3
 var _camera_base_fov: float = 75.0
-var _visual_clock: float = 0.0
 var _last_floor_velocity: Vector3 = Vector3.ZERO
 var _desired_visual_yaw: float = 0.0
 var _pending_camera_look: Vector2 = Vector2.ZERO
@@ -204,7 +202,6 @@ func _update_input_timers(delta: float) -> void:
 	_auto_parkour_cooldown = maxf(_auto_parkour_cooldown - delta, 0.0)
 
 	_slide_remaining = maxf(_slide_remaining - delta, 0.0)
-	_traversal_remaining = maxf(_traversal_remaining - delta, 0.0)
 	_wall_run_remaining = maxf(_wall_run_remaining - delta, 0.0)
 	_landing_remaining = maxf(_landing_remaining - delta, 0.0)
 
@@ -246,10 +243,6 @@ func _update_state_logic(_delta: float) -> void:
 		if _slide_remaining <= 0.0 or not is_on_floor():
 			_restore_standing_collision()
 		else:
-			return
-
-	if _state == MovementState.VAULT or _state == MovementState.MANTLE:
-		if _traversal_remaining > 0.0:
 			return
 
 	if _state == MovementState.WALL_RUN and _wall_run_remaining > 0.0:
@@ -688,7 +681,6 @@ func reset_test_position() -> void:
 	_slide_remaining = 0.0
 	_auto_parkour_probe_remaining = 0.0
 	_auto_parkour_cooldown = 0.0
-	_traversal_remaining = 0.0
 	_wall_run_remaining = 0.0
 	_landing_remaining = 0.0
 	_active_rail = null
