@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/exploration_player.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/player/traversal_detector.gd" id="2_traversal"]
@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/player/parkour_test_sandbox.gd" id="4_test_sandbox"]
 [ext_resource type="Script" path="res://scripts/player/first_person_viewmodel.gd" id="5_viewmodel"]
 [ext_resource type="Script" path="res://scripts/player/parkour_flow_tracker.gd" id="6_flow_tracker"]
+[ext_resource type="Script" path="res://scripts/player/first_person_interactor.gd" id="7_interactor"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_player"]
 radius = 0.42
@@ -64,6 +65,9 @@ fov = 76.0
 
 [node name="FirstPersonViewmodel" type="Node3D" parent="Player/CameraPivot/Camera3D"]
 script = ExtResource("5_viewmodel")
+
+[node name="FirstPersonInteractor" type="Node" parent="Player/CameraPivot/Camera3D"]
+script = ExtResource("7_interactor")
 
 [node name="MobileControls" type="CanvasLayer" parent="."]
 
