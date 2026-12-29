@@ -312,7 +312,9 @@ func _find_obstacle_top(
 	direction: Vector3,
 	excluded: Array[RID]
 ) -> Dictionary:
-	var origin: Vector3 = global_position + direction * (forward_distance * 0.65)
+	# Usa o alcance completo da varredura horizontal. Com 65% da distância,
+	# o raio vertical podia ficar antes da face frontal e não encontrar o topo.
+	var origin: Vector3 = global_position + direction * forward_distance
 	origin.y += 2.6
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
 		origin,
@@ -334,7 +336,9 @@ func _find_landing_position(
 	direction: Vector3,
 	excluded: Array[RID]
 ) -> Dictionary:
-	var origin: Vector3 = global_position + direction * (forward_distance + 0.45)
+	# O ponto de aterrissagem precisa ficar além de obstáculos baixos e
+	# ainda dentro de plataformas largas que devem ser escaladas (Mantle).
+	var origin: Vector3 = global_position + direction * (forward_distance + 1.15)
 	origin.y += 2.6
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
 		origin,
