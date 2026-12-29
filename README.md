@@ -18,6 +18,7 @@ Projeto 3D de exploração com movimentação e parkour contextual, desenvolvido
 - Inclinação do analógico: caminhada/corrida progressiva.
 - **CORRER:** manter pressionado para sprintar.
 - **SLIDE:** deslizar e conservar embalo.
+- **USAR:** interagir com o objeto destacado pela mira.
 - **PULAR:** salto manual quando não houver travessia contextual automática.
 - **Arrastar no lado direito:** controlar a câmera.
 - Vault, Mantle, saltos de vãos, Wall Run e Rail Run são acionados automaticamente pela leitura do ambiente.
