@@ -1,0 +1,72 @@
+extends SceneTree
+
+var _failures: int = 0
+
+func _initialize() -> void:
+    call_deferred("_run_tests")
+
+func _run_tests() -> void:
+    var region_script: Script = load("res://scripts/world/world_region.gd") as Script
+    _expect(region_script != null, "O script WorldRegion deve carregar.")
+    if region_script == null:
+        quit(1)
+        return
+
+    var first_region := Node3D.new()
+    first_region.set_script(region_script)
+    root.add_child(first_region)
+    first_region.call("configure", Vector2i(0, 0), 64.0, 24)
+    await process_frame
+
+    var terrain := first_region.get_node_or_null("Terrain") as MeshInstance3D
+    _expect(terrain != null, "A região deve criar a malha do terreno.")
+    if terrain != null:
+        _expect(terrain.mesh != null, "A malha do terreno não pode ser nula.")
+        if terrain.mesh != null:
+            _expect(terrain.mesh.get_surface_count() > 0, "O terreno deve ter ao menos uma superfície.")
+
+    var terrain_collision := first_region.get_node_or_null(
+        "TerrainCollision/CollisionShape3D"
+    ) as CollisionShape3D
+    _expect(terrain_collision != null, "O terreno deve ter colisão.")
+    if terrain_collision != null:
+        _expect(terrain_collision.shape != null, "A forma de colisão do terreno não pode ser nula.")
+
+    var river := first_region.get_node_or_null("River") as MeshInstance3D
+    _expect(river != null, "A região inicial deve gerar o rio.")
+    if river != null:
+        _expect(river.mesh != null, "A malha do rio não pode ser nula.")
+        if river.mesh != null:
+            _expect(river.mesh.get_surface_count() > 0, "O rio deve ter geometria.")
+
+    var trunks := first_region.get_node_or_null("TreeTrunks") as MultiMeshInstance3D
+    _expect(trunks != null, "A região inicial deve gerar vegetação agrupada.")
+    if trunks != null:
+        _expect(trunks.multimesh != null, "O MultiMesh dos troncos não pode ser nulo.")
+        if trunks.multimesh != null:
+            _expect(trunks.multimesh.instance_count > 0, "O MultiMesh deve conter árvores.")
+
+    var second_region := Node3D.new()
+    second_region.set_script(region_script)
+    root.add_child(second_region)
+    second_region.call("configure", Vector2i(1, 0), 64.0, 24)
+    await process_frame
+
+    var first_edge_height: float = float(first_region.call("_height_at", 64.0, 32.0))
+    var second_edge_height: float = float(second_region.call("_height_at", 0.0, 32.0))
+    _expect(
+        is_equal_approx(first_edge_height, second_edge_height),
+        "A altura do terreno deve ser contínua entre duas regiões vizinhas."
+    )
+
+    if _failures == 0:
+        print("WORLD REGION TESTS: PASS")
+        quit(0)
+    else:
+        push_error("WORLD REGION TESTS: %d falha(s)." % _failures)
+        quit(1)
+
+func _expect(condition: bool, message: String) -> void:
+    if not condition:
+        _failures += 1
+        push_error(message)
