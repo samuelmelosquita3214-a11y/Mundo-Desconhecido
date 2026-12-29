@@ -24,6 +24,9 @@ jobs:
       - name: Checkout project
         uses: actions/checkout@v4
 
+      - name: Prepare diagnostic logs
+        run: mkdir -p ci-logs
+
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
@@ -68,8 +71,49 @@ jobs:
             -keyalg RSA -keysize 2048 -validity 10000 \
             -dname "CN=Android Debug,O=Godot CI,C=BR"
 
-      - name: Import and validate project
-        run: godot --headless --editor --path . --quit
+      - name: Import and parse project
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --editor --path . --quit 2>&1 | tee ci-logs/01-import-project.log
+
+      - name: Run world generation smoke tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path . --script res://tests/world_region_smoke_test.gd 2>&1 | tee ci-logs/02-world-smoke.log
+
+      - name: Run parkour physics tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path . --script res://tests/parkour_physics_test.gd 2>&1 | tee ci-logs/03-parkour-physics.log
+
+      - name: Run sandbox and character rig tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path . --script res://tests/parkour_sandbox_test.gd 2>&1 | tee ci-logs/04-parkour-sandbox.log
+          godot --headless --path . --script res://tests/stylized_rig_test.gd 2>&1 | tee ci-logs/05-stylized-rig.log
+          godot --headless --path . --script res://tests/skeletal_parkour_rig_test.gd 2>&1 | tee ci-logs/06-skeletal-rig.log
+
+      - name: Run touchscreen control tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path . --script res://tests/mobile_controls_test.gd 2>&1 | tee ci-logs/07-mobile-controls.log
+
+      - name: Run physics tick-rate consistency tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path . --script res://tests/parkour_framerate_test.gd 2>&1 | tee ci-logs/08-physics-tick-rates.log
+
+      - name: Launch main scene briefly
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path . --quit-after 120 2>&1 | tee ci-logs/09-main-scene.log
 
       - name: Export debug APK for ARM64
         env:
@@ -91,3 +135,12 @@ jobs:
           path: build/android/Mundo-Desconhecido-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Upload Android build diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mundo-Desconhecido-Android-logs-${{ github.run_number }}-${{ github.run_attempt }}
+          path: ci-logs/
+          if-no-files-found: warn
+          retention-days: 7
