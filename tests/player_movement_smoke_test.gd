@@ -139,7 +139,7 @@ func _run_tests() -> void:
     var viewport_width: float = player.get_viewport().get_visible_rect().size.x
     var left_drag := InputEventScreenDrag.new()
     left_drag.position = Vector2(viewport_width * 0.2, 100.0)
-    left_drag.relative = Vector2(40.0, 0.0)
+    left_drag.screen_relative = Vector2(40.0, 0.0)
     player.call("_unhandled_input", left_drag)
     _expect(
         is_zero_approx(camera_pivot.rotation.y),
@@ -148,7 +148,7 @@ func _run_tests() -> void:
 
     var right_drag := InputEventScreenDrag.new()
     right_drag.position = Vector2(viewport_width * 0.8, 100.0)
-    right_drag.relative = Vector2(40.0, 0.0)
+    right_drag.screen_relative = Vector2(40.0, 0.0)
     player.call("_unhandled_input", right_drag)
     _expect(
         camera_pivot.rotation.y < 0.0,
