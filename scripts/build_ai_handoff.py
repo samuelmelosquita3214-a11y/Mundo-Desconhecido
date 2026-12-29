@@ -319,13 +319,13 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(sys.argv[1:] if argv is None else argv)
     try:
-        root = args.project.expanduser().absolute()
-        if not root.is_dir() or root.is_symlink():
-            raise ValueError(f"Projeto inválido ou link simbólico: {root}")
+        root = Path(os.path.abspath(args.project.expanduser()))
+        if not root.is_dir() or contains_symlink(root, Path(root.anchor)):
+            raise ValueError(f"Projeto inválido ou caminho com componente simbólico: {root}")
         if args.markdown_limit < 4096 or args.file_limit < 1:
             raise ValueError("Limites inválidos: Markdown deve ser >= 4096 e arquivo >= 1 byte.")
-        report = (args.out if args.out is not None else root.parent / f"{root.name}_AI_HANDOFF.md").expanduser().absolute()
-        archive = (args.zip_out if args.zip_out is not None else root.parent / f"{root.name}_AI_HANDOFF.zip").expanduser().absolute()
+        report = Path(os.path.abspath((args.out if args.out is not None else root.parent / f"{root.name}_AI_HANDOFF.md").expanduser()))
+        archive = Path(os.path.abspath((args.zip_out if args.zip_out is not None else root.parent / f"{root.name}_AI_HANDOFF.zip").expanduser()))
         validate_outputs(root, report, archive)
         files, warnings = inventory(root, args.file_limit)
         report_text = make_report(root, files, warnings, args.markdown_limit, args.full_files, args.file_limit)
