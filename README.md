@@ -32,6 +32,7 @@ Projeto 3D de exploração com movimentação e parkour contextual, desenvolvido
 - Pelve e tórax com contra-rotação, inclinação lateral e oscilação vertical suavizada.
 - Clipes de ação coreografados em cinco fases para Slide, Jump, Fall, Vault, Mantle, Wall Run, Rail Run, Landing e reação Blocked; cada ação possui postura própria de tronco, tórax, cabeça, braços, pernas e pelve.
 - Ações de execução única usam interpolação cúbica para desacelerar nas poses-chave e acelerar entre elas; ciclos e locomoção permanecem lineares para reduzir o custo de animação no mobile.
+- WALK/RUN/SPRINT animam a elevação alternada dos pés na fase de balanço (0,08/0,14/0,16 m), com retorno à altura de apoio na fase oposta.
 - A duração dos clipes Slide, Vault, Mantle e Landing acompanha a duração dos estados físicos, evitando que o personagem volte à locomoção antes de concluir a ação.
 - Queda, Wall Run e Rail Run usam ciclos contínuos; Slide, Jump, Vault, Mantle e Landing são clipes de execução única, sem reinício abrupto.
 - Testes de regressão verificam duração, repetição, quantidade de chaves e diferença entre as poses centrais de Slide, Vault e Mantle.
