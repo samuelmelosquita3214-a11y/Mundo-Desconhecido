@@ -236,6 +236,7 @@ func _try_start_parkour() -> bool:
         return false
 
     var destination: Vector3 = top_position + forward * 0.72 + Vector3.UP * 0.92
+    _jump_buffer_remaining = 0.0
     _parkour_start = global_position
     _parkour_target = destination
     _parkour_time = 0.0
