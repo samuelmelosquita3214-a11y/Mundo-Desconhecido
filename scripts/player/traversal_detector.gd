@@ -2,11 +2,11 @@ extends Node3D
 class_name TraversalDetector
 
 enum ObstacleType {
-	NONE,
-	SLIDE,
-	VAULT,
-	MANTLE,
-	BLOCKED
+    NONE,
+    SLIDE,
+    VAULT,
+    MANTLE,
+    BLOCKED
 }
 
 @export_range(0.5, 3.0, 0.1) var forward_distance: float = 1.35
@@ -22,389 +22,389 @@ var traversal_duration: float = 0.45
 
 
 func configure(config: PlayerMovementConfig) -> void:
-	if config == null:
-		return
-	vault_max_height = config.vault_max_height
-	mantle_max_height = config.mantle_max_height
-	traversal_duration = config.traversal_duration
+    if config == null:
+        return
+    vault_max_height = config.vault_max_height
+    mantle_max_height = config.mantle_max_height
+    traversal_duration = config.traversal_duration
 
 
 func _ready() -> void:
-	_owner_body = get_parent() as CharacterBody3D
-	if _owner_body != null:
-		_owner_collision = _owner_body.get_node_or_null("CollisionShape3D") as CollisionShape3D
+    _owner_body = get_parent() as CharacterBody3D
+    if _owner_body != null:
+        _owner_collision = _owner_body.get_node_or_null("CollisionShape3D") as CollisionShape3D
 
 
 func classify_forward(direction: Vector3) -> ObstacleType:
-	var candidate: Dictionary = get_traversal_candidate(direction)
-	return int(candidate.get("type", ObstacleType.NONE))
+    var candidate: Dictionary = get_traversal_candidate(direction)
+    return int(candidate.get("type", ObstacleType.NONE))
 
 
 func get_traversal_candidate(direction: Vector3) -> Dictionary:
-	var flat_direction: Vector3 = Vector3(direction.x, 0.0, direction.z).normalized()
-	if flat_direction.length_squared() < 0.001 or _owner_body == null:
-		return {"type": ObstacleType.NONE}
+    var flat_direction: Vector3 = Vector3(direction.x, 0.0, direction.z).normalized()
+    if flat_direction.length_squared() < 0.001 or _owner_body == null:
+        return {"type": ObstacleType.NONE}
 
-	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
-	var right: Vector3 = flat_direction.cross(Vector3.UP).normalized()
-	var excluded: Array[RID] = [_owner_body.get_rid()]
-	# As alturas de varredura são medidas a partir dos pés do jogador,
-	# não do centro da cápsula. Isso permite detectar obstáculos baixos.
-	var player_height: float = 1.8
-	if _owner_collision != null and _owner_collision.shape is CapsuleShape3D:
-		player_height = (_owner_collision.shape as CapsuleShape3D).height
-	var player_feet_y: float = _owner_body.global_position.y - player_height * 0.5
-	var heights: Array[float] = [0.35, 0.8, 1.3, 2.1]
-	var lateral_offsets: Array[float] = [-fan_spacing, 0.0, fan_spacing]
-	var hit_found: Array[bool] = [false, false, false, false]
-	var nearest_hit_distance: float = INF
+    var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+    var right: Vector3 = flat_direction.cross(Vector3.UP).normalized()
+    var excluded: Array[RID] = [_owner_body.get_rid()]
+    # As alturas de varredura são medidas a partir dos pés do jogador,
+    # não do centro da cápsula. Isso permite detectar obstáculos baixos.
+    var player_height: float = 1.8
+    if _owner_collision != null and _owner_collision.shape is CapsuleShape3D:
+        player_height = (_owner_collision.shape as CapsuleShape3D).height
+    var player_feet_y: float = _owner_body.global_position.y - player_height * 0.5
+    var heights: Array[float] = [0.35, 0.8, 1.3, 2.1]
+    var lateral_offsets: Array[float] = [-fan_spacing, 0.0, fan_spacing]
+    var hit_found: Array[bool] = [false, false, false, false]
+    var nearest_hit_distance: float = INF
 
-	for height_index: int in range(heights.size()):
-		for lateral_offset: float in lateral_offsets:
-			var origin: Vector3 = Vector3(
-				global_position.x,
-				player_feet_y + heights[height_index],
-				global_position.z
-			)
-			origin += right * lateral_offset
-			var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
-				origin,
-				origin + flat_direction * forward_distance,
-				collision_mask,
-				excluded
-			)
-			var hit: Dictionary = space_state.intersect_ray(query)
-			if not hit.is_empty():
-				hit_found[height_index] = true
-				var hit_position: Vector3 = Vector3(hit.get("position", origin))
-				nearest_hit_distance = minf(nearest_hit_distance, origin.distance_to(hit_position))
-				break
+    for height_index: int in range(heights.size()):
+        for lateral_offset: float in lateral_offsets:
+            var origin: Vector3 = Vector3(
+                global_position.x,
+                player_feet_y + heights[height_index],
+                global_position.z
+            )
+            origin += right * lateral_offset
+            var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+                origin,
+                origin + flat_direction * forward_distance,
+                collision_mask,
+                excluded
+            )
+            var hit: Dictionary = space_state.intersect_ray(query)
+            if not hit.is_empty():
+                hit_found[height_index] = true
+                var hit_position: Vector3 = Vector3(hit.get("position", origin))
+                nearest_hit_distance = minf(nearest_hit_distance, origin.distance_to(hit_position))
+                break
 
-	if not hit_found[0] and not hit_found[1] and not hit_found[2] and not hit_found[3]:
-		return {"type": ObstacleType.NONE}
+    if not hit_found[0] and not hit_found[1] and not hit_found[2] and not hit_found[3]:
+        return {"type": ObstacleType.NONE}
 
-	if hit_found[3]:
-		return {"type": ObstacleType.BLOCKED}
+    if hit_found[3]:
+        return {"type": ObstacleType.BLOCKED}
 
-	# Uma colisão apenas na faixa superior indica uma passagem baixa:
-	# o jogador precisa agachar/deslizar, não tentar escalar o obstáculo.
-	if hit_found[2] and not hit_found[0] and not hit_found[1]:
-		return {"type": ObstacleType.SLIDE}
+    # Uma colisão apenas na faixa superior indica uma passagem baixa:
+    # o jogador precisa agachar/deslizar, não tentar escalar o obstáculo.
+    if hit_found[2] and not hit_found[0] and not hit_found[1]:
+        return {"type": ObstacleType.SLIDE}
 
-	var obstacle_top: Dictionary = _find_obstacle_top(
-		space_state,
-		flat_direction,
-		excluded,
-		nearest_hit_distance
-	)
-	var landing: Dictionary = _find_landing_position(
-		space_state,
-		flat_direction,
-		excluded,
-		nearest_hit_distance
-	)
-	if obstacle_top.is_empty() or landing.is_empty():
-		return {"type": ObstacleType.BLOCKED}
+    var obstacle_top: Dictionary = _find_obstacle_top(
+        space_state,
+        flat_direction,
+        excluded,
+        nearest_hit_distance
+    )
+    var landing: Dictionary = _find_landing_position(
+        space_state,
+        flat_direction,
+        excluded,
+        nearest_hit_distance
+    )
+    if obstacle_top.is_empty() or landing.is_empty():
+        return {"type": ObstacleType.BLOCKED}
 
-	var landing_position: Vector3 = Vector3(landing.get("position", Vector3.ZERO))
-	var top_position: Vector3 = Vector3(obstacle_top.get("position", Vector3.ZERO))
-	var obstacle_height: float = top_position.y - player_feet_y
+    var landing_position: Vector3 = Vector3(landing.get("position", Vector3.ZERO))
+    var top_position: Vector3 = Vector3(obstacle_top.get("position", Vector3.ZERO))
+    var obstacle_height: float = top_position.y - player_feet_y
 
-	var target_position: Vector3 = landing_position + Vector3.UP * (player_height * 0.5 + landing_margin)
-	if not _has_capsule_clearance(space_state, target_position, excluded):
-		return {"type": ObstacleType.BLOCKED}
+    var target_position: Vector3 = landing_position + Vector3.UP * (player_height * 0.5 + landing_margin)
+    if not _has_capsule_clearance(space_state, target_position, excluded):
+        return {"type": ObstacleType.BLOCKED}
 
-	if obstacle_height <= 0.0:
-		return {"type": ObstacleType.BLOCKED}
+    if obstacle_height <= 0.0:
+        return {"type": ObstacleType.BLOCKED}
 
-	if obstacle_height <= vault_max_height and not hit_found[2]:
-		return {
-			"type": ObstacleType.VAULT,
-			"target": target_position,
-			"height": obstacle_height,
-			"duration": traversal_duration
-		}
+    if obstacle_height <= vault_max_height and not hit_found[2]:
+        return {
+            "type": ObstacleType.VAULT,
+            "target": target_position,
+            "height": obstacle_height,
+            "duration": traversal_duration
+        }
 
-	if obstacle_height <= mantle_max_height:
-		return {
-			"type": ObstacleType.MANTLE,
-			"target": target_position,
-			"height": obstacle_height,
-			"duration": traversal_duration * 1.38
-		}
+    if obstacle_height <= mantle_max_height:
+        return {
+            "type": ObstacleType.MANTLE,
+            "target": target_position,
+            "height": obstacle_height,
+            "duration": traversal_duration * 1.38
+        }
 
-	return {"type": ObstacleType.BLOCKED}
+    return {"type": ObstacleType.BLOCKED}
 
 
 func is_traversal_path_clear(
-	start_position: Vector3,
-	control_position: Vector3,
-	target_position: Vector3
+    start_position: Vector3,
+    control_position: Vector3,
+    target_position: Vector3
 ) -> bool:
-	if _owner_body == null or _owner_collision == null or _owner_collision.shape == null:
-		return false
-	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
-	var excluded: Array[RID] = [_owner_body.get_rid()]
-	for sample_index: int in range(1, 5):
-		var weight: float = float(sample_index) * 0.25
-		var inverse_weight: float = 1.0 - weight
-		var sample_position: Vector3 = (
-			start_position * inverse_weight * inverse_weight
-			+ control_position * 2.0 * inverse_weight * weight
-			+ target_position * weight * weight
-		)
-		if not _has_capsule_clearance(space_state, sample_position, excluded):
-			return false
-	return true
+    if _owner_body == null or _owner_collision == null or _owner_collision.shape == null:
+        return false
+    var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+    var excluded: Array[RID] = [_owner_body.get_rid()]
+    for sample_index: int in range(1, 5):
+        var weight: float = float(sample_index) * 0.25
+        var inverse_weight: float = 1.0 - weight
+        var sample_position: Vector3 = (
+            start_position * inverse_weight * inverse_weight
+            + control_position * 2.0 * inverse_weight * weight
+            + target_position * weight * weight
+        )
+        if not _has_capsule_clearance(space_state, sample_position, excluded):
+            return false
+    return true
 
 
 func has_gap_ahead(direction: Vector3) -> bool:
-	if _owner_body == null:
-		return false
+    if _owner_body == null:
+        return false
 
-	var flat_direction: Vector3 = Vector3(direction.x, 0.0, direction.z).normalized()
-	if flat_direction.length_squared() < 0.001:
-		return false
+    var flat_direction: Vector3 = Vector3(direction.x, 0.0, direction.z).normalized()
+    if flat_direction.length_squared() < 0.001:
+        return false
 
-	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
-	var excluded: Array[RID] = [_owner_body.get_rid()]
-	var base_position: Vector3 = _owner_body.global_position
-	var near_origin: Vector3 = base_position + flat_direction * 1.05 + Vector3.UP * 0.35
-	var far_origin: Vector3 = base_position + flat_direction * 3.6 + Vector3.UP * 0.35
+    var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+    var excluded: Array[RID] = [_owner_body.get_rid()]
+    var base_position: Vector3 = _owner_body.global_position
+    var near_origin: Vector3 = base_position + flat_direction * 1.05 + Vector3.UP * 0.35
+    var far_origin: Vector3 = base_position + flat_direction * 3.6 + Vector3.UP * 0.35
 
-	var near_query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
-		near_origin,
-		near_origin + Vector3.DOWN * 2.4,
-		collision_mask,
-		excluded
-	)
-	var far_query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
-		far_origin,
-		far_origin + Vector3.DOWN * 2.4,
-		collision_mask,
-		excluded
-	)
-	var near_hit: Dictionary = space_state.intersect_ray(near_query)
-	if not near_hit.is_empty():
-		return false
+    var near_query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+        near_origin,
+        near_origin + Vector3.DOWN * 2.4,
+        collision_mask,
+        excluded
+    )
+    var far_query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+        far_origin,
+        far_origin + Vector3.DOWN * 2.4,
+        collision_mask,
+        excluded
+    )
+    var near_hit: Dictionary = space_state.intersect_ray(near_query)
+    if not near_hit.is_empty():
+        return false
 
-	var far_hit: Dictionary = space_state.intersect_ray(far_query)
-	if far_hit.is_empty():
-		return false
+    var far_hit: Dictionary = space_state.intersect_ray(far_query)
+    if far_hit.is_empty():
+        return false
 
-	var far_normal: Vector3 = Vector3(far_hit.get("normal", Vector3.UP))
-	if far_normal.dot(Vector3.UP) < 0.75:
-		return false
+    var far_normal: Vector3 = Vector3(far_hit.get("normal", Vector3.UP))
+    if far_normal.dot(Vector3.UP) < 0.75:
+        return false
 
-	# Só inicia o salto se a cápsula inteira couber sobre a plataforma de chegada.
-	# Isso evita saltos automáticos para superfícies com teto baixo ou bloqueadas.
-	var landing_position: Vector3 = Vector3(far_hit.get("position", Vector3.ZERO))
-	var player_height: float = 1.8
-	if _owner_collision != null and _owner_collision.shape is CapsuleShape3D:
-		player_height = (_owner_collision.shape as CapsuleShape3D).height
-	var landing_center: Vector3 = landing_position + Vector3.UP * (player_height * 0.5 + landing_margin)
-	return _has_capsule_clearance(space_state, landing_center, excluded)
+    # Só inicia o salto se a cápsula inteira couber sobre a plataforma de chegada.
+    # Isso evita saltos automáticos para superfícies com teto baixo ou bloqueadas.
+    var landing_position: Vector3 = Vector3(far_hit.get("position", Vector3.ZERO))
+    var player_height: float = 1.8
+    if _owner_collision != null and _owner_collision.shape is CapsuleShape3D:
+        player_height = (_owner_collision.shape as CapsuleShape3D).height
+    var landing_center: Vector3 = landing_position + Vector3.UP * (player_height * 0.5 + landing_margin)
+    return _has_capsule_clearance(space_state, landing_center, excluded)
 
 
 func find_rail(direction: Vector3) -> Dictionary:
-	var flat_direction: Vector3 = Vector3(direction.x, 0.0, direction.z).normalized()
-	if flat_direction.length_squared() < 0.001:
-		return {}
+    var flat_direction: Vector3 = Vector3(direction.x, 0.0, direction.z).normalized()
+    if flat_direction.length_squared() < 0.001:
+        return {}
 
-	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
-	var origin: Vector3 = global_position + Vector3.UP * 0.8
-	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
-		origin,
-		origin + flat_direction * forward_distance,
-		collision_mask,
-		[_owner_body.get_rid()] if _owner_body != null else []
-	)
-	query.collide_with_areas = true
-	var hit: Dictionary = space_state.intersect_ray(query)
-	if hit.is_empty():
-		return {}
+    var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+    var origin: Vector3 = global_position + Vector3.UP * 0.8
+    var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+        origin,
+        origin + flat_direction * forward_distance,
+        collision_mask,
+        [_owner_body.get_rid()] if _owner_body != null else []
+    )
+    query.collide_with_areas = true
+    var hit: Dictionary = space_state.intersect_ray(query)
+    if hit.is_empty():
+        return {}
 
-	var collider: Object = hit.get("collider") as Object
-	if collider == null or not collider is Node3D:
-		return {}
-	var rail: Node3D = collider as Node3D
-	if not rail.is_in_group("parkour_rail"):
-		return {}
+    var collider: Object = hit.get("collider") as Object
+    if collider == null or not collider is Node3D:
+        return {}
+    var rail: Node3D = collider as Node3D
+    if not rail.is_in_group("parkour_rail"):
+        return {}
 
-	var tangent: Vector3 = -rail.global_basis.z
-	if tangent.length_squared() < 0.001:
-		tangent = rail.global_basis.x
-	tangent.y = 0.0
-	tangent = tangent.normalized()
-	if tangent.dot(flat_direction) < 0.0:
-		tangent = -tangent
-	return {"rail": rail, "tangent": tangent}
+    var tangent: Vector3 = -rail.global_basis.z
+    if tangent.length_squared() < 0.001:
+        tangent = rail.global_basis.x
+    tangent.y = 0.0
+    tangent = tangent.normalized()
+    if tangent.dot(flat_direction) < 0.0:
+        tangent = -tangent
+    return {"rail": rail, "tangent": tangent}
 
 
 func is_over_rail(expected_rail: Node3D = null) -> bool:
-	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
-	var origin: Vector3 = global_position + Vector3.UP * 1.25
-	var excluded: Array[RID] = []
-	if _owner_body != null:
-		excluded.append(_owner_body.get_rid())
-	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
-		origin,
-		origin + Vector3.DOWN * 2.5,
-		collision_mask,
-		excluded
-	)
-	query.collide_with_areas = true
-	var hit: Dictionary = space_state.intersect_ray(query)
-	if hit.is_empty():
-		return false
-	var collider: Object = hit.get("collider") as Object
-	if not collider is Node3D:
-		return false
-	var rail: Node3D = collider as Node3D
-	if not rail.is_in_group("parkour_rail"):
-		return false
-	return expected_rail == null or rail == expected_rail
+    var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+    var origin: Vector3 = global_position + Vector3.UP * 1.25
+    var excluded: Array[RID] = []
+    if _owner_body != null:
+        excluded.append(_owner_body.get_rid())
+    var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+        origin,
+        origin + Vector3.DOWN * 2.5,
+        collision_mask,
+        excluded
+    )
+    query.collide_with_areas = true
+    var hit: Dictionary = space_state.intersect_ray(query)
+    if hit.is_empty():
+        return false
+    var collider: Object = hit.get("collider") as Object
+    if not collider is Node3D:
+        return false
+    var rail: Node3D = collider as Node3D
+    if not rail.is_in_group("parkour_rail"):
+        return false
+    return expected_rail == null or rail == expected_rail
 
 
 func find_wall_run_candidate(direction: Vector3) -> Dictionary:
-	if _owner_body == null:
-		return {}
+    if _owner_body == null:
+        return {}
 
-	var flat_direction: Vector3 = Vector3(direction.x, 0.0, direction.z).normalized()
-	if flat_direction.length_squared() < 0.001:
-		return {}
+    var flat_direction: Vector3 = Vector3(direction.x, 0.0, direction.z).normalized()
+    if flat_direction.length_squared() < 0.001:
+        return {}
 
-	var right: Vector3 = flat_direction.cross(Vector3.UP).normalized()
-	var origin: Vector3 = _owner_body.global_position + Vector3.UP * 1.0
-	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
-	var excluded: Array[RID] = [_owner_body.get_rid()]
+    var right: Vector3 = flat_direction.cross(Vector3.UP).normalized()
+    var origin: Vector3 = _owner_body.global_position + Vector3.UP * 1.0
+    var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+    var excluded: Array[RID] = [_owner_body.get_rid()]
 
-	for side: float in [-1.0, 1.0]:
-		var side_direction: Vector3 = right * side
-		var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
-			origin,
-			origin + side_direction * 0.95,
-			collision_mask,
-			excluded
-		)
-		var hit: Dictionary = space_state.intersect_ray(query)
-		if hit.is_empty():
-			continue
+    for side: float in [-1.0, 1.0]:
+        var side_direction: Vector3 = right * side
+        var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+            origin,
+            origin + side_direction * 0.95,
+            collision_mask,
+            excluded
+        )
+        var hit: Dictionary = space_state.intersect_ray(query)
+        if hit.is_empty():
+            continue
 
-		var wall_normal: Vector3 = Vector3(hit.get("normal", Vector3.ZERO))
-		wall_normal.y = 0.0
-		if wall_normal.length_squared() < 0.01:
-			continue
-		wall_normal = wall_normal.normalized()
-		var tangent: Vector3 = wall_normal.cross(Vector3.UP).normalized()
-		if tangent.dot(flat_direction) < 0.0:
-			tangent = -tangent
-		if tangent.dot(flat_direction) < 0.45:
-			continue
-		return {
-			"normal": wall_normal,
-			"tangent": tangent,
-			"side": side
-		}
+        var wall_normal: Vector3 = Vector3(hit.get("normal", Vector3.ZERO))
+        wall_normal.y = 0.0
+        if wall_normal.length_squared() < 0.01:
+            continue
+        wall_normal = wall_normal.normalized()
+        var tangent: Vector3 = wall_normal.cross(Vector3.UP).normalized()
+        if tangent.dot(flat_direction) < 0.0:
+            tangent = -tangent
+        if tangent.dot(flat_direction) < 0.45:
+            continue
+        return {
+            "normal": wall_normal,
+            "tangent": tangent,
+            "side": side
+        }
 
-	return {}
+    return {}
 
 
 func is_wall_close(wall_normal: Vector3) -> bool:
-	if _owner_body == null or wall_normal.length_squared() < 0.01:
-		return false
+    if _owner_body == null or wall_normal.length_squared() < 0.01:
+        return false
 
-	var origin: Vector3 = _owner_body.global_position + Vector3.UP * 1.0
-	var wall_direction: Vector3 = -wall_normal.normalized()
-	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
-		origin,
-		origin + wall_direction * 1.05,
-		collision_mask,
-		[_owner_body.get_rid()]
-	)
-	return not get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+    var origin: Vector3 = _owner_body.global_position + Vector3.UP * 1.0
+    var wall_direction: Vector3 = -wall_normal.normalized()
+    var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+        origin,
+        origin + wall_direction * 1.05,
+        collision_mask,
+        [_owner_body.get_rid()]
+    )
+    return not get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 
 func has_wall_on_side(side: float) -> bool:
-	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
-	var side_direction: Vector3 = global_basis.x * signf(side)
-	var origin: Vector3 = global_position + Vector3.UP * 1.0
-	var excluded: Array[RID] = []
-	if _owner_body != null:
-		excluded.append(_owner_body.get_rid())
-	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
-		origin,
-		origin + side_direction * 0.9,
-		collision_mask,
-		excluded
-	)
-	return not space_state.intersect_ray(query).is_empty()
+    var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+    var side_direction: Vector3 = global_basis.x * signf(side)
+    var origin: Vector3 = global_position + Vector3.UP * 1.0
+    var excluded: Array[RID] = []
+    if _owner_body != null:
+        excluded.append(_owner_body.get_rid())
+    var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+        origin,
+        origin + side_direction * 0.9,
+        collision_mask,
+        excluded
+    )
+    return not space_state.intersect_ray(query).is_empty()
 
 
 func _find_obstacle_top(
-	space_state: PhysicsDirectSpaceState3D,
-	direction: Vector3,
-	excluded: Array[RID],
-	probe_distance: float
+    space_state: PhysicsDirectSpaceState3D,
+    direction: Vector3,
+    excluded: Array[RID],
+    probe_distance: float
 ) -> Dictionary:
-	# Usa a distância real até a face detectada, avançando um pouco para
-	# posicionar a sondagem vertical dentro do obstáculo.
-	var origin: Vector3 = global_position + direction * (probe_distance + 0.08)
-	origin.y += 2.6
-	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
-		origin,
-		origin + Vector3.DOWN * 4.0,
-		collision_mask,
-		excluded
-	)
-	var hit: Dictionary = space_state.intersect_ray(query)
-	if hit.is_empty():
-		return {}
-	var normal: Vector3 = Vector3(hit.get("normal", Vector3.UP))
-	if normal.dot(Vector3.UP) < 0.7:
-		return {}
-	return hit
+    # Usa a distância real até a face detectada, avançando um pouco para
+    # posicionar a sondagem vertical dentro do obstáculo.
+    var origin: Vector3 = global_position + direction * (probe_distance + 0.08)
+    origin.y += 2.6
+    var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+        origin,
+        origin + Vector3.DOWN * 4.0,
+        collision_mask,
+        excluded
+    )
+    var hit: Dictionary = space_state.intersect_ray(query)
+    if hit.is_empty():
+        return {}
+    var normal: Vector3 = Vector3(hit.get("normal", Vector3.UP))
+    if normal.dot(Vector3.UP) < 0.7:
+        return {}
+    return hit
 
 
 func _find_landing_position(
-	space_state: PhysicsDirectSpaceState3D,
-	direction: Vector3,
-	excluded: Array[RID],
-	probe_distance: float
+    space_state: PhysicsDirectSpaceState3D,
+    direction: Vector3,
+    excluded: Array[RID],
+    probe_distance: float
 ) -> Dictionary:
-	# O ponto de aterrissagem precisa ficar além da face detectada e
-	# ainda dentro de plataformas largas que devem ser escaladas (Mantle).
-	var landing_distance: float = maxf(forward_distance + 1.15, probe_distance + 1.0)
-	var origin: Vector3 = global_position + direction * landing_distance
-	origin.y += 2.6
-	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
-		origin,
-		origin + Vector3.DOWN * 4.0,
-		collision_mask,
-		excluded
-	)
-	var hit: Dictionary = space_state.intersect_ray(query)
-	if hit.is_empty():
-		return {}
-	var normal: Vector3 = Vector3(hit.get("normal", Vector3.UP))
-	if normal.dot(Vector3.UP) < 0.75:
-		return {}
-	return hit
+    # O ponto de aterrissagem precisa ficar além da face detectada e
+    # ainda dentro de plataformas largas que devem ser escaladas (Mantle).
+    var landing_distance: float = maxf(forward_distance + 1.15, probe_distance + 1.0)
+    var origin: Vector3 = global_position + direction * landing_distance
+    origin.y += 2.6
+    var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+        origin,
+        origin + Vector3.DOWN * 4.0,
+        collision_mask,
+        excluded
+    )
+    var hit: Dictionary = space_state.intersect_ray(query)
+    if hit.is_empty():
+        return {}
+    var normal: Vector3 = Vector3(hit.get("normal", Vector3.UP))
+    if normal.dot(Vector3.UP) < 0.75:
+        return {}
+    return hit
 
 
 func _has_capsule_clearance(
-	space_state: PhysicsDirectSpaceState3D,
-	target_position: Vector3,
-	excluded: Array[RID]
+    space_state: PhysicsDirectSpaceState3D,
+    target_position: Vector3,
+    excluded: Array[RID]
 ) -> bool:
-	if _owner_collision == null or _owner_collision.shape == null:
-		return false
-	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
-	query.shape = _owner_collision.shape
-	var shape_transform: Transform3D = _owner_collision.global_transform
-	shape_transform.origin += target_position - _owner_body.global_position
-	query.transform = shape_transform
-	query.collision_mask = collision_mask
-	query.exclude = excluded
-	query.collide_with_areas = false
-	return space_state.intersect_shape(query, 8).is_empty()
+    if _owner_collision == null or _owner_collision.shape == null:
+        return false
+    var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+    query.shape = _owner_collision.shape
+    var shape_transform: Transform3D = _owner_collision.global_transform
+    shape_transform.origin += target_position - _owner_body.global_position
+    query.transform = shape_transform
+    query.collision_mask = collision_mask
+    query.exclude = excluded
+    query.collide_with_areas = false
+    return space_state.intersect_shape(query, 8).is_empty()
