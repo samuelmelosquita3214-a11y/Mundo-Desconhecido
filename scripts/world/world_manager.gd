@@ -19,7 +19,6 @@ var _update_timer: float = 0.0
 var _last_center: Vector2i = Vector2i(999999, 999999)
 
 func _ready() -> void:
-    _setup_input_map()
     _build_world_bounds()
     if player == null:
         push_error("WorldManager: nó Player não foi encontrado.")
@@ -40,20 +39,6 @@ func _process(delta: float) -> void:
             _refresh_regions()
 
     _load_pending_regions()
-
-func _setup_input_map() -> void:
-    _add_key_action("move_forward", KEY_W)
-    _add_key_action("move_back", KEY_S)
-    _add_key_action("move_left", KEY_A)
-    _add_key_action("move_right", KEY_D)
-    _add_key_action("jump", KEY_SPACE)
-
-func _add_key_action(action_name: StringName, keycode: Key) -> void:
-    if not InputMap.has_action(action_name):
-        InputMap.add_action(action_name)
-    var event := InputEventKey.new()
-    event.physical_keycode = keycode
-    InputMap.action_add_event(action_name, event)
 
 func get_planned_world_size_meters() -> float:
     return float(maxi(1, planned_world_regions)) * region_size

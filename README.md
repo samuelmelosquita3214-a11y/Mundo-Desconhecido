@@ -39,10 +39,10 @@ Projeto de exploração 3D em Godot 4. A fase atual está dedicada exclusivament
 - Slide com cápsula de colisão reduzida; Vault e Mantle com impulsos temporizados iniciais.
 - Rail Run contextual: trilhos são objetos no grupo `parkour_rail`, com eixo local -Z indicando o sentido principal.
 - Vault e Mantle usam trajetória quadrática validada por consulta de espaço livre e deslocamento com colisão.
-- Slide só recupera a cápsula em pé quando há espaço livre acima do jogador.
-- Controles touchscreen multitouch: analógico virtual, pulo, corrida, slide e ação contextual; arrasto no lado direito controla a câmera.
+- Slide mantém a cápsula reduzida enquanto houver teto baixo e tenta restaurar a cápsula em cada quadro até existir espaço livre.
+- Controles touchscreen multitouch integrados à cena principal: analógico virtual, pulo, corrida, slide e ação contextual; arrasto no lado direito controla a câmera.
 - Interpolação física habilitada com simulação a 60 Hz; o visual do personagem usa ramo sem interpolação para suavização independente.
-- Configurações exportadas em PlayerMovementConfig.
+- Configurações exportadas em PlayerMovementConfig e compartilhadas com o detector para respeitar os limites de Vault, Mantle e duração de transposição.
 - Câmera, FOV e movimento visual atualizados separadamente em _process-equivalente (apresentação), sem alterar a velocidade física.
 
 Controles provisórios para computador:
@@ -54,11 +54,14 @@ Controles provisórios para computador:
 - Mouse: girar a câmera.
 - Esc: liberar o mouse.
 
-Os controles mobile e as animações finais ainda precisam ser integrados e validados no dispositivo. A classificação dos obstáculos e os movimentos de transposição são uma primeira implementação e exigem testes em cenários reais antes de homologação.
+Os controles mobile estão integrados à cena, mas ainda precisam ser validados em dispositivo real. A classificação dos obstáculos usa a base da cápsula do personagem; Vault/Mantle verificam a altura física do obstáculo e a trajetória. Wall Run usa normal e tangente da parede, com saída por perda de contato ou salto. Esses sistemas continuam em validação e não estão homologados.
 
 ## Validação
 - Teste automatizado `tests/world_region_smoke_test.gd`: verifica criação da malha, colisão, orientação da superfície do rio, vegetação agrupada, continuidade de altura entre regiões, restauração de descoberta, carregamento incremental e descarregamento de regiões distantes.
-- O workflow do GitHub Actions executa importação headless, smoke test do mundo, teste físico de salto/aterrissagem/slide/colisão e inicialização da cena principal.
+- Teste automatizado `tests/parkour_regression_test.gd`: verifica altura dos pés, classificação de Vault/Slide, detecção de parede lateral e restauração da cápsula após sair de um teto baixo.
+- O workflow do GitHub Actions executa importação headless, smoke test do mundo, testes físicos de salto/aterrissagem/slide/colisão, regressões do detector e inicialização da cena principal.
+- A construção do terreno reutiliza uma grade de alturas com amostra de borda, reduzindo chamadas repetidas de cálculo e preservando normais contínuas entre regiões.
+- Quando a validação automática passar, o workflow publica um ZIP do projeto Godot como artefato `Mundo-Desconhecido-playtest` por 7 dias.
 - O código também é revisado estaticamente e os arquivos são conferidos após o envio. O ambiente de trabalho não possui Godot instalado; portanto, ainda é necessário importar e executar o projeto no Godot 4.4.1 ou compatível, conferir colisões e testar no Moto G53 5G.
 
 ## Escopo atual

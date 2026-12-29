@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feature/parkour-movement-architecture
+      - fix/world-parkour-playtest
   pull_request:
     branches:
       - main
@@ -39,8 +40,21 @@ jobs:
       - name: Run parkour collision and transition tests
         run: godot --headless --path . --script res://tests/parkour_physics_test.gd
 
+      - name: Run parkour regression tests
+        run: godot --headless --path . --script res://tests/parkour_regression_test.gd
+
       - name: Run 30 60 and 120 FPS movement consistency tests
         run: godot --headless --path . --script res://tests/parkour_framerate_test.gd
 
       - name: Launch main scene briefly
         run: godot --headless --path . --quit-after 120
+
+      - name: Package project for manual testing
+        run: zip -r Mundo-Desconhecido-playtest.zip . -x ".git/*" ".godot/*" "Mundo-Desconhecido-playtest.zip"
+
+      - name: Upload Godot project artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mundo-Desconhecido-playtest
+          path: Mundo-Desconhecido-playtest.zip
+          retention-days: 7

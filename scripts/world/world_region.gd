@@ -196,18 +196,29 @@ func _build_terrain() -> void:
     var colors := PackedColorArray()
     var indices := PackedInt32Array()
     var step_size: float = _region_size / float(_resolution)
+    var grid_width: int = _resolution + 3
+    var height_grid := PackedFloat32Array()
+    height_grid.resize(grid_width * grid_width)
 
-    for z in range(_resolution + 1):
-        for x in range(_resolution + 1):
+    for grid_z: int in range(grid_width):
+        var sample_z: float = float(grid_z - 1) * step_size
+        for grid_x: int in range(grid_width):
+            var sample_x: float = float(grid_x - 1) * step_size
+            height_grid[grid_z * grid_width + grid_x] = _height_at(sample_x, sample_z)
+
+    for z: int in range(_resolution + 1):
+        for x: int in range(_resolution + 1):
             var local_x: float = float(x) * step_size
             var local_z: float = float(z) * step_size
             var world_x: float = float(_coordinate.x) * _region_size + local_x
             var world_z: float = float(_coordinate.y) * _region_size + local_z
-            vertices.append(Vector3(local_x, _height_at(local_x, local_z), local_z))
-            var left_height: float = _height_at(local_x - step_size, local_z)
-            var right_height: float = _height_at(local_x + step_size, local_z)
-            var near_height: float = _height_at(local_x, local_z - step_size)
-            var far_height: float = _height_at(local_x, local_z + step_size)
+            var grid_index: int = (z + 1) * grid_width + (x + 1)
+            var center_height: float = height_grid[grid_index]
+            var left_height: float = height_grid[grid_index - 1]
+            var right_height: float = height_grid[grid_index + 1]
+            var near_height: float = height_grid[grid_index - grid_width]
+            var far_height: float = height_grid[grid_index + grid_width]
+            vertices.append(Vector3(local_x, center_height, local_z))
             var terrain_normal := Vector3(
                 left_height - right_height,
                 step_size * 2.0,
@@ -216,8 +227,8 @@ func _build_terrain() -> void:
             normals.append(terrain_normal)
             colors.append(_terrain_vertex_color(world_x, world_z))
 
-    for z in range(_resolution):
-        for x in range(_resolution):
+    for z: int in range(_resolution):
+        for x: int in range(_resolution):
             var a: int = z * (_resolution + 1) + x
             var b: int = a + 1
             var c: int = a + _resolution + 1

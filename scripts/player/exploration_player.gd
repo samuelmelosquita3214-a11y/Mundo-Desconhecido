@@ -31,8 +31,11 @@ var _state: MovementState = MovementState.IDLE
 var _coyote_remaining: float = 0.0
 var _jump_buffer_remaining: float = 0.0
 var _slide_remaining: float = 0.0
-var _traversal_remaining: float = 0.0
 var _wall_run_remaining: float = 0.0
+var _wall_run_normal: Vector3 = Vector3.ZERO
+var _wall_run_direction: Vector3 = Vector3.ZERO
+var _wall_run_side: float = 1.0
+var _standing_restore_pending: bool = false
 var _landing_remaining: float = 0.0
 var _jump_cut_applied: bool = false
 var _slide_shape: CapsuleShape3D
@@ -82,6 +85,8 @@ func _ready() -> void:
 				(_standing_shape as CapsuleShape3D).radius * 2.0,
 				(_standing_shape as CapsuleShape3D).height * 0.58
 			)
+	if traversal_detector != null:
+		traversal_detector.movement_config = movement_config
 	_ensure_input_actions()
 
 
@@ -110,6 +115,8 @@ func _physics_process(delta: float) -> void:
 	_apply_pending_camera_look()
 	var was_on_floor: bool = is_on_floor()
 	_update_input_timers(delta)
+	if _standing_restore_pending:
+		_restore_standing_collision()
 
 	if _state == MovementState.VAULT or _state == MovementState.MANTLE:
 		_physics_traversal(delta)
@@ -122,6 +129,8 @@ func _physics_process(delta: float) -> void:
 	_apply_vertical_physics(delta)
 	_apply_horizontal_physics(delta)
 	move_and_slide()
+	if _standing_restore_pending:
+		_restore_standing_collision()
 
 	if not was_on_floor and is_on_floor():
 		_landing_remaining = 0.16
@@ -167,12 +176,35 @@ func _update_input_timers(delta: float) -> void:
 		_coyote_remaining = maxf(_coyote_remaining - delta, 0.0)
 
 	_slide_remaining = maxf(_slide_remaining - delta, 0.0)
-	_traversal_remaining = maxf(_traversal_remaining - delta, 0.0)
 	_wall_run_remaining = maxf(_wall_run_remaining - delta, 0.0)
 	_landing_remaining = maxf(_landing_remaining - delta, 0.0)
 
 
 func _update_state_logic(_delta: float) -> void:
+	if _state == MovementState.WALL_RUN:
+		if _jump_just_pressed:
+			velocity = (
+				_wall_run_normal * 3.0
+				+ Vector3.UP * movement_config.jump_velocity * 0.85
+				+ _wall_run_direction * movement_config.run_speed * 0.35
+			)
+			_wall_run_remaining = 0.0
+			_set_state(MovementState.JUMP)
+			return
+		var wall_data: Dictionary = (
+			traversal_detector.get_wall_on_side(_wall_run_side)
+			if traversal_detector != null
+			else {}
+		)
+		if _wall_run_remaining <= 0.0 or wall_data.is_empty():
+			_wall_run_remaining = 0.0
+			_set_state(MovementState.FALL)
+			return
+		_wall_run_normal = Vector3(wall_data.get("normal", _wall_run_normal)).normalized()
+		var preferred_direction: Vector3 = _get_movement_direction()
+		_wall_run_direction = _get_wall_run_tangent(_wall_run_normal, preferred_direction)
+		return
+
 	if _jump_buffer_remaining > 0.0 and (is_on_floor() or _coyote_remaining > 0.0):
 		var used_coyote: bool = not is_on_floor()
 		velocity.y = movement_config.jump_velocity
@@ -197,7 +229,7 @@ func _update_state_logic(_delta: float) -> void:
 	if _parkour_just_pressed and traversal_detector != null:
 		var direction: Vector3 = _get_movement_direction()
 		if direction.length_squared() < 0.001:
-			direction = -global_basis.z
+			direction = _get_camera_forward()
 		var rail_candidate: Dictionary = traversal_detector.find_rail(direction)
 		if not rail_candidate.is_empty() and is_on_floor():
 			_begin_rail_run(rail_candidate, direction)
@@ -205,10 +237,20 @@ func _update_state_logic(_delta: float) -> void:
 		var candidate: Dictionary = traversal_detector.get_traversal_candidate(direction)
 		var obstacle_type: int = int(candidate.get("type", TraversalDetector.ObstacleType.NONE))
 		if obstacle_type == TraversalDetector.ObstacleType.MANTLE:
-			_begin_traversal(MovementState.MANTLE, Vector3(candidate.get("target", global_position)), float(candidate.get("duration", 0.62)))
+			_begin_traversal(
+				MovementState.MANTLE,
+				Vector3(candidate.get("target", global_position)),
+				float(candidate.get("duration", movement_config.traversal_duration)),
+				float(candidate.get("height", 0.0))
+			)
 			return
 		if obstacle_type == TraversalDetector.ObstacleType.VAULT:
-			_begin_traversal(MovementState.VAULT, candidate.get("target", global_position) as Vector3, float(candidate.get("duration", 0.42)))
+			_begin_traversal(
+				MovementState.VAULT,
+				Vector3(candidate.get("target", global_position)),
+				float(candidate.get("duration", movement_config.traversal_duration)),
+				float(candidate.get("height", 0.0))
+			)
 			return
 		if obstacle_type == TraversalDetector.ObstacleType.SLIDE and is_on_floor():
 			_begin_slide(direction)
@@ -223,24 +265,30 @@ func _update_state_logic(_delta: float) -> void:
 		and traversal_detector != null
 		and _wall_run_remaining <= 0.0
 	):
-		var wall_side: float = 1.0 if traversal_detector.has_wall_on_side(1.0) else -1.0
-		if traversal_detector.has_wall_on_side(wall_side):
-			_wall_run_remaining = movement_config.wall_run_duration
-			_set_state(MovementState.WALL_RUN)
+		var movement_direction: Vector3 = _get_movement_direction()
+		if movement_direction.length_squared() < 0.001:
+			movement_direction = Vector3(velocity.x, 0.0, velocity.z).normalized()
+		if movement_direction.length_squared() < 0.001:
+			movement_direction = _get_camera_forward()
+		var right_wall: Dictionary = traversal_detector.get_wall_on_side(1.0)
+		var left_wall: Dictionary = traversal_detector.get_wall_on_side(-1.0)
+		var selected_wall: Dictionary = {}
+		var selected_side: float = 1.0
+		if not right_wall.is_empty():
+			selected_wall = right_wall
+		elif not left_wall.is_empty():
+			selected_wall = left_wall
+			selected_side = -1.0
+		if not selected_wall.is_empty():
+			_begin_wall_run(selected_wall, selected_side, movement_direction)
 			return
 
 	if _state == MovementState.SLIDE:
 		if _slide_remaining <= 0.0 or not is_on_floor():
-			_restore_standing_collision()
+			if not _restore_standing_collision():
+				return
 		else:
 			return
-
-	if _state == MovementState.VAULT or _state == MovementState.MANTLE:
-		if _traversal_remaining > 0.0:
-			return
-
-	if _state == MovementState.WALL_RUN and _wall_run_remaining > 0.0:
-		return
 
 	if not is_on_floor():
 		_set_state(MovementState.JUMP if velocity.y > 0.0 else MovementState.FALL)
@@ -255,6 +303,33 @@ func _update_state_logic(_delta: float) -> void:
 		_set_state(MovementState.SPRINT)
 	else:
 		_set_state(MovementState.RUN)
+
+
+func _get_camera_forward() -> Vector3:
+	var basis: Basis = camera_pivot.global_basis if camera_pivot != null else global_basis
+	var forward: Vector3 = -basis.z
+	forward.y = 0.0
+	return forward.normalized()
+
+
+func _get_wall_run_tangent(wall_normal: Vector3, preferred_direction: Vector3) -> Vector3:
+	var tangent: Vector3 = wall_normal.cross(Vector3.UP).normalized()
+	if tangent.length_squared() < 0.001:
+		return Vector3.ZERO
+	if tangent.dot(preferred_direction) < 0.0:
+		tangent = -tangent
+	return tangent
+
+
+func _begin_wall_run(wall_data: Dictionary, side: float, preferred_direction: Vector3) -> void:
+	_wall_run_normal = Vector3(wall_data.get("normal", Vector3.ZERO)).normalized()
+	_wall_run_direction = _get_wall_run_tangent(_wall_run_normal, preferred_direction)
+	if _wall_run_normal.length_squared() < 0.5 or _wall_run_direction.length_squared() < 0.5:
+		return
+	_wall_run_side = side
+	_wall_run_remaining = movement_config.wall_run_duration
+	velocity.y = maxf(velocity.y, -0.5)
+	_set_state(MovementState.WALL_RUN)
 
 
 func _apply_vertical_physics(delta: float) -> void:
@@ -278,7 +353,10 @@ func _apply_horizontal_physics(delta: float) -> void:
 	var direction: Vector3 = _get_movement_direction()
 	var horizontal: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
 
-	if _state == MovementState.SLIDE:
+	if _state == MovementState.WALL_RUN:
+		var wall_speed: float = maxf(horizontal.length(), movement_config.run_speed)
+		horizontal = _wall_run_direction * wall_speed - _wall_run_normal * 0.8
+	elif _state == MovementState.SLIDE:
 		horizontal = horizontal.move_toward(
 			Vector3.ZERO,
 			movement_config.slide_friction * delta
@@ -348,13 +426,40 @@ func _begin_slide(input_direction: Vector3 = Vector3.ZERO) -> void:
 	_set_state(MovementState.SLIDE)
 
 
-func _begin_traversal(next_state: MovementState, target_position: Vector3, duration: float) -> void:
+func _begin_traversal(
+	next_state: MovementState,
+	target_position: Vector3,
+	duration: float,
+	obstacle_height: float
+) -> void:
 	_traversal_start = global_position
 	_traversal_target = target_position
 	_traversal_duration = maxf(duration, 0.1)
 	_traversal_elapsed = 0.0
-	var arc_height: float = 0.8 if next_state == MovementState.VAULT else 1.25
-	_traversal_control = (_traversal_start + _traversal_target) * 0.5 + Vector3.UP * arc_height
+	var base_arc_height: float = 0.8 if next_state == MovementState.VAULT else 1.25
+	var player_half_height: float = 0.9
+	if collision_shape != null and collision_shape.shape is CapsuleShape3D:
+		player_half_height = (collision_shape.shape as CapsuleShape3D).height * 0.5
+	var foot_height: float = (
+		collision_shape.global_position.y - player_half_height
+		if collision_shape != null
+		else global_position.y - player_half_height
+	)
+	var required_clearance_y: float = (
+		foot_height + obstacle_height + player_half_height + 0.12
+	)
+	var quarter_base_y: float = minf(
+		lerpf(_traversal_start.y, _traversal_target.y, 0.25),
+		lerpf(_traversal_start.y, _traversal_target.y, 0.75)
+	)
+	var arc_height: float = maxf(
+		base_arc_height,
+		(required_clearance_y - quarter_base_y) / 0.375
+	)
+	_traversal_control = (
+		(_traversal_start + _traversal_target) * 0.5
+		+ Vector3.UP * arc_height
+	)
 	if (
 		traversal_detector == null
 		or not traversal_detector.is_traversal_path_clear(
@@ -440,6 +545,7 @@ func _physics_rail_run(delta: float) -> void:
 func _apply_slide_collision() -> void:
 	if collision_shape == null or _slide_shape == null:
 		return
+	_standing_restore_pending = false
 	collision_shape.shape = _slide_shape
 	if _standing_shape is CapsuleShape3D:
 		var standing_capsule: CapsuleShape3D = _standing_shape as CapsuleShape3D
@@ -449,16 +555,31 @@ func _apply_slide_collision() -> void:
 		)
 
 
-func _restore_standing_collision() -> void:
+func _restore_standing_collision() -> bool:
 	if collision_shape == null or _standing_shape == null:
-		return
+		return false
+	if collision_shape.shape == _standing_shape:
+		_standing_restore_pending = false
+		if _state == MovementState.SLIDE:
+			_set_state(
+				MovementState.RUN
+				if Vector2(velocity.x, velocity.z).length() > 0.2
+				else MovementState.IDLE
+			)
+		return true
 	if not _can_restore_standing_collision():
-		return
+		_standing_restore_pending = true
+		return false
 	collision_shape.shape = _standing_shape
 	collision_shape.position = _standing_collision_position
+	_standing_restore_pending = false
 	if _state == MovementState.SLIDE:
-		_set_state(MovementState.RUN if Vector2(velocity.x, velocity.z).length() > 0.2 else MovementState.IDLE)
-
+		_set_state(
+			MovementState.RUN
+			if Vector2(velocity.x, velocity.z).length() > 0.2
+			else MovementState.IDLE
+		)
+	return true
 
 func _can_restore_standing_collision() -> bool:
 	if collision_shape == null or _standing_shape == null:
@@ -502,6 +623,7 @@ func _update_visuals(delta: float) -> void:
 	var target_position: Vector3 = _visual_base_position
 	target_position.y += bob
 	var smoothing: float = 1.0 - exp(-movement_config.visual_smoothing * delta)
+	var rotation_smoothing: float = 1.0 - exp(-movement_config.rotation_speed * delta)
 	visual.position = visual.position.lerp(target_position, smoothing)
 	visual.scale = visual.scale.lerp(_visual_base_scale, smoothing)
 	visual.rotation.x = lerp_angle(
@@ -512,7 +634,7 @@ func _update_visuals(delta: float) -> void:
 	visual.rotation.y = lerp_angle(
 		visual.rotation.y,
 		_desired_visual_yaw,
-		smoothing
+		rotation_smoothing
 	)
 
 
