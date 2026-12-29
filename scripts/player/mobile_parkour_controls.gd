@@ -59,7 +59,8 @@ func _update_button_layout() -> void:
     var size: Vector2 = get_viewport_rect().size
     _button_centers = {
         &"jump": Vector2(size.x - 112.0, size.y - 122.0),
-        &"slide": Vector2(size.x - 112.0, size.y - 222.0)
+        &"slide": Vector2(size.x - 112.0, size.y - 222.0),
+        &"sprint": Vector2(size.x - 210.0, size.y - 122.0)
     }
     queue_redraw()
 
@@ -251,5 +252,7 @@ func _get_action_label(action: StringName) -> String:
             return "PULAR"
         &"slide":
             return "SLIDE"
+        &"sprint":
+            return "CORRER"
         _:
             return "?"

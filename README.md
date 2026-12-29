@@ -6,17 +6,18 @@ Projeto 3D de exploração com movimentação e parkour contextual, desenvolvido
 
 ### PC
 - **WASD:** movimentar.
-- **Alt:** caminhar; **Shift:** sprint.
+- **Alt:** caminhar; **Shift:** sprintar.
 - **Mouse:** controlar a câmera.
-- **Shift:** sprintar.
 - **Ctrl:** slide.
 - **R:** retornar ao ponto inicial.
 - O parkour contextual é automático: Vault, Mantle, salto de vãos, Wall Run e Rail Run não exigem botão de ação.
 
 ### Touchscreen
 - **Analógico virtual esquerdo:** movimentação.
-- Inclinação leve do analógico: caminhada; inclinação maior: corrida; **CORRER:** sprint.
+- Inclinação do analógico: caminhada/corrida progressiva.
+- **CORRER:** manter pressionado para sprintar.
 - **SLIDE:** deslizar e conservar embalo.
+- **PULAR:** salto manual quando não houver travessia contextual automática.
 - **Arrastar no lado direito:** controlar a câmera.
 - Vault, Mantle, saltos de vãos, Wall Run e Rail Run são acionados automaticamente pela leitura do ambiente.
 

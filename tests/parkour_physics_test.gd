@@ -90,6 +90,7 @@ func _run_tests() -> void:
         analog_velocity.length() >= 3.5 and analog_velocity.length() <= 5.5,
         "A inclinação intermediária do analógico deve produzir velocidade entre WALK e RUN."
     )
+    Input.action_release("walk")
     Input.action_press("move_forward", 1.0)
     for _run_frame: int in range(18):
         await physics_frame
