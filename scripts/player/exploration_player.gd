@@ -242,6 +242,8 @@ func _update_state_logic(_delta: float) -> void:
 	if _state == MovementState.SLIDE:
 		if _slide_remaining <= 0.0 or not is_on_floor():
 			_restore_standing_collision()
+			if collision_shape != null and collision_shape.shape == _slide_shape:
+				return
 		else:
 			return
 
@@ -249,6 +251,7 @@ func _update_state_logic(_delta: float) -> void:
 		if (
 			traversal_detector == null
 			or _get_movement_direction().length_squared() < 0.16
+			or _get_movement_direction().dot(_wall_run_direction) < 0.35
 			or not traversal_detector.is_wall_close(_wall_run_normal)
 		):
 			_wall_run_remaining = 0.0
