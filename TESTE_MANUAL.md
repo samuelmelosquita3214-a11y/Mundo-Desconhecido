@@ -62,7 +62,7 @@ O visual do personagem agora é construído em runtime por `SkeletalParkourRig`:
 - Braço esquerdo recua quando a perna esquerda avança (e vice-versa); pelve e tórax têm contra-rotação discreta.
 - As trilhas do `AnimationPlayer` apontam para `Skeleton3D:<osso>` (relativo à raiz padrão `..` do AnimationPlayer), pois o player e o esqueleto são nós irmãos; o teste automatizado confere o caminho e a existência de cada osso referenciado.
 - Transições com suavização entre locomoção, ar, slide, vault, mantle, wall run e aterrissagem.
-- Solvers `SkeletonIK3D` nas duas pernas. Os alvos dos pés são atualizados no `_physics_process`, evitando consultas ao espaço físico durante `_process`; as consultas excluem o corpo do jogador. A influência parcial do IK reduz a disputa com as animações.
+- Solvers `SkeletonIK3D` nas duas pernas. Os alvos dos pés são atualizados no `_physics_process`, e as consultas excluem o corpo do jogador. A influência do IK é suavizada: fica ativa apenas quando o personagem está apoiado e praticamente parado; durante WALK/RUN/SPRINT, salto, slide e travessias, cai para zero para não prender os pés nem sobrescrever a passada. As sondagens do piso também são suspensas quando o IK está desligado.
 - O controlador de movimento existente continua responsável pela física e pela detecção contextual. O rig recebe o estado e a velocidade e apenas representa a ação visualmente.
 
 ### Testes automatizados adicionados
