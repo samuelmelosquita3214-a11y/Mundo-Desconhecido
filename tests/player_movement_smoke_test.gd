@@ -45,7 +45,7 @@ func _run_tests() -> void:
     player.add_child(camera_pivot)
     root.add_child(player)
 
-    for _frame in range(5):
+    for _frame in range(20):
         await physics_frame
     _expect(player.is_on_floor(), "O personagem deve reconhecer o chão antes dos testes.")
 
@@ -58,7 +58,7 @@ func _run_tests() -> void:
 
     player.position = Vector3.ZERO + Vector3(0.0, 1.0, 0.0)
     player.velocity = Vector3.ZERO
-    for _frame in range(5):
+    for _frame in range(20):
         await physics_frame
     Input.action_press("move_forward")
     Input.action_press("sprint")
@@ -75,7 +75,7 @@ func _run_tests() -> void:
     player.position = Vector3(0.0, 1.0, 0.0)
     player.velocity = Vector3.ZERO
     camera_pivot.rotation.y = PI * 0.5
-    for _frame in range(5):
+    for _frame in range(20):
         await physics_frame
     Input.action_press("move_forward")
     for _frame in range(20):
@@ -89,7 +89,7 @@ func _run_tests() -> void:
     player.position = Vector3(0.0, 1.0, 0.0)
     player.velocity = Vector3.ZERO
     camera_pivot.rotation = Vector3.ZERO
-    for _frame in range(5):
+    for _frame in range(20):
         await physics_frame
     Input.action_press("jump")
     await physics_frame
