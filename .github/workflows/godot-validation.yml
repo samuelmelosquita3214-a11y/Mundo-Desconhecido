@@ -58,7 +58,7 @@ jobs:
       - name: Run compact arena and articulated rig tests
         shell: bash
         run: |
-          set -o pipefail
+          set -euo pipefail
           godot --headless --path . --script res://tests/parkour_sandbox_test.gd 2>&1 | tee ci-logs/03b-parkour-sandbox.log
           godot --headless --path . --script res://tests/stylized_rig_test.gd 2>&1 | tee ci-logs/03c-stylized-rig.log
 
