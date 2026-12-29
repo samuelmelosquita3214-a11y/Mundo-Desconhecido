@@ -68,6 +68,15 @@ func _run_tests() -> void:
     _expect(not InputMap.has_action("parkour"), "O jogador não deve depender de um botão manual de parkour.")
 
     Input.action_press("move_forward")
+    Input.action_press("walk")
+    for _walk_frame: int in range(18):
+        await physics_frame
+    _expect(_observed_states.has(&"walk"), "O jogador deve entrar em WALK quando a tecla de caminhada estiver pressionada.")
+    Input.action_release("walk")
+    for _run_frame: int in range(18):
+        await physics_frame
+    _expect(_observed_states.has(&"run"), "O jogador deve entrar em RUN quando a direção estiver em intensidade normal.")
+
     Input.action_press("sprint")
     for _frame: int in range(20):
         await physics_frame
