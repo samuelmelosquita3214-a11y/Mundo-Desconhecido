@@ -223,10 +223,11 @@ func _update_state_logic(_delta: float) -> void:
 		Input.is_action_pressed("sprint")
 		and traversal_detector != null
 		and _wall_run_remaining <= 0.0
-		and not is_on_floor()
 	):
 		var wall_side: float = 1.0 if traversal_detector.has_wall_on_side(1.0) else -1.0
 		if traversal_detector.has_wall_on_side(wall_side):
+			if is_on_floor():
+				velocity.y = movement_config.wall_run_launch_velocity
 			_wall_run_remaining = movement_config.wall_run_duration
 			_auto_parkour_cooldown = 0.18
 			_set_state(MovementState.WALL_RUN)
