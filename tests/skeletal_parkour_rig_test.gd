@@ -84,11 +84,21 @@ func _run_tests() -> void:
         "O AnimationTree deve possuir um estado específico para Rail Run."
     )
 
-    if rig.has_method("update_animation"):
+    var playback: AnimationNodeStateMachinePlayback = tree.get("parameters/playback") as AnimationNodeStateMachinePlayback if tree != null else null
+    _expect(playback != null, "O AnimationTree deve disponibilizar o controle de reprodução.")
+    if playback != null:
         rig.call("update_animation", 1.0 / 60.0, &"run", Vector3(0.0, 0.0, -5.0), true)
+        await process_frame
         rig.call("update_animation", 1.0 / 60.0, &"vault", Vector3(0.0, 1.0, -5.0), false)
+        await process_frame
         rig.call("update_animation", 1.0 / 60.0, &"rail_run", Vector3(0.0, 0.0, -7.0), false)
+        await process_frame
+        _expect(
+            playback.get_current_node() == &"RailRun",
+            "O controlador deve realmente trocar para a animação Rail Run."
+        )
         rig.call("update_animation", 1.0 / 60.0, &"fall", Vector3(0.0, -4.0, 0.0), false)
+        await process_frame
 
     rig.queue_free()
     await process_frame
