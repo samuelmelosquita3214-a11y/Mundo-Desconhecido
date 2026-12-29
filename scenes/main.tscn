@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://scripts/player/traversal_detector.gd" id="2_traversal"]
 [ext_resource type="Script" path="res://scripts/player/mobile_parkour_controls.gd" id="3_mobile_controls"]
 [ext_resource type="Script" path="res://scripts/player/parkour_test_sandbox.gd" id="4_test_sandbox"]
-[ext_resource type="Script" path="res://scripts/player/stylized_parkour_rig.gd" id="5_stylized_rig"]
+[ext_resource type="Script" path="res://scripts/player/skeletal_parkour_rig.gd" id="5_stylized_rig"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_player"]
 radius = 0.42
