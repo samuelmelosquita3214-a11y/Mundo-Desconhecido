@@ -333,7 +333,7 @@ func _run_tests() -> void:
     ledge_platform.add_child(ledge_collision)
     root.add_child(ledge_platform)
 
-    player.position = Vector3(100.0, 2.0, -0.7)
+    player.position = Vector3(100.0, 2.0, -0.8)
     player.velocity = Vector3(0.0, -1.0, 0.0)
     camera_pivot.rotation = Vector3.ZERO
     for _frame in range(3):
