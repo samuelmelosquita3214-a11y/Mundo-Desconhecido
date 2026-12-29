@@ -3,6 +3,7 @@ class_name MobileParkourControls
 
 const JOYSTICK_RADIUS: float = 58.0
 const BUTTON_RADIUS: float = 34.0
+const JOYSTICK_DEADZONE: float = 0.08
 
 var _joystick_index: int = -1
 var _joystick_origin: Vector2 = Vector2.ZERO
@@ -25,7 +26,8 @@ func _exit_tree() -> void:
 
 
 func _ready() -> void:
-    mouse_filter = Control.MOUSE_FILTER_PASS
+    # Recebe toques diretamente, sem depender do hit-test do Control.
+    mouse_filter = Control.MOUSE_FILTER_IGNORE
     set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     _font = ThemeDB.fallback_font
     _update_button_layout()
@@ -44,7 +46,7 @@ func _update_button_layout() -> void:
     queue_redraw()
 
 
-func _gui_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
     if event is InputEventScreenTouch:
         var touch: InputEventScreenTouch = event as InputEventScreenTouch
         if touch.pressed:
@@ -55,9 +57,9 @@ func _gui_input(event: InputEvent) -> void:
         var drag: InputEventScreenDrag = event as InputEventScreenDrag
         if drag.index == _joystick_index:
             _update_joystick(drag.position)
-            accept_event()
+            get_viewport().set_input_as_handled()
         elif _button_touches.has(drag.index):
-            accept_event()
+            get_viewport().set_input_as_handled()
 
 
 func _handle_touch_press(index: int, position: Vector2) -> void:
@@ -67,14 +69,14 @@ func _handle_touch_press(index: int, position: Vector2) -> void:
             _joystick_index = index
             _joystick_origin = position
             _update_joystick(position)
-            accept_event()
+            get_viewport().set_input_as_handled()
         return
 
     for action: StringName in _button_centers:
         if position.distance_to(_button_centers[action]) <= BUTTON_RADIUS * 1.65:
             _button_touches[index] = action
             Input.action_press(action)
-            accept_event()
+            get_viewport().set_input_as_handled()
             queue_redraw()
             return
 
@@ -84,13 +86,13 @@ func _handle_touch_release(index: int) -> void:
         _joystick_index = -1
         _joystick_vector = Vector2.ZERO
         _release_movement_actions()
-        accept_event()
+        get_viewport().set_input_as_handled()
     elif _button_touches.has(index):
         var action: StringName = _button_touches[index]
         _button_touches.erase(index)
         if not _is_action_still_pressed(action):
             Input.action_release(action)
-        accept_event()
+        get_viewport().set_input_as_handled()
         queue_redraw()
 
 
@@ -101,12 +103,12 @@ func _update_joystick(position: Vector2) -> void:
     _set_axis_action(&"move_right", maxf(_joystick_vector.x, 0.0))
     _set_axis_action(&"move_forward", maxf(-_joystick_vector.y, 0.0))
     _set_axis_action(&"move_back", maxf(_joystick_vector.y, 0.0))
-    accept_event()
+    get_viewport().set_input_as_handled()
     queue_redraw()
 
 
 func _set_axis_action(action: StringName, strength: float) -> void:
-    if strength > 0.08:
+    if strength > JOYSTICK_DEADZONE:
         Input.action_press(action, strength)
     else:
         Input.action_release(action)
