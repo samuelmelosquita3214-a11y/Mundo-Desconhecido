@@ -74,6 +74,14 @@ func _run_tests() -> void:
                 and is_equal_approx(detector.mantle_max_height, player.movement_config.mantle_max_height),
                 "O detector deve respeitar os limites configurados no recurso de movimento."
             )
+            player.global_position = Vector3(0.0, 0.95, 2.5)
+            await physics_frame
+            _expect(
+                not detector.has_gap_ahead(Vector3(0.0, 0.0, -1.0)),
+                "O detector não deve iniciar salto quando o piso continua à frente."
+            )
+            player.global_position = Vector3(7.0, 1.15, -4.7)
+            await physics_frame
             _expect(
                 detector.has_gap_ahead(Vector3(0.0, 0.0, -1.0)),
                 "O detector deve reconhecer o vão quando há uma plataforma segura do outro lado."
