@@ -205,9 +205,9 @@ func _build_animation_library() -> void:
     var library: AnimationLibrary = AnimationLibrary.new()
     var definitions: Dictionary = {
         "idle": {"loop": true, "spine": 0.025, "arm": 0.025, "leg": 0.015, "knee": 0.06},
-        "walk": {"loop": true, "spine": 0.04, "arm": 0.30, "leg": 0.38, "knee": 0.24},
-        "run": {"loop": true, "spine": 0.09, "arm": 0.58, "leg": 0.68, "knee": 0.50},
-        "sprint": {"loop": true, "spine": 0.17, "arm": 0.78, "leg": 0.88, "knee": 0.66},
+        "walk": {"loop": true, "spine": 0.045, "arm": 0.34, "leg": 0.42, "knee": 0.42},
+        "run": {"loop": true, "spine": 0.15, "arm": 0.66, "leg": 0.74, "knee": 0.92},
+        "sprint": {"loop": true, "spine": 0.20, "arm": 0.82, "leg": 0.92, "knee": 1.10},
         "slide": {"loop": false, "spine": -0.48, "arm": 0.18, "leg": 0.44, "knee": 1.12},
         "jump": {"loop": false, "spine": -0.12, "arm": 0.55, "leg": 0.30, "knee": 0.62},
         "fall": {"loop": true, "spine": 0.10, "arm": 0.62, "leg": 0.18, "knee": 0.30},
