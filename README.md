@@ -15,6 +15,7 @@ Projeto de exploração 3D em Godot 4. A fase atual está dedicada exclusivament
 - Um rio sinuoso com leito rebaixado, gerado por coordenadas globais para continuar entre regiões.
 - Lagos ocasionais com pequenas bacias naturais; as depressões são calculadas também nas regiões vizinhas para evitar degraus nas bordas.
 - Pedras e ruínas com colisão.
+- Três variações de estruturas antigas: arco de pedra, círculo de pilares e torre parcialmente desmoronada.
 - Vegetação agrupada com MultiMesh por região.
 - Pontos de interesse em algumas regiões; aproximar-se de uma ruína revela a indicação “LOCAL DESCOBERTO” e emite o sinal point_of_interest_discovered.
 - Geração determinística por coordenadas.
@@ -36,7 +37,9 @@ Projeto de exploração 3D em Godot 4. A fase atual está dedicada exclusivament
 Os controles são apenas ferramentas provisórias para percorrer e inspecionar o mapa. Não fazem parte do foco atual de desenvolvimento.
 
 ## Validação
-O código foi revisado estaticamente e os arquivos foram enviados ao GitHub. O ambiente de trabalho não possui Godot instalado; portanto, ainda é necessário importar e executar o projeto no Godot 4.4.1 ou compatível, conferir colisões e testar no Moto G53 5G.
+- Teste automatizado `tests/world_region_smoke_test.gd`: verifica criação da malha, colisão, rio, vegetação agrupada e continuidade de altura entre regiões vizinhas.
+- O workflow do GitHub Actions executa o teste após importar o projeto.
+- O código também é revisado estaticamente e os arquivos são conferidos após o envio. O ambiente de trabalho não possui Godot instalado; portanto, ainda é necessário importar e executar o projeto no Godot 4.4.1 ou compatível, conferir colisões e testar no Moto G53 5G.
 
 ## Escopo atual
 Não desenvolver parkour, combate, progressão ou sistemas secundários nesta fase. O foco permanece em ampliar e estruturar o mapa, distribuir obstáculos e pontos de interesse, e preparar o streaming para Android.
