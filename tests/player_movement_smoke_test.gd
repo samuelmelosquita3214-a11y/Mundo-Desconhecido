@@ -56,7 +56,7 @@ func _run_tests() -> void:
     var normal_speed: float = Vector2(player.velocity.x, player.velocity.z).length()
     _expect(normal_speed > 4.0, "O personagem deve atingir velocidade de caminhada.")
 
-    player.position = Vector3.ZERO + Vector3(0.0, 1.0, 0.0)
+    player.position = Vector3(0.0, 1.0, 0.0)
     player.velocity = Vector3.ZERO
     for _frame in range(20):
         await physics_frame
@@ -70,6 +70,30 @@ func _run_tests() -> void:
     _expect(
         sprint_speed > normal_speed * 1.2,
         "A corrida deve produzir velocidade maior que a caminhada."
+    )
+
+    player.position = Vector3(0.0, 1.0, 0.0)
+    player.velocity = Vector3.ZERO
+    camera_pivot.rotation = Vector3.ZERO
+    for _frame in range(20):
+        await physics_frame
+    Input.action_press("move_forward")
+    Input.action_press("move_right")
+    for _frame in range(30):
+        await physics_frame
+    Input.action_release("move_forward")
+    Input.action_release("move_right")
+    var diagonal_speed: float = Vector2(player.velocity.x, player.velocity.z).length()
+    _expect(
+        absf(diagonal_speed - normal_speed) < 0.5,
+        "A movimentação diagonal não deve ser mais rápida que a caminhada reta."
+    )
+    for _frame in range(30):
+        await physics_frame
+    var stopped_speed: float = Vector2(player.velocity.x, player.velocity.z).length()
+    _expect(
+        stopped_speed < 0.2,
+        "O personagem deve desacelerar até parar depois que o comando é solto."
     )
 
     player.position = Vector3(0.0, 1.0, 0.0)
@@ -96,6 +120,34 @@ func _run_tests() -> void:
     await physics_frame
     Input.action_release("jump")
     _expect(player.velocity.y > 0.0, "O comando de salto deve gerar velocidade vertical positiva.")
+
+    player.position = Vector3(0.0, 1.12, 0.0)
+    player.velocity = Vector3(0.0, -3.0, 0.0)
+    await physics_frame
+    Input.action_press("jump")
+    for _frame in range(6):
+        await physics_frame
+    Input.action_release("jump")
+    _expect(
+        player.velocity.y > 0.0,
+        "O salto deve ser executado se o botão for pressionado pouco antes de aterrissar."
+    )
+
+    player.position = Vector3(0.0, 1.0, -18.8)
+    player.velocity = Vector3.ZERO
+    for _frame in range(20):
+        await physics_frame
+    _expect(player.is_on_floor(), "O personagem deve estar apoiado antes do teste de tolerância de borda.")
+    player.position = Vector3(0.0, 1.0, -20.6)
+    await physics_frame
+    _expect(not player.is_on_floor(), "O personagem deve sair da borda antes do teste de tolerância.")
+    Input.action_press("jump")
+    await physics_frame
+    Input.action_release("jump")
+    _expect(
+        player.velocity.y > 0.0,
+        "O personagem deve conseguir saltar por um breve instante após sair da borda."
+    )
 
     Input.action_release("move_left")
     Input.action_release("move_right")
