@@ -148,9 +148,13 @@ func _run_tests() -> void:
     )
     Input.action_press("jump")
     await physics_frame
+    var coyote_velocity_after_jump: float = player.velocity.y
+    var coyote_timer_after_jump: float = float(player.get("_coyote_remaining"))
+    var jump_buffer_after_coyote: float = float(player.get("_jump_buffer_remaining"))
+    print("COYOTE DIAGNOSTIC: velocity_y=", coyote_velocity_after_jump, " coyote_remaining=", coyote_timer_after_jump, " jump_buffer_remaining=", jump_buffer_after_coyote)
     Input.action_release("jump")
     _expect(
-        player.velocity.y > 0.0,
+        coyote_velocity_after_jump > 0.0,
         "O personagem deve conseguir saltar por um breve instante após sair da borda."
     )
 
