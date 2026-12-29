@@ -25,11 +25,10 @@ func _run_tests() -> void:
     var tree: AnimationTree = rig.get_node_or_null("AnimationTree") as AnimationTree
     _expect(skeleton != null, "O rig deve construir um Skeleton3D.")
     _expect(skeleton != null and skeleton.get_bone_count() >= 17, "A hierarquia deve conter os ossos do tronco, braços e pernas.")
-    _expect(rig.has_node("Skeleton3D/PelvisAnatomy"), "A pelve deve possuir volume anatômico contínuo.")
-    _expect(rig.has_node("Skeleton3D/ChestAnatomy"), "O tórax deve possuir volume anatômico, não apenas uma cápsula.")
-    _expect(rig.has_node("Skeleton3D/Nose"), "A cabeça deve possuir detalhes faciais voltados para -Z.")
-    _expect(rig.has_node("Skeleton3D/LeftBicepsVolume"), "O braço deve possuir volume muscular suave.")
-    _expect(rig.has_node("Skeleton3D/LeftCalfVolume"), "A panturrilha deve possuir volume anatômico.")
+    _expect(rig.has_node("Skeleton3D/LeftShoulder/LeftDeltoid"), "O ombro esquerdo deve conectar o tronco ao braço.")
+    _expect(rig.has_node("Skeleton3D/RightShoulder/RightDeltoid"), "O ombro direito deve conectar o tronco ao braço.")
+    _expect(rig.has_node("Skeleton3D/LeftForearm/LeftHand"), "A mão esquerda deve existir para poses de contato.")
+    _expect(rig.has_node("Skeleton3D/RightForearm/RightHand"), "A mão direita deve existir para poses de contato.")
     _expect(player != null, "O rig deve construir um AnimationPlayer.")
     var required_animations: Array[StringName] = [
         &"parkour/idle",
