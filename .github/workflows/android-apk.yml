@@ -106,6 +106,12 @@ jobs:
           set -euo pipefail
           godot --headless --path . --script res://tests/mobile_controls_test.gd 2>&1 | tee ci-logs/07-mobile-controls.log
 
+      - name: Run first-person object interaction tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path . --script res://tests/world_interactable_test.gd 2>&1 | tee ci-logs/07b-world-interactions.log
+
       - name: Run physics tick-rate consistency tests
         shell: bash
         run: |
