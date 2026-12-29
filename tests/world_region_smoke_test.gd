@@ -72,7 +72,7 @@ func _run_tests() -> void:
     for region_x in range(-8, 9):
         for region_z in range(-8, 9):
             var candidate := Vector2i(region_x, region_z)
-            if candidate != Vector2i.ZERO and absi(hash(candidate)) % 6 == 0:
+            if (absi(candidate.x) > 2 or absi(candidate.y) > 2) and absi(hash(candidate)) % 6 == 0:
                 landmark_coordinate = candidate
                 found_landmark_region = true
                 break
