@@ -53,7 +53,6 @@ func update_animation(
 
     var target_turn: float = clampf(turn_inertia, -1.0, 1.0)
     _turn_inertia = lerpf(_turn_inertia, target_turn, blend_alpha)
-    _animation_tree.set("parameters/LocomotionTurn/blend_amount", _turn_inertia)
 
     var next_state: StringName = _resolve_animation_state(state, on_floor, world_velocity.y)
     if next_state != _last_state and _playback != null:
@@ -359,11 +358,11 @@ func _make_leg_solver(
     solver.name = solver_name
     solver.root_bone = String(root_bone)
     solver.tip_bone = String(tip_bone)
-    solver.target_node = solver.get_path_to(target)
     solver.magnet = pole
     solver.max_iterations = 8
     solver.min_distance = 0.01
     _skeleton.add_child(solver)
+    solver.target_node = solver.get_path_to(target)
     solver.start()
     return solver
 
@@ -383,6 +382,9 @@ func _probe_foot(target: Node3D, local_origin: Vector3) -> void:
     var origin: Vector3 = global_transform * local_origin + Vector3.UP * foot_probe_height
     var destination: Vector3 = origin + Vector3.DOWN * foot_probe_distance
     var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(origin, destination, foot_collision_mask)
+    var parent_body: CollisionObject3D = get_parent() as CollisionObject3D
+    if parent_body != null:
+        query.exclude = [parent_body.get_rid()]
     var world: World3D = get_world_3d()
     if world == null:
         return
