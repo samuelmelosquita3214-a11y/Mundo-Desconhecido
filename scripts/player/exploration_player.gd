@@ -382,7 +382,7 @@ func _try_automatic_parkour() -> bool:
                 return true
 
     if (
-        Input.is_action_pressed("sprint")
+        _is_sprinting()
         and _wall_run_remaining <= 0.0
     ):
         var wall_candidate: Dictionary = traversal_detector.find_wall_run_candidate(direction)
@@ -447,7 +447,7 @@ func _apply_horizontal_physics(delta: float) -> void:
         var walk_run_blend: float = clampf((input_strength - 0.25) / 0.30, 0.0, 1.0)
         var target_speed: float = (
             movement_config.sprint_speed
-            if Input.is_action_pressed("sprint")
+            if _is_sprinting()
             else lerpf(movement_config.walk_speed, movement_config.run_speed, walk_run_blend)
         )
         var target_velocity: Vector3 = direction * target_speed
