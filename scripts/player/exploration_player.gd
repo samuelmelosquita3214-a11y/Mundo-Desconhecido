@@ -78,16 +78,19 @@ func _ready() -> void:
     _camera_yaw = rotation.y
     _sync_camera_rotation()
 
+func apply_touch_camera_motion(relative_motion: Vector2) -> void:
+    _camera_yaw -= relative_motion.x * mouse_sensitivity
+    _camera_pitch = clampf(
+        _camera_pitch - relative_motion.y * mouse_sensitivity,
+        minimum_camera_pitch,
+        maximum_camera_pitch
+    )
+    _sync_camera_rotation()
+
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventMouseMotion and camera_pivot != null:
         var motion: InputEventMouseMotion = event as InputEventMouseMotion
-        _camera_yaw -= motion.relative.x * mouse_sensitivity
-        _camera_pitch = clampf(
-            _camera_pitch - motion.relative.y * mouse_sensitivity,
-            minimum_camera_pitch,
-            maximum_camera_pitch
-        )
-        _sync_camera_rotation()
+        apply_touch_camera_motion(motion.relative)
     elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
         Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
