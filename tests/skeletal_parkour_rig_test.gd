@@ -197,6 +197,34 @@ func _run_tests() -> void:
                 pelvis_passing.y > pelvis_double_support.y,
                 "A pelve deve subir suavemente durante a fase de passing."
             )
+    if player != null:
+        var gait_names: Array[StringName] = [&"parkour/walk", &"parkour/run", &"parkour/sprint"]
+        var knee_bones: Array[StringName] = [&"LeftLowerLeg", &"RightLowerLeg"]
+        for gait_name: StringName in gait_names:
+            var gait_animation: Animation = player.get_animation(gait_name)
+            for knee_bone: StringName in knee_bones:
+                var knee_path: String = "Skeleton3D:" + String(knee_bone)
+                var found_knee_track: bool = false
+                for track_index: int in range(gait_animation.get_track_count()):
+                    if String(gait_animation.track_get_path(track_index)) != knee_path:
+                        continue
+                    found_knee_track = true
+                    for key_index: int in range(gait_animation.track_get_key_count(track_index)):
+                        var knee_key: Quaternion = gait_animation.track_get_key_value(track_index, key_index)
+                        var posterior_direction: Vector3 = knee_key * Vector3.DOWN
+                        _expect(
+                            posterior_direction.z >= -0.0001
+                            and knee_key.get_angle() <= deg_to_rad(135.0),
+                            "%s/%s não pode inverter nem hiperestender o joelho." % [
+                                String(gait_name),
+                                String(knee_bone)
+                            ]
+                        )
+                _expect(
+                    found_knee_track,
+                    "%s deve conter a trilha %s." % [String(gait_name), String(knee_bone)]
+                )
+
     _expect(
         state_machine != null and state_machine.has_node("RailRun"),
         "O AnimationTree deve possuir um estado específico para Rail Run."
