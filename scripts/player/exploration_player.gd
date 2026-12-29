@@ -65,7 +65,7 @@ var _parkour_time: float = 0.0
 var _parkour_duration: float = 0.0
 var _parkour_start: Vector3 = Vector3.ZERO
 var _parkour_target: Vector3 = Vector3.ZERO
-var _parkour_arc: float = 0.0
+var _parkour_clearance_height: float = 0.0
 var _parkour_kind: StringName = &""
 var _roll_remaining: float = 0.0
 var _roll_direction: Vector3 = Vector3.ZERO
@@ -242,7 +242,7 @@ func _try_start_parkour() -> bool:
     _parkour_time = 0.0
     _parkour_kind = &"vault" if obstacle_height <= vault_max_height else &"mantle"
     _parkour_duration = vault_duration if _parkour_kind == &"vault" else mantle_duration
-    _parkour_arc = 0.95 + obstacle_height * 0.55
+    _parkour_clearance_height = top_position.y + 0.98
     _set_movement_state(
         MovementState.VAULT if _parkour_kind == &"vault" else MovementState.MANTLE
     )
@@ -253,9 +253,30 @@ func _try_start_parkour() -> bool:
 func _update_parkour_motion(delta: float) -> void:
     _parkour_time = minf(_parkour_time + delta, _parkour_duration)
     var progress: float = clampf(_parkour_time / maxf(_parkour_duration, 0.01), 0.0, 1.0)
-    var eased_progress: float = progress * progress * (3.0 - 2.0 * progress)
-    var desired_position: Vector3 = _parkour_start.lerp(_parkour_target, eased_progress)
-    desired_position.y += sin(progress * PI) * _parkour_arc
+    var desired_position: Vector3
+    var high_start: Vector3 = Vector3(
+        _parkour_start.x,
+        _parkour_clearance_height,
+        _parkour_start.z
+    )
+    var high_end: Vector3 = Vector3(
+        _parkour_target.x,
+        _parkour_clearance_height,
+        _parkour_target.z
+    )
+
+    if progress < 0.22:
+        var lift_progress: float = progress / 0.22
+        var eased_lift: float = lift_progress * lift_progress * (3.0 - 2.0 * lift_progress)
+        desired_position = _parkour_start.lerp(high_start, eased_lift)
+    elif progress < 0.78:
+        var travel_progress: float = (progress - 0.22) / 0.56
+        desired_position = high_start.lerp(high_end, travel_progress)
+    else:
+        var drop_progress: float = (progress - 0.78) / 0.22
+        var eased_drop: float = drop_progress * drop_progress * (3.0 - 2.0 * drop_progress)
+        desired_position = high_end.lerp(_parkour_target, eased_drop)
+
     var motion: Vector3 = desired_position - global_position
     var collision: KinematicCollision3D = move_and_collide(motion)
     if collision != null:
