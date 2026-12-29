@@ -23,7 +23,7 @@ func _gui_input(event: InputEvent) -> void:
         var touch: InputEventScreenTouch = event as InputEventScreenTouch
         if touch.pressed and _touch_index == -1 and _mouse_active == false:
             _touch_index = touch.index
-            _set_stick_position(touch.position)
+            _set_stick_position(_viewport_to_local(touch.position))
             accept_event()
         elif not touch.pressed and touch.index == _touch_index:
             _touch_index = -1
@@ -32,21 +32,24 @@ func _gui_input(event: InputEvent) -> void:
     elif event is InputEventScreenDrag:
         var drag: InputEventScreenDrag = event as InputEventScreenDrag
         if drag.index == _touch_index:
-            _set_stick_position(drag.position)
+            _set_stick_position(_viewport_to_local(drag.position))
             accept_event()
     elif event is InputEventMouseButton:
         var mouse_button: InputEventMouseButton = event as InputEventMouseButton
         if mouse_button.button_index == MOUSE_BUTTON_LEFT:
             _mouse_active = mouse_button.pressed
             if _mouse_active:
-                _set_stick_position(mouse_button.position)
+                _set_stick_position(_viewport_to_local(mouse_button.position))
             else:
                 _reset_stick()
             accept_event()
     elif event is InputEventMouseMotion and _mouse_active:
         var mouse_motion: InputEventMouseMotion = event as InputEventMouseMotion
-        _set_stick_position(mouse_motion.position)
+        _set_stick_position(_viewport_to_local(mouse_motion.position))
         accept_event()
+
+func _viewport_to_local(viewport_position: Vector2) -> Vector2:
+    return get_global_transform_with_canvas().affine_inverse() * viewport_position
 
 func _set_stick_position(pointer_position: Vector2) -> void:
     var center: Vector2 = size * 0.5
