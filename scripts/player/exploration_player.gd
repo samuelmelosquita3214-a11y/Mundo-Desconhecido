@@ -352,11 +352,11 @@ func _try_grab_ledge(direction: Vector3) -> bool:
     if wall_hit.is_empty():
         return false
 
-    var wall_normal: Vector3 = wall_hit.get("normal", Vector3.ZERO) as Vector3
+    var wall_normal: Vector3 = wall_hit.get("normal", Vector3.ZERO)
     if wall_normal.length_squared() < 0.5 or absf(wall_normal.dot(Vector3.UP)) > 0.25:
         return false
 
-    var wall_position: Vector3 = wall_hit.get("position", Vector3.ZERO) as Vector3
+    var wall_position: Vector3 = wall_hit.get("position", Vector3.ZERO)
     var top_ray_start: Vector3 = (
         wall_position
         + horizontal_direction * ledge_top_forward_offset
@@ -371,11 +371,11 @@ func _try_grab_ledge(direction: Vector3) -> bool:
     if top_hit.is_empty():
         return false
 
-    var top_normal: Vector3 = top_hit.get("normal", Vector3.ZERO) as Vector3
+    var top_normal: Vector3 = top_hit.get("normal", Vector3.ZERO)
     if top_normal.dot(Vector3.UP) < cos(floor_max_angle):
         return false
 
-    var top_position: Vector3 = top_hit.get("position", Vector3.ZERO) as Vector3
+    var top_position: Vector3 = top_hit.get("position", Vector3.ZERO)
     var ledge_height: float = top_position.y - feet_height
     if ledge_height < ledge_min_height or ledge_height > ledge_max_height:
         return false
