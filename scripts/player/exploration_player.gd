@@ -411,7 +411,7 @@ func _begin_traversal(next_state: MovementState, target_position: Vector3, durat
 	_traversal_target = target_position
 	_traversal_duration = maxf(duration, 0.1)
 	_traversal_elapsed = 0.0
-	var arc_height: float = 0.8 if next_state == MovementState.VAULT else 1.25
+	var arc_height: float = 0.8 if next_state == MovementState.VAULT else 1.8
 	_traversal_control = (_traversal_start + _traversal_target) * 0.5 + Vector3.UP * arc_height
 	if (
 		traversal_detector == null
