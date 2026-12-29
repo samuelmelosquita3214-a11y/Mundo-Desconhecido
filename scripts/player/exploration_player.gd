@@ -506,6 +506,11 @@ func _state_name(state: MovementState) -> StringName:
 
 
 func _ensure_input_actions() -> void:
+	_add_key_action(&"move_forward", KEY_W)
+	_add_key_action(&"move_back", KEY_S)
+	_add_key_action(&"move_left", KEY_A)
+	_add_key_action(&"move_right", KEY_D)
+	_add_key_action(&"jump", KEY_SPACE)
 	_add_key_action(&"sprint", KEY_SHIFT)
 	_add_key_action(&"slide", KEY_CTRL)
 	_add_key_action(&"parkour", KEY_E)
