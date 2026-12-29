@@ -19,6 +19,12 @@ var _left_foot_target: Node3D
 var _right_foot_target: Node3D
 var _left_ik: SkeletonIK3D
 var _right_ik: SkeletonIK3D
+var _left_hand_target: Node3D
+var _right_hand_target: Node3D
+var _left_hand_ik: SkeletonIK3D
+var _right_hand_ik: SkeletonIK3D
+var _left_hand_world_target: Vector3 = Vector3.ZERO
+var _right_hand_world_target: Vector3 = Vector3.ZERO
 var _last_state: StringName = &"idle"
 var _last_blend: float = -1.0
 
@@ -28,6 +34,7 @@ func _ready() -> void:
     _build_animation_library()
     _build_animation_tree()
     _build_leg_ik()
+    _build_hand_ik()
 
 
 func _physics_process(_delta: float) -> void:
@@ -37,6 +44,10 @@ func _physics_process(_delta: float) -> void:
     if _left_ik != null and _right_ik != null:
         if _left_ik.influence > 0.01 or _right_ik.influence > 0.01:
             _update_foot_targets(player_body.is_on_floor())
+    if _left_hand_ik != null and _right_hand_ik != null:
+        if _left_hand_ik.influence > 0.01 or _right_hand_ik.influence > 0.01:
+            _left_hand_target.global_position = _left_hand_world_target
+            _right_hand_target.global_position = _right_hand_world_target
 
 
 func update_animation(
@@ -676,6 +687,50 @@ func _transition_time(source: StringName, destination: StringName) -> float:
     if destination == &"Landing":
         return 0.14
     return 0.18
+
+
+func _build_hand_ik() -> void:
+    var targets: Node3D = Node3D.new()
+    targets.name = "HandIKTargets"
+    add_child(targets)
+    _left_hand_target = _make_foot_target(targets, "LeftHandTarget", Vector3(-0.30, 0.8, -0.35))
+    _right_hand_target = _make_foot_target(targets, "RightHandTarget", Vector3(0.30, 0.8, -0.35))
+    _left_hand_ik = _make_leg_solver(
+        "LeftHandIK",
+        &"LeftUpperArm",
+        &"LeftForearm",
+        _left_hand_target,
+        Vector3(-0.35, 0.0, 0.25)
+    )
+    _right_hand_ik = _make_leg_solver(
+        "RightHandIK",
+        &"RightUpperArm",
+        &"RightForearm",
+        _right_hand_target,
+        Vector3(0.35, 0.0, 0.25)
+    )
+    _left_hand_ik.influence = 0.0
+    _right_hand_ik.influence = 0.0
+
+
+func set_mantle_hand_targets(left_world: Vector3, right_world: Vector3, active: bool) -> void:
+    if (
+        _left_hand_target == null
+        or _right_hand_target == null
+        or _left_hand_ik == null
+        or _right_hand_ik == null
+    ):
+        return
+    if active:
+        _left_hand_world_target = left_world
+        _right_hand_world_target = right_world
+        _left_hand_target.global_position = left_world
+        _right_hand_target.global_position = right_world
+        _left_hand_ik.influence = 1.0
+        _right_hand_ik.influence = 1.0
+    else:
+        _left_hand_ik.influence = 0.0
+        _right_hand_ik.influence = 0.0
 
 
 func _build_leg_ik() -> void:
