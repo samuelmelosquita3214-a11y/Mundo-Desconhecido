@@ -18,6 +18,7 @@ class_name PlayerMovementConfig
 @export_range(0.2, 2.0, 0.05) var slide_duration: float = 0.85
 @export_range(0.0, 12.0, 0.25) var slide_friction: float = 3.0
 @export_range(4.0, 28.0, 0.5) var slide_acceleration: float = 18.0
+@export_range(0.1, 0.6, 0.05) var slide_acceleration_duration: float = 0.30
 @export_range(1.0, 16.0, 0.25) var slide_entry_speed: float = 8.0
 
 @export_group("Parkour automático")
