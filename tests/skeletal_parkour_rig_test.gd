@@ -26,9 +26,24 @@ func _run_tests() -> void:
     _expect(skeleton != null, "O rig deve construir um Skeleton3D.")
     _expect(skeleton != null and skeleton.get_bone_count() >= 17, "A hierarquia deve conter os ossos do tronco, braços e pernas.")
     _expect(player != null, "O rig deve construir um AnimationPlayer.")
-    _expect(player != null and player.has_animation("parkour/idle"), "A animação IDLE deve estar registrada.")
-    _expect(player != null and player.has_animation("parkour/sprint"), "A animação SPRINT deve estar registrada.")
-    _expect(player != null and player.has_animation("parkour/vault"), "A animação VAULT deve estar registrada.")
+    var required_animations: Array[StringName] = [
+        &"parkour/idle",
+        &"parkour/walk",
+        &"parkour/run",
+        &"parkour/sprint",
+        &"parkour/slide",
+        &"parkour/jump",
+        &"parkour/fall",
+        &"parkour/vault",
+        &"parkour/mantle",
+        &"parkour/wall_run",
+        &"parkour/landing"
+    ]
+    for animation_name: StringName in required_animations:
+        _expect(
+            player != null and player.has_animation(animation_name),
+            "A animação %s deve estar registrada." % String(animation_name)
+        )
     _expect(tree != null and tree.active, "O AnimationTree deve estar ativo.")
     _expect(rig.get_node_or_null("Skeleton3D/LeftLegIK") is SkeletonIK3D, "A perna esquerda deve ter solver IK.")
     _expect(rig.get_node_or_null("Skeleton3D/RightLegIK") is SkeletonIK3D, "A perna direita deve ter solver IK.")
