@@ -29,6 +29,7 @@ enum MovementState {
 
 var _state: MovementState = MovementState.IDLE
 var _slide_remaining: float = 0.0
+var _slide_direction: Vector3 = Vector3.ZERO
 var _auto_parkour_probe_remaining: float = 0.0
 var _auto_parkour_cooldown: float = 0.0
 var _wall_run_remaining: float = 0.0
@@ -349,10 +350,17 @@ func _apply_horizontal_physics(delta: float) -> void:
 		var wall_speed: float = maxf(horizontal.length(), movement_config.sprint_speed * 0.82)
 		horizontal = _wall_run_direction * wall_speed
 	elif _state == MovementState.SLIDE:
-		horizontal = horizontal.move_toward(
-			Vector3.ZERO,
-			movement_config.slide_friction * delta
-		)
+		var slide_target: Vector3 = _slide_direction * movement_config.slide_entry_speed
+		if horizontal.dot(_slide_direction) < movement_config.slide_entry_speed:
+			horizontal = horizontal.move_toward(
+				slide_target,
+				movement_config.slide_acceleration * delta
+			)
+		else:
+			horizontal = horizontal.move_toward(
+				Vector3.ZERO,
+				movement_config.slide_friction * delta
+			)
 	elif _state == MovementState.VAULT or _state == MovementState.MANTLE:
 		var traversal_speed: float = movement_config.sprint_speed
 		if direction.length_squared() > 0.001:
@@ -403,17 +411,13 @@ func _get_movement_direction() -> Vector3:
 func _begin_slide(input_direction: Vector3 = Vector3.ZERO) -> void:
 	_slide_remaining = movement_config.slide_duration
 	var horizontal: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
-	if horizontal.length() < movement_config.slide_entry_speed:
-		var slide_direction: Vector3 = horizontal.normalized()
-		if slide_direction.length_squared() < 0.001:
-			slide_direction = Vector3(input_direction.x, 0.0, input_direction.z).normalized()
-		if slide_direction.length_squared() < 0.001:
-			slide_direction = -global_basis.z
-			slide_direction.y = 0.0
-			slide_direction = slide_direction.normalized()
-		horizontal = slide_direction * movement_config.slide_entry_speed
-	velocity.x = horizontal.x
-	velocity.z = horizontal.z
+	_slide_direction = horizontal.normalized()
+	if _slide_direction.length_squared() < 0.001:
+		_slide_direction = Vector3(input_direction.x, 0.0, input_direction.z).normalized()
+	if _slide_direction.length_squared() < 0.001:
+		_slide_direction = -global_basis.z
+		_slide_direction.y = 0.0
+		_slide_direction = _slide_direction.normalized()
 	_apply_slide_collision()
 	_set_state(MovementState.SLIDE)
 
@@ -545,6 +549,7 @@ func _restore_standing_collision() -> void:
 	collision_shape.shape = _standing_shape
 	collision_shape.position = _standing_collision_position
 	if _state == MovementState.SLIDE:
+		_slide_direction = Vector3.ZERO
 		_set_state(MovementState.RUN if Vector2(velocity.x, velocity.z).length() > 0.2 else MovementState.IDLE)
 
 
@@ -682,6 +687,7 @@ func reset_test_position() -> void:
 	velocity = Vector3.ZERO
 	_pending_camera_look = Vector2.ZERO
 	_slide_remaining = 0.0
+	_slide_direction = Vector3.ZERO
 	_auto_parkour_probe_remaining = 0.0
 	_auto_parkour_cooldown = 0.0
 	_wall_run_remaining = 0.0
