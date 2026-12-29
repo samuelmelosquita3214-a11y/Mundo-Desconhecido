@@ -257,7 +257,7 @@ func _update_state_logic(_delta: float) -> void:
 			_begin_traversal(MovementState.MANTLE, Vector3(candidate.get("target", global_position)), float(candidate.get("duration", 0.62)))
 			return
 		if obstacle_type == TraversalDetector.ObstacleType.VAULT:
-			_begin_traversal(MovementState.VAULT, candidate.get("target", global_position) as Vector3, float(candidate.get("duration", 0.42)))
+			_begin_traversal(MovementState.VAULT, Vector3(candidate.get("target", global_position)), float(candidate.get("duration", 0.42)))
 			return
 		if obstacle_type == TraversalDetector.ObstacleType.SLIDE and is_on_floor():
 			_begin_slide(direction)
