@@ -53,7 +53,7 @@
 O personagem desta versão usa pivôs `Node3D` procedurais, não um `Skeleton3D` com `SkeletonIK3D` ou `AnimationTree`. A correção de joelhos é aplicada diretamente no pivô da articulação:
 
 - Frente do personagem: eixo local `-Z`.
-- Flexão dos joelhos: rotação negativa em `X`, limitada a 135 graus.
+- Flexão dos joelhos: rotação positiva em `X`, que leva a canela para a frente (`-Z`), limitada a 135 graus.
 - Mudanças de pose: interpolação de quaternions com `slerp()`; deslocamento vertical do quadril suavizado com `lerp()`.
 
 Checklist adicional:
