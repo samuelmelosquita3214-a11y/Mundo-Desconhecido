@@ -90,6 +90,15 @@ def redact(source: str) -> str:
         result = pattern.sub(replacement, result)
     return result
 
+def sanitize_bytes(data: bytes) -> bytes:
+    try:
+        source = data.decode("utf-8")
+    except UnicodeDecodeError:
+        return data
+    if "\\x00" in source:
+        return data
+    return redact(source).encode("utf-8")
+
 def read_limited(path: Path, limit: int) -> bytes:
     with path.open("rb") as stream:
         data = stream.read(limit + 1)
@@ -313,12 +322,7 @@ def create_archive(destination: Path, files: list[ProjectFile], root: Path, file
                 original_data = read_limited(item.path, file_limit)
                 if sha256_bytes(original_data) != item.sha256:
                     raise RuntimeError(f"Arquivo mudou durante a geração: {item.relative}")
-                data = original_data
-                if item.path.suffix.lower() in TEXT_SUFFIXES or item.path.name in {".gitignore", "project.godot"}:
-                    try:
-                        data = redact(data.decode("utf-8")).encode("utf-8")
-                    except UnicodeDecodeError:
-                        pass
+                data = sanitize_bytes(original_data)
                 total_uncompressed_bytes += len(data)
                 if total_uncompressed_bytes > MAX_ARCHIVE_BYTES:
                     raise RuntimeError(
