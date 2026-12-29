@@ -71,6 +71,17 @@ func _run_tests() -> void:
         _expect(fall_animation.loop_mode == Animation.LOOP_LINEAR, "A queda deve manter uma pose cíclica suave.")
         _expect(wall_animation.loop_mode == Animation.LOOP_LINEAR, "Wall Run deve repetir o ciclo de passadas.")
         _expect(rail_animation.loop_mode == Animation.LOOP_LINEAR, "Rail Run deve repetir o ciclo de equilíbrio.")
+        for loop_animation: Animation in [fall_animation, wall_animation, rail_animation]:
+            for track_index: int in range(loop_animation.get_track_count()):
+                var first_pose: Variant = loop_animation.track_get_key_value(track_index, 0)
+                var last_pose: Variant = loop_animation.track_get_key_value(
+                    track_index,
+                    loop_animation.track_get_key_count(track_index) - 1
+                )
+                _expect(
+                    first_pose == last_pose,
+                    "Ciclos de Fall/Wall Run/Rail Run devem fechar sem salto entre último e primeiro quadro."
+                )
         for one_shot_name: StringName in [
             &"parkour/slide",
             &"parkour/jump",
