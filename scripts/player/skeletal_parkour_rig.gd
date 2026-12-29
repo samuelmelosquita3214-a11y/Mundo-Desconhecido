@@ -10,10 +10,6 @@ class_name SkeletalParkourRig
 @export_range(0.5, 5.0, 0.1) var walk_speed: float = 3.0
 @export_range(3.0, 9.0, 0.1) var run_speed: float = 6.5
 @export_range(5.0, 14.0, 0.1) var sprint_speed: float = 9.5
-@export_group("Proporções do personagem")
-@export_range(0.85, 1.15, 0.01) var torso_width: float = 1.0
-@export_range(0.85, 1.15, 0.01) var shoulder_width: float = 1.0
-@export_range(0.85, 1.15, 0.01) var limb_volume: float = 1.0
 
 var _skeleton: Skeleton3D
 var _animation_player: AnimationPlayer
@@ -176,36 +172,11 @@ func _build_skeleton() -> void:
     _attach_capsule(&"RightLowerLeg", "RightShinMesh", Vector3(0.0, -0.17, 0.0), 0.08, 0.38, Color(0.82, 0.58, 0.34))
     _attach_box(&"RightFoot", "RightBoot", Vector3(0.0, -0.035, -0.08), Vector3(0.17, 0.12, 0.28), Color(0.10, 0.12, 0.14))
 
-    # Volumes anatômicos sobrepostos para unir visualmente as peças do rig.
-    var skin_color: Color = Color(0.82, 0.58, 0.34)
-    var cloth_color: Color = Color(0.12, 0.25, 0.36)
-    var boot_color: Color = Color(0.10, 0.12, 0.14)
-    _attach_ellipsoid(&"Hips", "PelvisAnatomy", Vector3(0.0, -0.015, 0.0), Vector3(0.34, 0.19, 0.235) * torso_width, cloth_color)
-    _attach_ellipsoid(&"Spine", "AbdomenAnatomy", Vector3(0.0, 0.09, 0.0), Vector3(0.205, 0.245, 0.155) * torso_width, cloth_color)
-    _attach_ellipsoid(&"Chest", "ChestAnatomy", Vector3(0.0, 0.105, 0.0), Vector3(0.285, 0.245, 0.19) * torso_width, cloth_color)
-    _attach_ellipsoid(&"LeftShoulder", "LeftDeltoid", Vector3(-0.015, -0.015, 0.0), Vector3(0.125, 0.14, 0.13) * shoulder_width, skin_color)
-    _attach_ellipsoid(&"RightShoulder", "RightDeltoid", Vector3(0.015, -0.015, 0.0), Vector3(0.125, 0.14, 0.13) * shoulder_width, skin_color)
-    _attach_ellipsoid(&"LeftUpperArm", "LeftBicepsVolume", Vector3(0.0, -0.16, 0.0), Vector3(0.092, 0.205, 0.09) * limb_volume, skin_color)
-    _attach_ellipsoid(&"RightUpperArm", "RightBicepsVolume", Vector3(0.0, -0.16, 0.0), Vector3(0.092, 0.205, 0.09) * limb_volume, skin_color)
-    _attach_ellipsoid(&"LeftForearm", "LeftForearmVolume", Vector3(0.0, -0.15, 0.0), Vector3(0.078, 0.19, 0.075) * limb_volume, skin_color)
-    _attach_ellipsoid(&"RightForearm", "RightForearmVolume", Vector3(0.0, -0.15, 0.0), Vector3(0.078, 0.19, 0.075) * limb_volume, skin_color)
-    _attach_ellipsoid(&"LeftForearm", "LeftPalm", Vector3(0.0, -0.335, -0.012), Vector3(0.075, 0.095, 0.045), skin_color)
-    _attach_ellipsoid(&"RightForearm", "RightPalm", Vector3(0.0, -0.335, -0.012), Vector3(0.075, 0.095, 0.045), skin_color)
-    _attach_ellipsoid(&"LeftLowerLeg", "LeftKneecap", Vector3(0.0, -0.015, -0.055), Vector3(0.083, 0.105, 0.075), skin_color)
-    _attach_ellipsoid(&"RightLowerLeg", "RightKneecap", Vector3(0.0, -0.015, -0.055), Vector3(0.083, 0.105, 0.075), skin_color)
-    _attach_ellipsoid(&"LeftLowerLeg", "LeftCalfVolume", Vector3(0.0, -0.19, 0.035), Vector3(0.092, 0.205, 0.095) * limb_volume, skin_color)
-    _attach_ellipsoid(&"RightLowerLeg", "RightCalfVolume", Vector3(0.0, -0.19, 0.035), Vector3(0.092, 0.205, 0.095) * limb_volume, skin_color)
-    _attach_ellipsoid(&"LeftFoot", "LeftBootUpper", Vector3(0.0, -0.035, -0.10), Vector3(0.095, 0.075, 0.17), boot_color)
-    _attach_ellipsoid(&"RightFoot", "RightBootUpper", Vector3(0.0, -0.035, -0.10), Vector3(0.095, 0.075, 0.17), boot_color)
-
-    # Face voltado para -Z, mantendo a convenção frontal do personagem.
-    _attach_ellipsoid(&"Head", "Nose", Vector3(0.0, -0.015, -0.145), Vector3(0.035, 0.045, 0.045), skin_color)
-    _attach_ellipsoid(&"Head", "LeftEar", Vector3(-0.155, 0.0, 0.0), Vector3(0.035, 0.065, 0.045), skin_color)
-    _attach_ellipsoid(&"Head", "RightEar", Vector3(0.155, 0.0, 0.0), Vector3(0.035, 0.065, 0.045), skin_color)
-    _attach_ellipsoid(&"Head", "LeftEyeWhite", Vector3(-0.058, 0.035, -0.132), Vector3(0.025, 0.018, 0.012), Color(0.94, 0.92, 0.84))
-    _attach_ellipsoid(&"Head", "RightEyeWhite", Vector3(0.058, 0.035, -0.132), Vector3(0.025, 0.018, 0.012), Color(0.94, 0.92, 0.84))
-    _attach_ellipsoid(&"Head", "LeftPupil", Vector3(-0.058, 0.035, -0.145), Vector3(0.010, 0.012, 0.008), Color(0.12, 0.09, 0.07))
-    _attach_ellipsoid(&"Head", "RightPupil", Vector3(0.058, 0.035, -0.145), Vector3(0.010, 0.012, 0.008), Color(0.12, 0.09, 0.07))
+    # Ombros e mãos simples completam a silhueta funcional sem detalhes cosméticos.
+    _attach_capsule(&"LeftShoulder", "LeftDeltoid", Vector3(-0.045, -0.025, 0.0), 0.085, 0.20, Color(0.82, 0.58, 0.34))
+    _attach_capsule(&"RightShoulder", "RightDeltoid", Vector3(0.045, -0.025, 0.0), 0.085, 0.20, Color(0.82, 0.58, 0.34))
+    _attach_sphere(&"LeftForearm", "LeftHand", Vector3(0.0, -0.30, -0.01), 0.065, Color(0.82, 0.58, 0.34))
+    _attach_sphere(&"RightForearm", "RightHand", Vector3(0.0, -0.30, -0.01), 0.065, Color(0.82, 0.58, 0.34))
 
 
 func _add_bone(bone_name: StringName, parent_index: int, rest_position: Vector3) -> void:
