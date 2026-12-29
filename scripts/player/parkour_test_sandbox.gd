@@ -42,12 +42,12 @@ func _build_vault_obstacle() -> void:
 func _build_mantle_platform() -> void:
     _create_box(
         "MantlePlatform",
-        Vector3(0.0, FLOOR_Y + 1.85, -12.0),
+        Vector3(0.0, FLOOR_Y + 1.7, -12.0),
         Vector3(4.0, 1.8, 1.2),
         Color(0.30, 0.53, 0.72),
         true
     )
-    _create_label("MANTLE  |  AÇÃO (E)", Vector3(0.0, FLOOR_Y + 2.95, -12.0))
+    _create_label("MANTLE  |  AÇÃO (E)", Vector3(0.0, FLOOR_Y + 2.55, -12.0))
 
 
 func _build_wall_run_lane() -> void:
