@@ -11,7 +11,9 @@ Projeto de exploração 3D em Godot 4. A fase atual está dedicada exclusivament
 ## Sistemas de mapa existentes
 - Terreno procedural contínuo entre limites das regiões.
 - Quatro famílias ambientais: pradarias, florestas, terras secas e áreas elevadas.
-- Relevo com ondulações e elevações.
+- Relevo com ondulações, colinas e cadeias de montanhas procedurais.
+- Um rio sinuoso com leito rebaixado, gerado por coordenadas globais para continuar entre regiões.
+- Lagos ocasionais com pequenas bacias naturais; as depressões são calculadas também nas regiões vizinhas para evitar degraus nas bordas.
 - Pedras e ruínas com colisão.
 - Vegetação agrupada com MultiMesh por região.
 - Pontos de interesse em algumas regiões; aproximar-se de uma ruína revela a indicação “LOCAL DESCOBERTO” e emite o sinal point_of_interest_discovered.
@@ -19,6 +21,7 @@ Projeto de exploração 3D em Godot 4. A fase atual está dedicada exclusivament
 
 ## Streaming e desempenho
 - Uma região vizinha é criada por quadro por padrão.
+- Resolução padrão de terreno: 24 divisões por lado, com ajuste no inspetor.
 - A região central é criada imediatamente para evitar iniciar sem terreno sob o jogador.
 - Regiões fora da área necessária são removidas.
 - Renderizador Compatibility para ampliar a compatibilidade com dispositivos móveis.
