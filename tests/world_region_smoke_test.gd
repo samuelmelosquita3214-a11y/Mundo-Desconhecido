@@ -130,6 +130,13 @@ func _run_tests() -> void:
         root.add_child(manager)
 
         var world_bounds := manager.get_node_or_null("WorldBounds") as Node3D
+        var move_forward_event_count: int = InputMap.action_get_events(&"move_forward").size()
+        manager.call("_add_key_action", &"move_forward", KEY_W)
+        manager.call("_add_key_action", &"move_forward", KEY_W)
+        _expect(
+            InputMap.action_get_events(&"move_forward").size() == move_forward_event_count,
+            "Reinicializar o mapeamento não deve duplicar atalhos de teclado."
+        )
         _expect(world_bounds != null, "O mundo deve criar limites físicos.")
         if world_bounds != null:
             _expect(world_bounds.get_child_count() == 4, "O mundo deve possuir quatro paredes de limite.")
