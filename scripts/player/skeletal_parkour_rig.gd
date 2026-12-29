@@ -10,6 +10,10 @@ class_name SkeletalParkourRig
 @export_range(0.5, 5.0, 0.1) var walk_speed: float = 3.0
 @export_range(3.0, 9.0, 0.1) var run_speed: float = 6.5
 @export_range(5.0, 14.0, 0.1) var sprint_speed: float = 9.5
+@export_group("Proporções do personagem")
+@export_range(0.85, 1.15, 0.01) var torso_width: float = 1.0
+@export_range(0.85, 1.15, 0.01) var shoulder_width: float = 1.0
+@export_range(0.85, 1.15, 0.01) var limb_volume: float = 1.0
 
 var _skeleton: Skeleton3D
 var _animation_player: AnimationPlayer
@@ -172,6 +176,37 @@ func _build_skeleton() -> void:
     _attach_capsule(&"RightLowerLeg", "RightShinMesh", Vector3(0.0, -0.17, 0.0), 0.08, 0.38, Color(0.82, 0.58, 0.34))
     _attach_box(&"RightFoot", "RightBoot", Vector3(0.0, -0.035, -0.08), Vector3(0.17, 0.12, 0.28), Color(0.10, 0.12, 0.14))
 
+    # Volumes anatômicos sobrepostos para unir visualmente as peças do rig.
+    var skin_color: Color = Color(0.82, 0.58, 0.34)
+    var cloth_color: Color = Color(0.12, 0.25, 0.36)
+    var boot_color: Color = Color(0.10, 0.12, 0.14)
+    _attach_ellipsoid(&"Hips", "PelvisAnatomy", Vector3(0.0, -0.015, 0.0), Vector3(0.34, 0.19, 0.235) * torso_width, cloth_color)
+    _attach_ellipsoid(&"Spine", "AbdomenAnatomy", Vector3(0.0, 0.09, 0.0), Vector3(0.205, 0.245, 0.155) * torso_width, cloth_color)
+    _attach_ellipsoid(&"Chest", "ChestAnatomy", Vector3(0.0, 0.105, 0.0), Vector3(0.285, 0.245, 0.19) * torso_width, cloth_color)
+    _attach_ellipsoid(&"LeftShoulder", "LeftDeltoid", Vector3(-0.015, -0.015, 0.0), Vector3(0.125, 0.14, 0.13) * shoulder_width, skin_color)
+    _attach_ellipsoid(&"RightShoulder", "RightDeltoid", Vector3(0.015, -0.015, 0.0), Vector3(0.125, 0.14, 0.13) * shoulder_width, skin_color)
+    _attach_ellipsoid(&"LeftUpperArm", "LeftBicepsVolume", Vector3(0.0, -0.16, 0.0), Vector3(0.092, 0.205, 0.09) * limb_volume, skin_color)
+    _attach_ellipsoid(&"RightUpperArm", "RightBicepsVolume", Vector3(0.0, -0.16, 0.0), Vector3(0.092, 0.205, 0.09) * limb_volume, skin_color)
+    _attach_ellipsoid(&"LeftForearm", "LeftForearmVolume", Vector3(0.0, -0.15, 0.0), Vector3(0.078, 0.19, 0.075) * limb_volume, skin_color)
+    _attach_ellipsoid(&"RightForearm", "RightForearmVolume", Vector3(0.0, -0.15, 0.0), Vector3(0.078, 0.19, 0.075) * limb_volume, skin_color)
+    _attach_ellipsoid(&"LeftForearm", "LeftPalm", Vector3(0.0, -0.335, -0.012), Vector3(0.075, 0.095, 0.045), skin_color)
+    _attach_ellipsoid(&"RightForearm", "RightPalm", Vector3(0.0, -0.335, -0.012), Vector3(0.075, 0.095, 0.045), skin_color)
+    _attach_ellipsoid(&"LeftLowerLeg", "LeftKneecap", Vector3(0.0, -0.015, -0.055), Vector3(0.083, 0.105, 0.075), skin_color)
+    _attach_ellipsoid(&"RightLowerLeg", "RightKneecap", Vector3(0.0, -0.015, -0.055), Vector3(0.083, 0.105, 0.075), skin_color)
+    _attach_ellipsoid(&"LeftLowerLeg", "LeftCalfVolume", Vector3(0.0, -0.19, 0.035), Vector3(0.092, 0.205, 0.095) * limb_volume, skin_color)
+    _attach_ellipsoid(&"RightLowerLeg", "RightCalfVolume", Vector3(0.0, -0.19, 0.035), Vector3(0.092, 0.205, 0.095) * limb_volume, skin_color)
+    _attach_ellipsoid(&"LeftFoot", "LeftBootUpper", Vector3(0.0, -0.035, -0.10), Vector3(0.095, 0.075, 0.17), boot_color)
+    _attach_ellipsoid(&"RightFoot", "RightBootUpper", Vector3(0.0, -0.035, -0.10), Vector3(0.095, 0.075, 0.17), boot_color)
+
+    # Face voltado para -Z, mantendo a convenção frontal do personagem.
+    _attach_ellipsoid(&"Head", "Nose", Vector3(0.0, -0.015, -0.145), Vector3(0.035, 0.045, 0.045), skin_color)
+    _attach_ellipsoid(&"Head", "LeftEar", Vector3(-0.155, 0.0, 0.0), Vector3(0.035, 0.065, 0.045), skin_color)
+    _attach_ellipsoid(&"Head", "RightEar", Vector3(0.155, 0.0, 0.0), Vector3(0.035, 0.065, 0.045), skin_color)
+    _attach_ellipsoid(&"Head", "LeftEyeWhite", Vector3(-0.058, 0.035, -0.132), Vector3(0.025, 0.018, 0.012), Color(0.94, 0.92, 0.84))
+    _attach_ellipsoid(&"Head", "RightEyeWhite", Vector3(0.058, 0.035, -0.132), Vector3(0.025, 0.018, 0.012), Color(0.94, 0.92, 0.84))
+    _attach_ellipsoid(&"Head", "LeftPupil", Vector3(-0.058, 0.035, -0.145), Vector3(0.010, 0.012, 0.008), Color(0.12, 0.09, 0.07))
+    _attach_ellipsoid(&"Head", "RightPupil", Vector3(0.058, 0.035, -0.145), Vector3(0.010, 0.012, 0.008), Color(0.12, 0.09, 0.07))
+
 
 func _add_bone(bone_name: StringName, parent_index: int, rest_position: Vector3) -> void:
     _skeleton.add_bone(bone_name)
@@ -222,6 +257,28 @@ func _attach_sphere(
     attachment.add_child(mesh_instance)
 
 
+func _attach_ellipsoid(
+    bone_name: StringName,
+    node_name: String,
+    local_position: Vector3,
+    dimensions: Vector3,
+    color: Color
+) -> void:
+    var attachment: BoneAttachment3D = _make_attachment(bone_name, node_name)
+    var mesh_instance: MeshInstance3D = MeshInstance3D.new()
+    mesh_instance.name = "Mesh"
+    var mesh: SphereMesh = SphereMesh.new()
+    mesh.radius = 0.5
+    mesh.height = 1.0
+    mesh.radial_segments = 16
+    mesh.rings = 8
+    mesh_instance.mesh = mesh
+    mesh_instance.position = local_position
+    mesh_instance.scale = dimensions * 2.0
+    mesh_instance.material_override = _material(color)
+    attachment.add_child(mesh_instance)
+
+
 func _attach_box(
     bone_name: StringName,
     node_name: String,
@@ -261,9 +318,9 @@ func _build_animation_library() -> void:
     var library: AnimationLibrary = AnimationLibrary.new()
     var definitions: Dictionary = {
         "idle": {"loop": true, "spine": 0.025, "arm": 0.025, "leg": 0.015, "knee": 0.06},
-        "walk": {"loop": true, "spine": 0.045, "arm": 0.34, "leg": 0.42, "knee": 0.42},
-        "run": {"loop": true, "spine": 0.15, "arm": 0.66, "leg": 0.74, "knee": 1.50},
-        "sprint": {"loop": true, "spine": 0.20, "arm": 0.82, "leg": 0.92, "knee": 1.75},
+        "walk": {"loop": true, "spine": 0.075, "arm": 0.36, "leg": 0.38, "knee": 0.48},
+        "run": {"loop": true, "spine": 0.235, "arm": 0.70, "leg": 0.68, "knee": 1.48},
+        "sprint": {"loop": true, "spine": 0.285, "arm": 0.84, "leg": 0.78, "knee": 1.70},
         "slide": {"loop": false, "spine": -0.48, "arm": 0.18, "leg": 0.44, "knee": 1.12},
         "jump": {"loop": false, "spine": -0.12, "arm": 0.55, "leg": 0.30, "knee": 0.62},
         "fall": {"loop": true, "spine": 0.10, "arm": 0.62, "leg": 0.18, "knee": 0.30},
@@ -314,7 +371,9 @@ func _make_animation(values: Dictionary, animation_name: String) -> Animation:
     _add_rotation_track(animation, &"RightUpperLeg", [0.0, -leg_amount, 0.0, leg_amount, 0.0])
 
     var max_knee_flex: float = deg_to_rad(135.0)
-    var knee_peak: float = clampf(knee_amount, 0.0, max_knee_flex)
+    # Frente do rig = -Z. Rotação negativa em X desloca a canela para +Z,
+    # direção posterior; o módulo permanece entre 2 e 135 graus.
+    var knee_peak: float = clampf(knee_amount, deg_to_rad(2.0), max_knee_flex)
     var left_knee: Array[float] = [
         -minf(knee_peak * 0.08, max_knee_flex),
         -knee_peak,
@@ -340,16 +399,23 @@ func _make_animation(values: Dictionary, animation_name: String) -> Animation:
     _add_rotation_track(animation, &"LeftForearm", [-elbow_flex, -elbow_flex * 0.92, -elbow_flex, -elbow_flex * 0.92, -elbow_flex])
     _add_rotation_track(animation, &"RightForearm", [-elbow_flex, -elbow_flex * 0.92, -elbow_flex, -elbow_flex * 0.92, -elbow_flex])
 
-    var pelvis_twist: float = 0.055 if is_walk_or_run else 0.0
+    var pelvis_twist: float = 0.075 if is_walk_or_run else 0.0
     var chest_twist: float = -pelvis_twist * 0.82
+    var lateral_hip_drop: float = 0.035 if animation_name == "walk" else (0.045 if is_run else 0.0)
     _add_euler_rotation_track(animation, &"Hips", [
         Vector3.ZERO,
-        Vector3(0.0, pelvis_twist, 0.025),
+        Vector3(0.0, pelvis_twist, lateral_hip_drop),
         Vector3.ZERO,
-        Vector3(0.0, -pelvis_twist, -0.025),
+        Vector3(0.0, -pelvis_twist, -lateral_hip_drop),
         Vector3.ZERO
     ])
-    _add_axis_rotation_track(animation, &"Chest", Vector3.UP, [0.0, chest_twist, 0.0, -chest_twist, 0.0])
+    _add_euler_rotation_track(animation, &"Chest", [
+        Vector3(locomotion_spine_amount * 0.16, chest_twist, 0.0),
+        Vector3(locomotion_spine_amount * 0.16, chest_twist, 0.0),
+        Vector3.ZERO,
+        Vector3(-locomotion_spine_amount * 0.16, -chest_twist, 0.0),
+        Vector3(-locomotion_spine_amount * 0.16, -chest_twist, 0.0)
+    ])
     _add_rotation_track(animation, &"Head", [0.0, -locomotion_spine_amount * 0.16, 0.0, locomotion_spine_amount * 0.16, 0.0])
     var idle_breath: float = 0.012 if animation_name == "idle" else 0.0
     _add_position_track(animation, &"Chest", [
