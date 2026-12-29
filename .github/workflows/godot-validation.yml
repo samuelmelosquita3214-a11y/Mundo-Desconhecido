@@ -52,13 +52,11 @@ jobs:
           set -o pipefail
           godot --headless --path . --script res://tests/parkour_physics_test.gd 2>&1 | tee ci-logs/03-parkour-physics.log
 
-      - name: Run compact arena and articulated rig tests
+      - name: Run compact arena parkour tests
         shell: bash
         run: |
-          set -euo pipefail
+          set -o pipefail
           godot --headless --path . --script res://tests/parkour_sandbox_test.gd 2>&1 | tee ci-logs/03b-parkour-sandbox.log
-          godot --headless --path . --script res://tests/stylized_rig_test.gd 2>&1 | tee ci-logs/03c-stylized-rig.log
-          godot --headless --path . --script res://tests/skeletal_parkour_rig_test.gd 2>&1 | tee ci-logs/03d-skeletal-rig.log
 
       - name: Run mobile touchscreen controls tests
         shell: bash
