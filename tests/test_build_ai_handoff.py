@@ -289,6 +289,23 @@ class OutputAndArchiveTests(unittest.TestCase):
             handoff.write_text_atomic(destination, "new report\n")
             self.assertEqual(destination.read_text(encoding="utf-8"), "new report\n")
 
+    def test_archive_rejects_unsafe_entry_paths(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder) / "project"
+            root.mkdir()
+            source = root / "source.txt"
+            source.write_text("safe", encoding="utf-8")
+            stat_result = source.stat()
+            digest = hashlib.sha256(source.read_bytes()).hexdigest()
+            destination = Path(folder) / "existing.zip"
+            destination.write_bytes(b"preserve")
+            for unsafe in ("../escape.txt", "/absolute.txt", "folder\\\\file.txt", "C:/drive.txt", "HANDOFF_MANIFEST.json"):
+                item = handoff.ProjectFile(source, unsafe, stat_result.st_size, digest)
+                with self.subTest(path=unsafe):
+                    with self.assertRaises(RuntimeError):
+                        handoff.create_archive(destination, [item], root, 4096)
+                    self.assertEqual(destination.read_bytes(), b"preserve")
+
     def test_archive_failure_preserves_previous_destination(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder) / "project"
