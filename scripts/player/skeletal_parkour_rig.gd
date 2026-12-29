@@ -272,9 +272,14 @@ func _make_animation(values: Dictionary, animation_name: String) -> Animation:
     # Contra-rotação discreta entre pelve e tórax, com inclinação lateral alternada.
     var pelvis_twist: float = 0.055 if is_walk_or_run else 0.0
     var chest_twist: float = -pelvis_twist * 0.82
-    _add_axis_rotation_track(animation, &"Hips", Vector3.UP, [0.0, pelvis_twist, 0.0, -pelvis_twist, 0.0])
+    _add_euler_rotation_track(animation, &"Hips", [
+        Vector3(0.0, 0.0, 0.0),
+        Vector3(0.0, pelvis_twist, 0.025),
+        Vector3.ZERO,
+        Vector3(0.0, -pelvis_twist, -0.025),
+        Vector3.ZERO
+    ])
     _add_axis_rotation_track(animation, &"Chest", Vector3.UP, [0.0, chest_twist, 0.0, -chest_twist, 0.0])
-    _add_axis_rotation_track(animation, &"Hips", Vector3.FORWARD, [0.0, 0.025, 0.0, -0.025, 0.0])
 
     var pelvis_bob: float = 0.025 if animation_name == "walk" else (0.045 if is_run else 0.0)
     _add_position_track(animation, &"Hips", [
@@ -303,6 +308,19 @@ func _add_axis_rotation_track(
     for key_index: int in range(angles.size()):
         var time: float = float(key_index) * 0.2
         var rotation: Quaternion = Quaternion(axis.normalized(), angles[key_index])
+        animation.track_insert_key(track_index, time, rotation)
+
+
+func _add_euler_rotation_track(
+    animation: Animation,
+    bone_name: StringName,
+    rotations: Array[Vector3]
+) -> void:
+    var track_index: int = animation.add_track(Animation.TYPE_ROTATION_3D)
+    animation.track_set_path(track_index, NodePath("Skeleton3D:" + String(bone_name)))
+    for key_index: int in range(rotations.size()):
+        var time: float = float(key_index) * 0.2
+        var rotation: Quaternion = Basis.from_euler(rotations[key_index]).get_rotation_quaternion()
         animation.track_insert_key(track_index, time, rotation)
 
 
