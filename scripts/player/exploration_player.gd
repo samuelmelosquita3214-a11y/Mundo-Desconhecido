@@ -277,10 +277,14 @@ func _try_automatic_parkour() -> bool:
         return false
 
     var direction: Vector3 = _get_movement_direction()
+    var horizontal_velocity: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
+    var horizontal_speed: float = horizontal_velocity.length()
+    # Após um salto ou uma curva, usa o embalo real se o analógico estiver neutro.
+    if direction.length_squared() < 0.16 and horizontal_speed > 0.5:
+        direction = horizontal_velocity.normalized()
     if direction.length_squared() < 0.16:
         return false
 
-    var horizontal_speed: float = Vector2(velocity.x, velocity.z).length()
     if horizontal_speed < movement_config.auto_parkour_min_speed:
         return false
 
