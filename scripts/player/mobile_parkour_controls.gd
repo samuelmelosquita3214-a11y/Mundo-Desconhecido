@@ -7,6 +7,7 @@ signal control_feedback(message: String)
 
 const JOYSTICK_RADIUS: float = 58.0
 const BUTTON_RADIUS: float = 34.0
+const BUTTON_TOUCH_RADIUS: float = BUTTON_RADIUS * 1.18
 
 var _joystick_index: int = -1
 var _joystick_origin: Vector2 = Vector2.ZERO
@@ -86,7 +87,7 @@ func _handle_touch_press(index: int, position: Vector2) -> void:
 		return
 
 	for action: StringName in _button_centers:
-		if position.distance_to(_button_centers[action]) <= BUTTON_RADIUS * 1.65:
+		if position.distance_to(_button_centers[action]) <= BUTTON_TOUCH_RADIUS:
 			_button_touches[index] = action
 			action_button_changed.emit(action, true)
 			control_feedback.emit("Botão %s pressionado" % _get_action_label(action))
