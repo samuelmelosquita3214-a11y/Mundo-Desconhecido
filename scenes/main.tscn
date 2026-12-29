@@ -1,7 +1,8 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world_manager.gd" id="1_world"]
 [ext_resource type="Script" path="res://scripts/player/exploration_player.gd" id="2_player"]
+[ext_resource type="Script" path="res://scripts/player/mobile_controls.gd" id="3_mobile_controls"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_player"]
 radius = 0.42
@@ -60,3 +61,6 @@ margin = 0.2
 [node name="Camera3D" type="Camera3D" parent="Player/CameraPivot/SpringArm3D"]
 current = true
 fov = 75.0
+
+[node name="MobileControls" type="CanvasLayer" parent="."]
+script = ExtResource("3_mobile_controls")
