@@ -100,13 +100,31 @@ func _run_tests() -> void:
     _expect(left_solver != null and left_solver.is_running(), "O solver IK esquerdo deve estar ativo.")
     _expect(right_solver != null and right_solver.is_running(), "O solver IK direito deve estar ativo.")
     if left_solver != null and right_solver != null:
-        for _iteration: int in range(24):
+        for _run_iteration: int in range(24):
             rig.call("update_animation", 1.0 / 60.0, &"run", Vector3(0.0, 0.0, -6.5), true)
         _expect(
             left_solver.influence < 0.02 and right_solver.influence < 0.02,
             "O IK deve liberar os pés durante a corrida para preservar o ciclo de passada."
         )
-        for _iteration: int in range(24):
+        for _walk_iteration: int in range(24):
+            rig.call("update_animation", 1.0 / 60.0, &"walk", Vector3(0.0, 0.0, -3.0), true)
+        _expect(
+            left_solver.influence < 0.02 and right_solver.influence < 0.02,
+            "O IK deve permanecer desligado durante a caminhada."
+        )
+        for _sprint_iteration: int in range(24):
+            rig.call("update_animation", 1.0 / 60.0, &"sprint", Vector3(0.0, 0.0, -9.5), true)
+        _expect(
+            left_solver.influence < 0.02 and right_solver.influence < 0.02,
+            "O IK deve permanecer desligado durante o sprint."
+        )
+        for _air_iteration: int in range(24):
+            rig.call("update_animation", 1.0 / 60.0, &"fall", Vector3(0.0, -4.0, 0.0), false)
+        _expect(
+            left_solver.influence < 0.02 and right_solver.influence < 0.02,
+            "O IK deve permanecer desligado durante a queda."
+        )
+        for _idle_iteration: int in range(24):
             rig.call("update_animation", 1.0 / 60.0, &"idle", Vector3.ZERO, true)
         _expect(
             left_solver.influence > 0.70 and right_solver.influence > 0.70,
