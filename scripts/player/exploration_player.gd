@@ -43,6 +43,7 @@ var _visual_base_rotation: Vector3
 var _camera_base_fov: float = 75.0
 var _visual_clock: float = 0.0
 var _last_floor_velocity: Vector3 = Vector3.ZERO
+var _desired_visual_yaw: float = 0.0
 
 
 func _ready() -> void:
@@ -107,7 +108,9 @@ func _physics_process(delta: float) -> void:
 	if was_on_floor and is_on_floor():
 		_last_floor_velocity = Vector3(velocity.x, 0.0, velocity.z)
 
-	_update_visuals(delta, impact_speed)
+
+func _process(delta: float) -> void:
+	_update_visuals(delta)
 
 
 func _update_input_timers(delta: float) -> void:
@@ -270,10 +273,8 @@ func _apply_horizontal_physics(delta: float) -> void:
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
 
-	if visual != null and direction.length_squared() > 0.001:
-		var target_angle: float = atan2(-direction.x, -direction.z)
-		var smoothing: float = 1.0 - exp(-movement_config.visual_smoothing * delta)
-		visual.rotation.y = lerp_angle(visual.rotation.y, target_angle, smoothing)
+	if direction.length_squared() > 0.001:
+		_desired_visual_yaw = atan2(-direction.x, -direction.z)
 
 
 func _get_movement_direction() -> Vector3:
@@ -342,7 +343,7 @@ func _apply_camera_look(relative_motion: Vector2) -> void:
 	)
 
 
-func _update_visuals(delta: float, _impact_speed: float) -> void:
+func _update_visuals(delta: float) -> void:
 	_visual_clock += delta
 	if camera != null:
 		var target_fov: float = _camera_base_fov
@@ -365,6 +366,11 @@ func _update_visuals(delta: float, _impact_speed: float) -> void:
 	visual.rotation.x = lerp_angle(
 		visual.rotation.x,
 		_visual_base_rotation.x,
+		smoothing
+	)
+	visual.rotation.y = lerp_angle(
+		visual.rotation.y,
+		_desired_visual_yaw,
 		smoothing
 	)
 
