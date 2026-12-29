@@ -64,6 +64,8 @@ var _spawn_position: Vector3 = Vector3.ZERO
 func _ready() -> void:
 	if movement_config == null:
 		movement_config = PlayerMovementConfig.new()
+	if traversal_detector != null:
+		traversal_detector.configure(movement_config)
 	if camera != null:
 		_camera_base_fov = camera.fov
 	if visual != null:
@@ -427,7 +429,7 @@ func _begin_traversal(
 	next_state: MovementState,
 	target_position: Vector3,
 	duration: float,
-	obstacle_height: float = 0.0
+	_obstacle_height: float = 0.0
 ) -> void:
 	_traversal_start = global_position
 	_traversal_target = target_position
@@ -598,6 +600,7 @@ func _update_visuals(delta: float) -> void:
 	if _state == MovementState.SLIDE:
 		target_position.y -= 0.16
 	var smoothing: float = 1.0 - exp(-movement_config.visual_smoothing * delta)
+	var rotation_smoothing: float = 1.0 - exp(-movement_config.rotation_speed * delta)
 	visual.position = visual.position.lerp(target_position, smoothing)
 	visual.scale = visual.scale.lerp(_visual_base_scale, smoothing)
 	visual.rotation.x = lerp_angle(
@@ -610,7 +613,7 @@ func _update_visuals(delta: float) -> void:
 	visual.rotation.y = lerp_angle(
 		visual.rotation.y,
 		_desired_visual_yaw,
-		smoothing
+		rotation_smoothing
 	)
 	if visual.has_method("update_animation"):
 		visual.call(
