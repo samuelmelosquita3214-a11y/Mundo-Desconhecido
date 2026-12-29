@@ -4,8 +4,9 @@ Projeto de exploração 3D em Godot 4. A fase atual está dedicada exclusivament
 
 ## Escala planejada
 - Regiões de 64 × 64 metros.
-- Área inicial de planejamento: 64 × 64 regiões, equivalente a 4.096 × 4.096 metros.
-- O mundo é gerado sob demanda ao redor do jogador; a área planejada pode ser ampliada sem reconstruir as regiões existentes.
+- Área inicial delimitada: 64 × 64 regiões, equivalente a 4.096 × 4.096 metros (16,78 km²).
+- Quatro paredes físicas invisíveis impedem a saída do mapa; os limites são calculados a partir do tamanho configurado.
+- O tamanho pode ser ampliado ajustando `planned_world_regions`; as regiões continuam sendo geradas sob demanda.
 - Grade local padrão de 3 × 3 regiões, ajustável no WorldManager.
 
 ## Sistemas de mapa existentes
