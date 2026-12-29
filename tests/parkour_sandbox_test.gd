@@ -59,17 +59,13 @@ func _run_tests() -> void:
     var player: ExplorationPlayer = main.get_node_or_null("Player") as ExplorationPlayer
     _expect(player != null, "A cena deve instanciar o controlador do jogador.")
     if player != null:
-        var visual_rig: SkeletalParkourRig = player.get_node_or_null("Visual") as SkeletalParkourRig
-        _expect(visual_rig != null, "O jogador deve possuir o rig esquelético.")
-        if visual_rig != null and player.movement_config != null:
-            _expect(
-                is_equal_approx(visual_rig.walk_speed, player.movement_config.walk_speed)
-                and is_equal_approx(visual_rig.run_speed, player.movement_config.run_speed)
-                and is_equal_approx(visual_rig.sprint_speed, player.movement_config.sprint_speed),
-                "O BlendSpace do rig deve usar as mesmas velocidades do controlador."
-            )
-        var camera: Camera3D = player.get_node_or_null("CameraPivot/SpringArm3D/Camera3D") as Camera3D
-        _expect(camera != null and camera.current, "A câmera de exploração deve estar ativa.")
+        _expect(player.get_node_or_null("Visual") == null, "A cena principal não deve carregar o rig de terceira pessoa.")
+        var camera: Camera3D = player.get_node_or_null("CameraPivot/Camera3D") as Camera3D
+        _expect(camera != null and camera.current, "A câmera em primeira pessoa deve estar ativa.")
+        _expect(
+            player.get_node_or_null("CameraPivot/SpringArm3D") == null,
+            "A câmera em primeira pessoa não deve usar SpringArm de terceira pessoa."
+        )
         _expect(player.global_position.distance_to(Vector3(0.0, 0.95, 2.5)) < 0.05, "O jogador deve iniciar no ponto de teste.")
         var start_position: Vector3 = player.global_position
         Input.action_press(&"move_forward")
@@ -180,15 +176,6 @@ func _run_tests() -> void:
                     player.global_position.y > mantle_start_position.y + 0.05,
                     "O personagem deve elevar o tronco gradualmente durante a puxada."
                 )
-                var mantle_rig: SkeletalParkourRig = player.get_node_or_null("Visual") as SkeletalParkourRig
-                if mantle_rig != null:
-                    var left_hand_ik: SkeletonIK3D = mantle_rig.get_node_or_null("Skeleton3D/LeftHandIK") as SkeletonIK3D
-                    var right_hand_ik: SkeletonIK3D = mantle_rig.get_node_or_null("Skeleton3D/RightHandIK") as SkeletonIK3D
-                    _expect(
-                        left_hand_ik != null and right_hand_ik != null
-                        and left_hand_ik.influence > 0.5 and right_hand_ik.influence > 0.5,
-                        "As duas mãos devem permanecer apoiadas na borda durante a puxada."
-                    )
                 for _finish_frame: int in range(33):
                     await physics_frame
                 _expect(
@@ -255,34 +242,17 @@ func _run_tests() -> void:
     _expect(mobile_overlay != null, "A cena deve incluir a camada de controles touchscreen.")
     if mobile_overlay != null:
         var mobile_buttons: Dictionary = mobile_overlay.get("_button_centers")
-        _expect(mobile_buttons.size() == 3, "O HUD mobile deve exibir CORRER, SLIDE e RESET.")
+        _expect(mobile_buttons.size() == 2, "O HUD mobile deve exibir somente PULAR e SLIDE.")
         _expect(
-            mobile_buttons.has(&"sprint")
-            and mobile_buttons.has(&"slide")
-            and mobile_buttons.has(&"reset_test"),
-            "Os três botões touchscreen devem estar disponíveis."
+            mobile_buttons.has(&"jump") and mobile_buttons.has(&"slide"),
+            "Os botões PULAR e SLIDE devem estar disponíveis."
+        )
+        _expect(
+            not mobile_buttons.has(&"sprint") and not mobile_buttons.has(&"reset_test"),
+            "O HUD não deve exibir CORRER ou RESET."
         )
 
-    var visual_rig: Node3D = main.get_node_or_null("Player/Visual") as Node3D
-    _expect(visual_rig != null, "O personagem deve possuir um nó visual.")
-    if visual_rig != null:
-        _expect(
-            visual_rig.get_node_or_null("Skeleton3D") is Skeleton3D,
-            "O personagem deve construir o Skeleton3D procedural."
-        )
-        _expect(
-            visual_rig.get_node_or_null("AnimationPlayer") is AnimationPlayer,
-            "O rig deve possuir o AnimationPlayer."
-        )
-        _expect(
-            visual_rig.get_node_or_null("AnimationTree") is AnimationTree,
-            "O rig deve possuir o AnimationTree."
-        )
-        _expect(
-            visual_rig.get_node_or_null("Skeleton3D/LeftHandIK") is SkeletonIK3D
-            and visual_rig.get_node_or_null("Skeleton3D/RightHandIK") is SkeletonIK3D,
-            "O rig deve possuir IK independente para apoiar as duas mãos na borda."
-        )
+    _expect(main.get_node_or_null("Player/Visual") == null, "A cena principal deve dispensar o rig de terceira pessoa.")
 
     if _failures == 0:
         print("PARKOUR SANDBOX TESTS: PASS")
