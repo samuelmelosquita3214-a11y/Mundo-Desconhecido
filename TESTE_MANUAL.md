@@ -54,7 +54,7 @@ O visual do personagem agora é construído em runtime por `SkeletalParkourRig`:
 - `AnimationPlayer` com clipes procedurais IDLE, WALK, RUN, SPRINT, SLIDE, JUMP, FALL, VAULT, MANTLE, WALL RUN e LANDING.
 - `AnimationTree` ativo, com `AnimationNodeStateMachine`, BlendSpace 1D de locomoção e BlendSpace 1D de salto/queda.
 - Transições com suavização entre locomoção, ar, slide, vault, mantle, wall run e aterrissagem.
-- Solvers `SkeletonIK3D` nas duas pernas. Alvos dos pés são atualizados por consultas de chão com RayCast via espaço físico; as consultas excluem o corpo do jogador.
+- Solvers `SkeletonIK3D` nas duas pernas. Os alvos dos pés são atualizados no `_physics_process`, evitando consultas ao espaço físico durante `_process`; as consultas excluem o corpo do jogador. A influência parcial do IK reduz a disputa com as animações.
 - O controlador de movimento existente continua responsável pela física e pela detecção contextual. O rig recebe o estado e a velocidade e apenas representa a ação visualmente.
 
 ### Testes automatizados adicionados
