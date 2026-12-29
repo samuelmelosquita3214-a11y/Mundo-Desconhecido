@@ -45,10 +45,10 @@ func _run_tests() -> void:
         var viewport_right_position: Vector2 = (
             joystick.get_global_transform_with_canvas() * local_right_position
         )
-        var converted_position: Vector2 = joystick.call(
+        var converted_position: Vector2 = Vector2(joystick.call(
             "_viewport_to_local",
             viewport_right_position
-        ) as Vector2
+        ))
         _expect(
             converted_position.distance_to(local_right_position) < 0.1,
             "O joystick deve converter coordenadas da tela para suas coordenadas locais."
