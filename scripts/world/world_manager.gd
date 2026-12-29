@@ -134,6 +134,7 @@ func _create_boundary_wall(
     body.collision_mask = 1
 
     var collision := CollisionShape3D.new()
+    collision.name = "BoundaryShape"
     var shape := BoxShape3D.new()
     shape.size = wall_size
     collision.shape = shape
