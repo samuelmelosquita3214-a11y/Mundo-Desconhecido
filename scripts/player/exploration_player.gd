@@ -15,7 +15,8 @@ enum MovementState {
 	WALL_RUN,
 	MANTLE,
 	LANDING,
-	BLOCKED
+	BLOCKED,
+	RAIL_RUN
 }
 
 @export var movement_config: PlayerMovementConfig
@@ -44,6 +45,14 @@ var _camera_base_fov: float = 75.0
 var _visual_clock: float = 0.0
 var _last_floor_velocity: Vector3 = Vector3.ZERO
 var _desired_visual_yaw: float = 0.0
+var _pending_camera_look: Vector2 = Vector2.ZERO
+var _traversal_start: Vector3 = Vector3.ZERO
+var _traversal_control: Vector3 = Vector3.ZERO
+var _traversal_target: Vector3 = Vector3.ZERO
+var _traversal_elapsed: float = 0.0
+var _traversal_duration: float = 0.0
+var _rail_direction: Vector3 = Vector3.ZERO
+var _rail_remaining: float = 0.0
 
 
 func _ready() -> void:
@@ -52,6 +61,7 @@ func _ready() -> void:
 	if camera != null:
 		_camera_base_fov = camera.fov
 	if visual != null:
+		visual.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		_visual_base_position = visual.position
 		_visual_base_scale = visual.scale
 		_visual_base_rotation = visual.rotation
@@ -76,22 +86,30 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and camera_pivot != null:
 		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 			var motion: InputEventMouseMotion = event as InputEventMouseMotion
-			_apply_camera_look(motion.screen_relative)
+			_pending_camera_look += motion.screen_relative
 
 	if event is InputEventScreenDrag and camera_pivot != null:
 		var touch_drag: InputEventScreenDrag = event as InputEventScreenDrag
 		var viewport_width: float = get_viewport().get_visible_rect().size.x
-		if touch_drag.position.x >= viewport_width * 0.42:
-			_apply_camera_look(touch_drag.screen_relative)
+		if touch_drag.position.x >= viewport_width * 0.43:
+			_pending_camera_look += touch_drag.screen_relative
 
 	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 func _physics_process(delta: float) -> void:
+	_apply_pending_camera_look()
 	var was_on_floor: bool = is_on_floor()
-
 	_update_input_timers(delta)
+
+	if _state == MovementState.VAULT or _state == MovementState.MANTLE:
+		_physics_traversal(delta)
+		return
+	if _state == MovementState.RAIL_RUN:
+		_physics_rail_run(delta)
+		return
+
 	_update_state_logic(delta)
 	_apply_vertical_physics(delta)
 	_apply_horizontal_physics(delta)
@@ -103,6 +121,13 @@ func _physics_process(delta: float) -> void:
 		_restore_standing_collision()
 	elif was_on_floor and not is_on_floor() and velocity.y <= 0.0:
 		_coyote_remaining = movement_config.coyote_time
+		var horizontal_velocity: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
+		if _last_floor_velocity.length_squared() > 0.01:
+			var inherited: Vector3 = _last_floor_velocity.slide(Vector3.UP)
+			if horizontal_velocity.length() < inherited.length():
+				horizontal_velocity = horizontal_velocity.lerp(inherited, 0.2)
+				velocity.x = horizontal_velocity.x
+				velocity.z = horizontal_velocity.z
 
 	if was_on_floor and is_on_floor():
 		_last_floor_velocity = Vector3(velocity.x, 0.0, velocity.z)
@@ -153,14 +178,19 @@ func _update_state_logic(_delta: float) -> void:
 
 	if Input.is_action_just_pressed("parkour") and traversal_detector != null:
 		var direction: Vector3 = _get_movement_direction()
-		var obstacle_type: int = (
-			traversal_detector.classify_forward(direction)
-		)
+		if direction.length_squared() < 0.001:
+			direction = -global_basis.z
+		var rail_candidate: Dictionary = traversal_detector.find_rail(direction)
+		if not rail_candidate.is_empty() and is_on_floor():
+			_begin_rail_run(rail_candidate, direction)
+			return
+		var candidate: Dictionary = traversal_detector.get_traversal_candidate(direction)
+		var obstacle_type: int = int(candidate.get("type", TraversalDetector.ObstacleType.NONE))
 		if obstacle_type == TraversalDetector.ObstacleType.MANTLE:
-			_begin_traversal(MovementState.MANTLE, 0.65, 4.2)
+			_begin_traversal(MovementState.MANTLE, candidate.get("target", global_position) as Vector3, float(candidate.get("duration", 0.62)))
 			return
 		if obstacle_type == TraversalDetector.ObstacleType.VAULT:
-			_begin_traversal(MovementState.VAULT, 0.45, 3.0)
+			_begin_traversal(MovementState.VAULT, candidate.get("target", global_position) as Vector3, float(candidate.get("duration", 0.42)))
 			return
 		if obstacle_type == TraversalDetector.ObstacleType.SLIDE and is_on_floor():
 			_begin_slide()
@@ -293,14 +323,67 @@ func _begin_slide() -> void:
 	_set_state(MovementState.SLIDE)
 
 
-func _begin_traversal(next_state: MovementState, duration: float, upward_speed: float) -> void:
-	_traversal_remaining = duration
-	velocity.y = maxf(velocity.y, upward_speed)
-	var direction: Vector3 = _get_movement_direction()
-	if direction.length_squared() > 0.001:
-		velocity.x = direction.x * movement_config.sprint_speed
-		velocity.z = direction.z * movement_config.sprint_speed
+func _begin_traversal(next_state: MovementState, target_position: Vector3, duration: float) -> void:
+	_traversal_start = global_position
+	_traversal_target = target_position
+	_traversal_duration = maxf(duration, 0.1)
+	_traversal_elapsed = 0.0
+	var arc_height: float = 0.8 if next_state == MovementState.VAULT else 1.25
+	_traversal_control = (_traversal_start + _traversal_target) * 0.5 + Vector3.UP * arc_height
+	velocity = Vector3.ZERO
 	_set_state(next_state)
+
+
+func _physics_traversal(delta: float) -> void:
+	_traversal_elapsed = minf(_traversal_elapsed + delta, _traversal_duration)
+	var weight: float = _traversal_elapsed / _traversal_duration
+	var inverse_weight: float = 1.0 - weight
+	var desired_position: Vector3 = (
+		_traversal_start * inverse_weight * inverse_weight
+		+ _traversal_control * 2.0 * inverse_weight * weight
+		+ _traversal_target * weight * weight
+	)
+	var motion: Vector3 = desired_position - global_position
+	var collision: KinematicCollision3D = move_and_collide(motion)
+	if collision != null:
+		velocity = motion / maxf(delta, 0.001)
+		_set_state(MovementState.FALL)
+		return
+	if weight >= 1.0:
+		velocity = (_traversal_target - _traversal_start) / _traversal_duration
+		velocity.y = 0.0
+		_set_state(MovementState.LANDING)
+
+
+func _begin_rail_run(candidate: Dictionary, input_direction: Vector3) -> void:
+	_rail_direction = candidate.get("tangent", input_direction) as Vector3
+	if _rail_direction.length_squared() < 0.001:
+		_rail_direction = input_direction
+	if _rail_direction.dot(input_direction) < 0.0:
+		_rail_direction = -_rail_direction
+	_rail_direction.y = 0.0
+	_rail_direction = _rail_direction.normalized()
+	_rail_remaining = 2.5
+	var current_speed: float = Vector2(velocity.x, velocity.z).length()
+	var rail_speed: float = maxf(current_speed, movement_config.sprint_speed * 0.8)
+	velocity = _rail_direction * rail_speed
+	velocity.y = 0.0
+	_set_state(MovementState.RAIL_RUN)
+
+
+func _physics_rail_run(delta: float) -> void:
+	_rail_remaining = maxf(_rail_remaining - delta, 0.0)
+	if _rail_remaining <= 0.0 or traversal_detector == null or not traversal_detector.is_over_rail() or Input.is_action_just_pressed("jump"):
+		velocity.y = movement_config.jump_velocity * 0.55 if Input.is_action_just_pressed("jump") else -1.0
+		_set_state(MovementState.FALL)
+		return
+	var rail_speed: float = maxf(Vector2(velocity.x, velocity.z).length(), movement_config.run_speed)
+	velocity = _rail_direction * rail_speed
+	velocity.y = 0.0
+	move_and_slide()
+	if is_on_wall():
+		velocity.y = -1.0
+		_set_state(MovementState.FALL)
 
 
 func _apply_slide_collision() -> void:
@@ -323,15 +406,16 @@ func _restore_standing_collision() -> void:
 		_set_state(MovementState.RUN if Vector2(velocity.x, velocity.z).length() > 0.2 else MovementState.IDLE)
 
 
-func _apply_camera_look(relative_motion: Vector2) -> void:
-	if camera_pivot == null:
+func _apply_pending_camera_look() -> void:
+	if camera_pivot == null or _pending_camera_look.length_squared() < 0.001:
 		return
-	camera_pivot.rotate_y(-relative_motion.x * movement_config.mouse_sensitivity)
+	camera_pivot.rotate_y(-_pending_camera_look.x * movement_config.mouse_sensitivity)
 	camera_pivot.rotation.x = clampf(
-		camera_pivot.rotation.x - relative_motion.y * movement_config.mouse_sensitivity,
+		camera_pivot.rotation.x - _pending_camera_look.y * movement_config.mouse_sensitivity,
 		-0.85,
 		0.45
 	)
+	_pending_camera_look = Vector2.ZERO
 
 
 func _update_visuals(delta: float) -> void:
@@ -400,6 +484,8 @@ func _state_name(state: MovementState) -> StringName:
 			return &"landing"
 		MovementState.BLOCKED:
 			return &"blocked"
+		MovementState.RAIL_RUN:
+			return &"rail_run"
 		_:
 			return &"unknown"
 
