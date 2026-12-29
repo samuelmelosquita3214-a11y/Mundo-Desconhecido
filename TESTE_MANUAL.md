@@ -65,7 +65,7 @@ O teste `tests/skeletal_parkour_rig_test.gd` verifica a criação do Skeleton3D,
 godot --headless --path . --script res://tests/skeletal_parkour_rig_test.gd
 ```
 
-Também execute os testes existentes de controles, movimentação e sandbox.
+Esse teste também foi incluído no fluxo automático do GitHub Actions. Execute ainda os testes existentes de controles, movimentação e sandbox.
 
 ### Limites que ainda precisam de validação visual
 
