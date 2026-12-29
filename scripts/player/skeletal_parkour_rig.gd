@@ -531,6 +531,6 @@ func _probe_foot(target: Node3D, local_origin: Vector3) -> void:
         return
     var hit_position: Vector3 = Vector3(hit["position"])
     var local_hit: Vector3 = global_transform.affine_inverse() * hit_position
-    target.position.y = clampf(local_hit.y + 0.10, -0.90, -0.72)
+    target.position.y = clampf(local_hit.y + 0.13, -0.90, -0.72)
     target.position.x = local_origin.x
     target.position.z = local_origin.z
