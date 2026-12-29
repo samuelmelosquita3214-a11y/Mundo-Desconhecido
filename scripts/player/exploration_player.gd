@@ -272,6 +272,8 @@ func _update_state_logic(_delta: float) -> void:
 func _try_automatic_parkour() -> bool:
 	if (
 		traversal_detector == null
+		or _state == MovementState.SLIDE
+		or _state == MovementState.LANDING
 		or _auto_parkour_cooldown > 0.0
 		or _auto_parkour_probe_remaining > 0.0
 	):
@@ -502,7 +504,7 @@ func _physics_rail_run(delta: float) -> void:
 			and not traversal_detector.is_over_rail(_active_rail)
 		)
 	)
-	if _rail_remaining <= 0.0 or lost_rail or _jump_just_pressed:
+	if _rail_remaining <= 0.0 or lost_rail:
 		velocity.y = -1.0
 		_active_rail = null
 		_set_state(MovementState.FALL)
