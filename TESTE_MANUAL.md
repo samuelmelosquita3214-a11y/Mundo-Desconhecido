@@ -113,6 +113,7 @@ Checklist:
 - [ ] Verificar SLIDE, JUMP/FALL, VAULT, MANTLE, WALL RUN, RAIL RUN e LANDING; confirmar que cada movimento tem postura visual distinta.
 - [ ] Confirmar que as animações de ação começam e terminam sem cortes, que as poses-chave desaceleram suavemente, e que FALL/WALL RUN/RAIL RUN repetem sem salto visível entre o último e o primeiro quadro.
 - [ ] Observar se braços e pernas acompanham o sentido do movimento, sem cruzamentos exagerados nem inversão dos joelhos; durante Mantle, os dois braços devem alcançar a borda juntos e, durante Fall, os braços devem abrir para os lados.
+- [ ] Confirmar que o IK dos pés não prende as pernas durante Slide, Jump, Vault, Mantle, Wall Run, Rail Run, Landing ou Blocked; os alvos fixos devem atuar somente em repouso.
 - [ ] Confirmar que Slide, Vault, Mantle e Landing não são interrompidos antes de concluir suas animações.
 - [ ] Tentar uma travessia sem espaço livre e confirmar que BLOCKED apresenta reação curta, sem deixar o personagem deslizar continuamente contra o obstáculo.
 - [ ] Conferir se os alvos IK acompanham o piso em rampas e pequenas irregularidades.
