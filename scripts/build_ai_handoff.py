@@ -21,8 +21,8 @@ DEFAULT_MD_LIMIT: int = 1_500_000
 DEFAULT_FILE_LIMIT: int = 2_000_000
 MAX_FILES: int = 20_000
 MAX_ARCHIVE_BYTES: int = 250_000_000
-EXCLUDED_DIRS: frozenset[str] = frozenset({".git", ".godot", "__pycache__", "android_build", "build", ".venv", "venv", "node_modules", ".pytest_cache"})
-SENSITIVE_NAMES: frozenset[str] = frozenset({".env", "id_rsa", "id_ed25519", "id_ecdsa", "id_dsa", "credentials", "credentials.json", "credential.json", "service-account.json", "service_account.json", "secrets.json", "secrets.yaml", "secrets.yml", "secrets.toml", "secrets.ini"})
+EXCLUDED_DIRS: frozenset[str] = frozenset({".git", ".godot", "__pycache__", "android_build", "build", ".venv", "venv", "node_modules", ".pytest_cache", ".ssh", ".aws", ".gnupg", ".kube", ".docker", ".terraform", "secrets", "credentials"})
+SENSITIVE_NAMES: frozenset[str] = frozenset({".env", ".netrc", ".npmrc", ".pypirc", "id_rsa", "id_ed25519", "id_ecdsa", "id_dsa", "credentials", "credentials.json", "credential.json", "service-account.json", "service_account.json", "secrets.json", "secrets.yaml", "secrets.yml", "secrets.toml", "secrets.ini", "dockerconfig.json", "kubeconfig"})
 SENSITIVE_SUFFIXES: tuple[str, ...] = (".keystore", ".jks", ".p12", ".pfx", ".pem", ".key", ".der", ".crt", ".cer", ".mobileprovision")
 SECRET_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"""(?i)(["']?(?:api[_-]?key|client[_-]?secret|private[_-]?key|secret|password|token|aws_secret_access_key|github_token)["']?\s*[:=]\s*["']?)[^'"\s,;]+"""), r"\1[REDACTED]"),
@@ -80,7 +80,7 @@ def sensitive(path: Path) -> bool:
 
 def excluded(path: Path, root: Path) -> bool:
     parts = path.relative_to(root).parts
-    if any(part in EXCLUDED_DIRS for part in parts[:-1]) or sensitive(path):
+    if any(part.lower() in EXCLUDED_DIRS for part in parts[:-1]) or sensitive(path):
         return True
     return path.name.lower().endswith((".apk", ".aab", ".exe", ".dll", ".so", ".dylib"))
 
@@ -118,7 +118,7 @@ def inventory(root: Path, file_limit: int) -> tuple[list[ProjectFile], list[str]
         kept: list[str] = []
         for name in sorted(dirs):
             candidate = folder / name
-            if name in EXCLUDED_DIRS:
+            if name.lower() in EXCLUDED_DIRS:
                 continue
             if candidate.is_symlink():
                 warnings.append(f"Diretório simbólico ignorado: {candidate.relative_to(root).as_posix()}")
