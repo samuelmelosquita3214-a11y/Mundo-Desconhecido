@@ -190,9 +190,11 @@ func _physics_process(delta: float) -> void:
 
     if not was_on_floor and is_on_floor():
         _landing_remaining = movement_config.landing_recovery_duration
-        if _queued_parkour_scan:
-            _auto_parkour_probe_remaining = 0.0
-            _queued_parkour_scan = false
+        # Sempre refaz a sondagem no primeiro quadro após aterrissar.
+        # Isso cobre também o caso em que o próximo objeto só entrou no alcance
+        # durante os últimos quadros do salto.
+        _auto_parkour_probe_remaining = 0.0
+        _queued_parkour_scan = false
         _set_state(MovementState.LANDING)
         _restore_standing_collision()
     elif was_on_floor and not is_on_floor() and velocity.y <= 0.0:
