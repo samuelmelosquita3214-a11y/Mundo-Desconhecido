@@ -10,6 +10,7 @@ const PLAYER_SPAWN: Vector3 = Vector3(0.0, FLOOR_Y + 0.95, 2.5)
 func _ready() -> void:
     _build_test_platform()
     _build_boundaries()
+    _build_start_finish_gates()
     _build_vault_obstacle()
     _build_mantle_platform()
     _build_wall_run_lane()
@@ -20,6 +21,37 @@ func _ready() -> void:
     if _player != null:
         _player.set_test_spawn(PLAYER_SPAWN)
 
+
+
+func _build_start_finish_gates() -> void:
+    _create_box("StartGateLeft", Vector3(-2.0, 1.8, 1.35), Vector3(0.22, 3.6, 0.24), Color(0.12, 0.58, 0.88), false)
+    _create_box("StartGateRight", Vector3(2.0, 1.8, 1.35), Vector3(0.22, 3.6, 0.24), Color(0.12, 0.58, 0.88), false)
+    _create_box("StartGateTop", Vector3(0.0, 3.5, 1.35), Vector3(4.2, 0.22, 0.24), Color(0.12, 0.58, 0.88), false)
+    _create_label("INÍCIO  |  ENTRE NO PORTAL", Vector3(0.0, 4.0, 1.35))
+    _create_run_trigger("RunStartTrigger", "run_start", Vector3(0.0, 1.0, 1.35))
+
+    _create_box("FinishGateLeft", Vector3(-2.0, 1.8, -35.2), Vector3(0.22, 3.6, 0.24), Color(0.24, 0.72, 0.48), false)
+    _create_box("FinishGateRight", Vector3(2.0, 1.8, -35.2), Vector3(0.22, 3.6, 0.24), Color(0.24, 0.72, 0.48), false)
+    _create_box("FinishGateTop", Vector3(0.0, 3.5, -35.2), Vector3(4.2, 0.22, 0.24), Color(0.24, 0.72, 0.48), false)
+    _create_label("FINAL  |  CONCLUA O PERCURSO", Vector3(0.0, 4.0, -35.2))
+    _create_run_trigger("RunFinishTrigger", "run_finish", Vector3(0.0, 1.0, -35.2))
+
+
+func _create_run_trigger(trigger_name: String, group_name: String, trigger_position: Vector3) -> void:
+    var trigger: Area3D = Area3D.new()
+    trigger.name = trigger_name
+    trigger.position = trigger_position
+    trigger.collision_layer = 0
+    trigger.collision_mask = 1
+    trigger.monitoring = true
+    trigger.add_to_group(group_name)
+
+    var collision: CollisionShape3D = CollisionShape3D.new()
+    var shape: BoxShape3D = BoxShape3D.new()
+    shape.size = Vector3(4.4, 2.4, 1.2)
+    collision.shape = shape
+    trigger.add_child(collision)
+    add_child(trigger)
 
 func _build_test_platform() -> void:
     var floor_color: Color = Color(0.24, 0.30, 0.27)

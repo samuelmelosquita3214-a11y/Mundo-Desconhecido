@@ -13,6 +13,8 @@ var _combo: int = 0
 var _best_combo: int = 0
 var _combo_remaining: float = 0.0
 var _elapsed_time: float = 0.0
+var _run_started: bool = false
+var _run_finished: bool = false
 var _ui_refresh_remaining: float = 0.0
 var _score_label: Label
 var _combo_label: Label
@@ -27,11 +29,20 @@ func _ready() -> void:
         player.movement_state_changed.connect(_on_movement_state_changed)
     else:
         push_warning("ParkourFlowTracker: jogador não encontrado; placar desativado.")
+    for area_node: Node in get_tree().get_nodes_in_group("run_start"):
+        var start_area: Area3D = area_node as Area3D
+        if start_area != null and not start_area.body_entered.is_connected(_on_start_gate_body_entered):
+            start_area.body_entered.connect(_on_start_gate_body_entered)
+    for area_node: Node in get_tree().get_nodes_in_group("run_finish"):
+        var finish_area: Area3D = area_node as Area3D
+        if finish_area != null and not finish_area.body_entered.is_connected(_on_finish_gate_body_entered):
+            finish_area.body_entered.connect(_on_finish_gate_body_entered)
     _refresh_hud()
 
 
 func _process(delta: float) -> void:
-    _elapsed_time += delta
+    if _run_started:
+        _elapsed_time += delta
     _combo_remaining = maxf(_combo_remaining - delta, 0.0)
     if _combo_remaining <= 0.0 and _combo > 0:
         _combo = 0
@@ -51,7 +62,43 @@ func _unhandled_input(event: InputEvent) -> void:
             reset_run()
 
 
+func _on_start_gate_body_entered(body: Node3D) -> void:
+    if body == player:
+        start_run()
+
+
+func _on_finish_gate_body_entered(body: Node3D) -> void:
+    if body == player:
+        finish_run()
+
+
+func start_run() -> void:
+    _score = 0
+    _combo = 0
+    _best_combo = 0
+    _combo_remaining = 0.0
+    _elapsed_time = 0.0
+    _run_started = true
+    _run_finished = false
+    _last_trick = "Percurso iniciado"
+    score_changed.emit(_score, _combo)
+    _refresh_hud()
+
+
+func finish_run() -> void:
+    if not _run_started:
+        return
+    _run_started = false
+    _run_finished = true
+    _combo_remaining = 0.0
+    _last_trick = "Percurso concluído"
+    score_changed.emit(_score, _combo)
+    _refresh_hud()
+
+
 func _on_movement_state_changed(previous_state: StringName, current_state: StringName) -> void:
+    if not _run_started:
+        return
     var trick_points: int = _get_trick_points(current_state)
     if trick_points > 0:
         if _combo_remaining <= 0.0:
@@ -183,7 +230,12 @@ func _update_timer_label() -> void:
     var minutes: int = total_tenths / 600
     var seconds: int = (total_tenths / 10) % 60
     var tenths: int = total_tenths % 10
-    _timer_label.text = "TEMPO  %02d:%02d.%d" % [minutes, seconds, tenths]
+    var timer_text: String = "INÍCIO: ENTRE NO PORTAL"
+    if _run_finished:
+        timer_text = "FINAL  %02d:%02d.%d" % [minutes, seconds, tenths]
+    elif _run_started:
+        timer_text = "TEMPO  %02d:%02d.%d" % [minutes, seconds, tenths]
+    _timer_label.text = timer_text
 
 
 func get_score() -> int:
@@ -198,12 +250,22 @@ func get_best_combo() -> int:
     return _best_combo
 
 
+func is_run_started() -> bool:
+    return _run_started
+
+
+func is_run_finished() -> bool:
+    return _run_finished
+
+
 func reset_run() -> void:
     _score = 0
     _combo = 0
     _best_combo = 0
     _combo_remaining = 0.0
     _elapsed_time = 0.0
-    _last_trick = "Comece a correr"
+    _run_started = false
+    _run_finished = false
+    _last_trick = "Atravesse o portal de início"
     score_changed.emit(_score, _combo)
     _refresh_hud()

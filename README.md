@@ -61,6 +61,7 @@ Projeto 3D de exploração com movimentação e parkour contextual, desenvolvido
 
 ## Sistema de fluxo e pontuação
 - HUD de primeira pessoa com pontuação, combo, último movimento e cronômetro.
+- Portal inicial inicia a tentativa e portal final encerra o cronômetro; a pontuação só conta durante a rota cronometrada.
 - Vault, Mantle, Wall Run, Rail Run, Slide e saltos adicionam pontos com multiplicador crescente.
 - Aterrissagens após movimentos aéreos concedem bônus; colisões que interrompem o fluxo encerram o combo.
 - O multiplicador tem limite configurável e janela de encadeamento para recompensar rotas fluidas sem pontuação infinita.

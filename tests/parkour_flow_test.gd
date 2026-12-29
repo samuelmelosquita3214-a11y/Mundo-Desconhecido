@@ -35,6 +35,9 @@ func _run_tests() -> void:
     tracker.set_script(tracker_script)
     root_node.add_child(tracker)
     await process_frame
+    _expect(not bool(tracker.call("is_run_started")), "A tentativa deve aguardar o portal inicial.")
+    tracker.call("start_run")
+    _expect(bool(tracker.call("is_run_started")), "O portal inicial deve iniciar a tentativa.")
 
     player.movement_state_changed.emit(&"run", &"vault")
     _expect(int(tracker.call("get_score")) == 100, "Vault deve conceder 100 pontos.")
@@ -48,7 +51,12 @@ func _run_tests() -> void:
     _expect(int(tracker.call("get_score")) == 510, "A aterrissagem limpa deve conceder bônus de combo.")
     _expect(int(tracker.call("get_best_combo")) == 2, "O melhor combo deve ser registrado.")
 
+    tracker.call("finish_run")
+    _expect(bool(tracker.call("is_run_finished")), "O portal final deve concluir a tentativa.")
+    _expect(not bool(tracker.call("is_run_started")), "A tentativa não deve continuar contando após o final.")
+
     tracker.call("reset_run")
+    _expect(not bool(tracker.call("is_run_finished")), "Reset deve liberar uma nova tentativa.")
     _expect(int(tracker.call("get_score")) == 0, "Reset deve zerar a pontuação.")
     _expect(int(tracker.call("get_combo")) == 0, "Reset deve zerar o combo.")
 

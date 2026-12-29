@@ -297,3 +297,13 @@ Para exibir um nome específico quando o jogador mirar no objeto, adicione o met
 - Repetir a aproximação de obstáculos andando para frente, para trás, para a esquerda, para a direita e em diagonais. A detecção deve usar o vetor real de movimento, não a direção fixa da câmera.
 - Repetir Vault/Mantle com aproximações pelas quatro laterais e verificar que a orientação acompanha a face abordada.
 - Medir FPS e verificar ausência de queda perceptível no Moto G53 5G. O modelo de primeira pessoa usa poucas malhas simples e não projeta sombras.
+
+
+## Percurso cronometrado e sistema de fluxo
+
+1. Inicie na posição padrão e atravesse o portal azul para começar a tentativa.
+2. Encadeie Vault, Mantle, Wall Run, Rail Run, Slide e saltos. Confira o aumento da pontuação e do multiplicador.
+3. Faça aterrissagens após ações aéreas para receber o bônus de aterrissagem limpa.
+4. Atravesse o portal verde no fim da arena e confira o tempo final.
+5. Pressione R no PC para reiniciar a posição, a pontuação, o combo e o cronômetro.
+6. Confirme que movimentos realizados antes do portal inicial não geram pontos e que o placar para de mudar após o portal final.
