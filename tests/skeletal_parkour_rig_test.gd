@@ -99,6 +99,36 @@ func _run_tests() -> void:
     var right_solver: SkeletonIK3D = rig.get_node_or_null("Skeleton3D/RightLegIK") as SkeletonIK3D
     _expect(left_solver != null and left_solver.is_running(), "O solver IK esquerdo deve estar ativo.")
     _expect(right_solver != null and right_solver.is_running(), "O solver IK direito deve estar ativo.")
+    if skeleton != null:
+        var left_lower_leg: int = skeleton.find_bone(&"LeftLowerLeg")
+        var left_foot: int = skeleton.find_bone(&"LeftFoot")
+        var right_lower_leg: int = skeleton.find_bone(&"RightLowerLeg")
+        var right_foot: int = skeleton.find_bone(&"RightFoot")
+        _expect(
+            left_lower_leg >= 0 and is_equal_approx(skeleton.get_bone_rest(left_lower_leg).origin.y, -0.48),
+            "A canela esquerda deve ter comprimento suficiente para alcançar a altura do tornozelo."
+        )
+        _expect(
+            left_foot >= 0 and is_equal_approx(skeleton.get_bone_rest(left_foot).origin.y, -0.34),
+            "O pé esquerdo deve completar o comprimento funcional da perna."
+        )
+        _expect(
+            right_lower_leg >= 0 and is_equal_approx(skeleton.get_bone_rest(right_lower_leg).origin.y, -0.48),
+            "A canela direita deve manter o mesmo comprimento da esquerda."
+        )
+        _expect(
+            right_foot >= 0 and is_equal_approx(skeleton.get_bone_rest(right_foot).origin.y, -0.34),
+            "O pé direito deve manter o mesmo comprimento do esquerdo."
+        )
+    var foot_targets: Node3D = rig.get_node_or_null("FootIKTargets") as Node3D
+    var left_target: Node3D = foot_targets.get_node_or_null("LeftFootTarget") as Node3D if foot_targets != null else null
+    var right_target: Node3D = foot_targets.get_node_or_null("RightFootTarget") as Node3D if foot_targets != null else null
+    _expect(
+        left_target != null and right_target != null
+        and is_equal_approx(left_target.position.y, -0.82)
+        and is_equal_approx(right_target.position.y, -0.82),
+        "Os alvos iniciais do IK devem ficar próximos da altura do tornozelo, dentro do alcance das pernas."
+    )
     if left_solver != null and right_solver != null:
         for _run_iteration: int in range(24):
             rig.call("update_animation", 1.0 / 60.0, &"run", Vector3(0.0, 0.0, -6.5), true)
