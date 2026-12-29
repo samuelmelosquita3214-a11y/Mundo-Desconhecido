@@ -17,9 +17,13 @@ concurrency:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Download project
         uses: actions/checkout@v4
+
+      - name: Prepare diagnostic logs
+        run: mkdir -p ci-logs
 
       - name: Install Godot 4
         uses: chickensoft-games/setup-godot@v2
@@ -28,22 +32,52 @@ jobs:
           use-dotnet: false
 
       - name: Check Godot version
-        run: godot --version
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --version 2>&1 | tee ci-logs/00-godot-version.log
 
       - name: Import and parse project
-        run: godot --headless --editor --path . --quit
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --editor --path . --quit 2>&1 | tee ci-logs/01-import-project.log
 
       - name: Run procedural world and parkour smoke tests
-        run: godot --headless --path . --script res://tests/world_region_smoke_test.gd
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --script res://tests/world_region_smoke_test.gd 2>&1 | tee ci-logs/02-world-smoke.log
 
       - name: Run parkour collision and transition tests
-        run: godot --headless --path . --script res://tests/parkour_physics_test.gd
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --script res://tests/parkour_physics_test.gd 2>&1 | tee ci-logs/03-parkour-physics.log
 
       - name: Run mobile touchscreen controls tests
-        run: godot --headless --path . --script res://tests/mobile_controls_test.gd
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --script res://tests/mobile_controls_test.gd 2>&1 | tee ci-logs/04-mobile-controls.log
 
-      - name: Run 30 60 and 120 FPS movement consistency tests
-        run: godot --headless --path . --script res://tests/parkour_framerate_test.gd
+      - name: Run 30 60 and 120 Hz physics consistency tests
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --script res://tests/parkour_framerate_test.gd 2>&1 | tee ci-logs/05-physics-tick-rates.log
 
       - name: Launch main scene briefly
-        run: godot --headless --path . --quit-after 120
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --quit-after 120 2>&1 | tee ci-logs/06-main-scene.log
+
+      - name: Upload Godot diagnostic logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-validation-logs-${{ github.run_number }}-${{ github.run_attempt }}
+          path: ci-logs/
+          if-no-files-found: warn
+          retention-days: 7
