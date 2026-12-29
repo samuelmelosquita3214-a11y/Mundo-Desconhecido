@@ -45,6 +45,13 @@ func _run_tests() -> void:
             "A animação %s deve estar registrada." % String(animation_name)
         )
     _expect(tree != null and tree.active, "O AnimationTree deve estar ativo.")
+    var state_machine: AnimationNodeStateMachine = tree.tree_root as AnimationNodeStateMachine if tree != null else null
+    var locomotion: AnimationNodeBlendSpace1D = state_machine.get_node("Locomotion") as AnimationNodeBlendSpace1D if state_machine != null else null
+    _expect(locomotion != null, "O BlendSpace de locomoção deve existir.")
+    _expect(
+        locomotion != null and is_equal_approx(locomotion.min_space, 0.0) and is_equal_approx(locomotion.max_space, 3.0),
+        "O BlendSpace deve aceitar velocidades de 0 a 3 sem sair dos limites."
+    )
     _expect(rig.get_node_or_null("Skeleton3D/LeftLegIK") is SkeletonIK3D, "A perna esquerda deve ter solver IK.")
     _expect(rig.get_node_or_null("Skeleton3D/RightLegIK") is SkeletonIK3D, "A perna direita deve ter solver IK.")
     var left_solver: SkeletonIK3D = rig.get_node_or_null("Skeleton3D/LeftLegIK") as SkeletonIK3D
