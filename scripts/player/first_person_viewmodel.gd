@@ -3,7 +3,7 @@ class_name FirstPersonViewmodel
 
 @export_range(0.1, 20.0, 0.1) var animation_smoothing: float = 10.0
 
-@onready var player: ExplorationPlayer = get_node_or_null("../..") as ExplorationPlayer
+@onready var player: ExplorationPlayer = get_node_or_null("../../..") as ExplorationPlayer
 
 var _left_arm: Node3D
 var _right_arm: Node3D
