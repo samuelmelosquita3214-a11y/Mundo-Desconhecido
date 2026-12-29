@@ -206,7 +206,12 @@ func _build_terrain() -> void:
             var b: int = a + 1
             var c: int = a + _resolution + 1
             var d: int = c + 1
-            indices.append_array(PackedInt32Array([a, c, b, b, c, d]))
+            indices.append(a)
+            indices.append(c)
+            indices.append(b)
+            indices.append(b)
+            indices.append(c)
+            indices.append(d)
 
     var arrays: Array = []
     arrays.resize(Mesh.ARRAY_MAX)
