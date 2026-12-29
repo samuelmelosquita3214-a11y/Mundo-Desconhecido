@@ -14,6 +14,8 @@ var _coordinate: Vector2i
 var _region_size: float
 var _resolution: int
 var _biome: Biome = Biome.MEADOW
+var _lake_centers: Array[Vector2] = []
+var _lake_radii: Array[float] = []
 
 func configure(coordinate: Vector2i, region_size: float, resolution: int) -> void:
     _coordinate = coordinate
@@ -23,7 +25,10 @@ func configure(coordinate: Vector2i, region_size: float, resolution: int) -> voi
         float(coordinate.x) * region_size + region_size * 0.5,
         float(coordinate.y) * region_size + region_size * 0.5
     )
+    _prepare_nearby_lakes()
     _build_terrain()
+    _build_river()
+    _build_lakes()
     _build_landmarks()
     _build_vegetation()
     _build_points_of_interest()
@@ -31,12 +36,150 @@ func configure(coordinate: Vector2i, region_size: float, resolution: int) -> voi
 func _height_at(x: float, z: float) -> float:
     var world_x: float = float(_coordinate.x) * _region_size + x
     var world_z: float = float(_coordinate.y) * _region_size + z
-    var broad: float = sin(world_x * 0.035) * 1.8
-    var detail: float = cos(world_z * 0.052) * 0.8
-    var rolling: float = sin((world_x + world_z) * 0.021) * 1.2
-    var ridge_signal: float = sin((world_x * 0.013) + cos(world_z * 0.017))
-    var highland_lift: float = maxf(0.0, ridge_signal - 0.25) * 3.2
-    return broad + detail + rolling + highland_lift
+    var broad: float = sin(world_x * 0.012) * 3.2
+    var detail: float = cos(world_z * 0.019) * 1.1
+    var rolling: float = sin((world_x + world_z) * 0.008) * 3.0
+    var cross_slope: float = cos((world_x - world_z) * 0.006) * 2.0
+    var mountain_zone: float = _smooth_range(
+        sin(world_x * 0.0024 + cos(world_z * 0.0021)),
+        0.18,
+        0.82
+    )
+    var ridge_wave: float = sin(world_x * 0.018 + cos(world_z * 0.013) * 1.4)
+    var ridge_profile: float = 1.0 - absf(ridge_wave)
+    var mountain_lift: float = pow(ridge_profile, 2.0) * mountain_zone * 12.0
+    var height: float = broad + detail + rolling + cross_slope + mountain_lift
+
+    var river_distance: float = absf(world_z - _river_center_z(world_x))
+    var river_cut: float = 1.7 * (1.0 - _smooth_range(river_distance, 2.0, 7.0))
+    height -= river_cut
+
+    var world_point := Vector2(world_x, world_z)
+    for lake_index in range(_lake_centers.size()):
+        var lake_distance: float = world_point.distance_to(_lake_centers[lake_index])
+        var lake_influence: float = 1.0 - _smooth_range(
+            lake_distance,
+            _lake_radii[lake_index] * 0.72,
+            _lake_radii[lake_index]
+        )
+        height -= lake_influence * 2.2
+
+    return height
+
+func _river_center_z(world_x: float) -> float:
+    return sin(world_x * 0.004) * 18.0 + sin(world_x * 0.017) * 5.0
+
+
+func _prepare_nearby_lakes() -> void:
+    _lake_centers.clear()
+    _lake_radii.clear()
+
+    for region_x in range(_coordinate.x - 1, _coordinate.x + 2):
+        for region_z in range(_coordinate.y - 1, _coordinate.y + 2):
+            var lake_coordinate := Vector2i(region_x, region_z)
+            var lake_seed: int = absi(hash(lake_coordinate))
+            if lake_seed % 11 != 0:
+                continue
+
+            var rng := RandomNumberGenerator.new()
+            rng.seed = lake_seed ^ 0x6A21
+            var center_x: float = float(region_x) * _region_size + _region_size * 0.5 + rng.randf_range(-12.0, 12.0)
+            var center_z: float = float(region_z) * _region_size + _region_size * 0.5 + rng.randf_range(-12.0, 12.0)
+            _lake_centers.append(Vector2(center_x, center_z))
+            _lake_radii.append(rng.randf_range(8.0, 12.0))
+
+func _build_river() -> void:
+    var vertices := PackedVector3Array()
+    var indices := PackedInt32Array()
+    var segment_count: int = maxi(32, _resolution * 2)
+    var step_size: float = _region_size / float(segment_count)
+    var river_half_width: float = 2.4
+
+    for segment in range(segment_count):
+        var local_x0: float = float(segment) * step_size
+        var local_x1: float = float(segment + 1) * step_size
+        var world_x0: float = float(_coordinate.x) * _region_size + local_x0
+        var world_x1: float = float(_coordinate.x) * _region_size + local_x1
+        var center_z0: float = _river_center_z(world_x0) - float(_coordinate.y) * _region_size
+        var center_z1: float = _river_center_z(world_x1) - float(_coordinate.y) * _region_size
+
+        var left_z0: float = clampf(center_z0 - river_half_width, 0.0, _region_size)
+        var right_z0: float = clampf(center_z0 + river_half_width, 0.0, _region_size)
+        var left_z1: float = clampf(center_z1 - river_half_width, 0.0, _region_size)
+        var right_z1: float = clampf(center_z1 + river_half_width, 0.0, _region_size)
+
+        if right_z0 - left_z0 < 0.1 or right_z1 - left_z1 < 0.1:
+            continue
+
+        var base_index: int = vertices.size()
+        var water_y0: float = _height_at(local_x0, center_z0) + 0.12
+        var water_y1: float = _height_at(local_x1, center_z1) + 0.12
+        vertices.append(Vector3(local_x0, water_y0, left_z0))
+        vertices.append(Vector3(local_x0, water_y0, right_z0))
+        vertices.append(Vector3(local_x1, water_y1, left_z1))
+        vertices.append(Vector3(local_x1, water_y1, right_z1))
+        indices.append_array(PackedInt32Array([
+            base_index,
+            base_index + 2,
+            base_index + 1,
+            base_index + 1,
+            base_index + 2,
+            base_index + 3
+        ]))
+
+    if vertices.is_empty():
+        return
+
+    var arrays: Array = []
+    arrays.resize(Mesh.ARRAY_MAX)
+    arrays[Mesh.ARRAY_VERTEX] = vertices
+    arrays[Mesh.ARRAY_INDEX] = indices
+    var river_mesh := ArrayMesh.new()
+    river_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+
+    var river := MeshInstance3D.new()
+    river.name = "River"
+    river.mesh = river_mesh
+    var water_material := StandardMaterial3D.new()
+    water_material.albedo_color = Color(0.12, 0.34, 0.48)
+    water_material.roughness = 0.24
+    water_material.metallic = 0.04
+    river.material_override = water_material
+    add_child(river)
+
+func _build_lakes() -> void:
+    for lake_index in range(_lake_centers.size()):
+        var lake_center: Vector2 = _lake_centers[lake_index]
+        var region_origin := Vector2(
+            float(_coordinate.x) * _region_size,
+            float(_coordinate.y) * _region_size
+        )
+        var local_center: Vector2 = lake_center - region_origin
+        if local_center.x < 0.0 or local_center.x >= _region_size:
+            continue
+        if local_center.y < 0.0 or local_center.y >= _region_size:
+            continue
+
+        var lake_radius: float = _lake_radii[lake_index] * 0.68
+        var lake := MeshInstance3D.new()
+        lake.name = "Lake_%d" % lake_index
+        var lake_mesh := CylinderMesh.new()
+        lake_mesh.top_radius = lake_radius
+        lake_mesh.bottom_radius = lake_radius
+        lake_mesh.height = 0.06
+        lake_mesh.radial_segments = 24
+        lake.mesh = lake_mesh
+        lake.position = Vector3(
+            local_center.x,
+            _height_at(local_center.x, local_center.y) + 0.12,
+            local_center.y
+        )
+        var water_material := StandardMaterial3D.new()
+        water_material.albedo_color = Color(0.10, 0.31, 0.43)
+        water_material.roughness = 0.2
+        water_material.metallic = 0.03
+        lake.material_override = water_material
+        add_child(lake)
 
 func _build_terrain() -> void:
     var vertices := PackedVector3Array()
@@ -243,6 +386,10 @@ func _create_multimesh(
     multimesh.transform_format = MultiMesh.TRANSFORM_3D
     multimesh.mesh = mesh
     multimesh.instance_count = instance_count
+    multimesh.custom_aabb = AABB(
+        Vector3(0.0, -2.0, 0.0),
+        Vector3(_region_size, 14.0, _region_size)
+    )
     var instance := MultiMeshInstance3D.new()
     instance.name = node_name
     instance.multimesh = multimesh
