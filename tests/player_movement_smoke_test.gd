@@ -341,7 +341,6 @@ func _run_tests() -> void:
     var grabbed_ledge: bool = bool(
         player.call("_try_grab_ledge", Vector3.FORWARD)
     )
-    print("LEDGE DEBUG STAGE: ", player.get("_ledge_debug_stage"))
     _expect(grabbed_ledge, "O personagem deve detectar e agarrar uma borda alcançável.")
     _expect(
         bool(player.get("_is_hanging")),
