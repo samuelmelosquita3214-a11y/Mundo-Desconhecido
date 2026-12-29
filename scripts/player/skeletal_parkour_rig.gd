@@ -128,7 +128,7 @@ func _resolve_animation_state(state: StringName, on_floor: bool, vertical_speed:
         &"fall":
             return &"Air"
         &"blocked":
-            return &"Locomotion"
+            return &"Blocked"
         _:
             return &"Locomotion" if on_floor or vertical_speed <= 0.0 else &"Air"
 
@@ -271,7 +271,8 @@ func _build_animation_library() -> void:
         "mantle": {"loop": false, "spine": -0.42, "arm": 1.10, "leg": 0.60, "knee": 0.92},
         "wall_run": {"loop": true, "spine": 0.12, "arm": 0.48, "leg": 0.52, "knee": 0.46},
         "rail_run": {"loop": true, "spine": 0.08, "arm": 0.66, "leg": 0.48, "knee": 0.36},
-        "landing": {"loop": false, "spine": -0.24, "arm": 0.24, "leg": 0.24, "knee": 0.92}
+        "landing": {"loop": false, "spine": -0.24, "arm": 0.24, "leg": 0.24, "knee": 0.92},
+        "blocked": {"loop": false, "spine": 0.18, "arm": 0.42, "leg": 0.16, "knee": 0.38}
     }
     for animation_name: String in definitions:
         var values: Dictionary = definitions[animation_name]
@@ -471,6 +472,17 @@ func _make_action_animation(animation_name: String) -> Animation:
             left_shoulder = [-0.24, -0.32, -0.28, -0.20, -0.24]
             right_shoulder = [0.24, 0.32, 0.28, 0.20, 0.24]
             forearm = [-0.38, -0.30, -0.26, -0.34, -0.38]
+        "blocked":
+            animation.length = 0.28
+            spine = [0.0, 0.14, 0.20, 0.08, 0.0]
+            left_leg = [0.0, -0.08, -0.14, -0.04, 0.0]
+            right_leg = [0.0, -0.08, -0.14, -0.04, 0.0]
+            left_knee = [0.0, -0.24, -0.38, -0.16, 0.0]
+            right_knee = [0.0, -0.24, -0.38, -0.16, 0.0]
+            left_arm = [0.0, 0.38, 0.52, 0.20, 0.0]
+            right_arm = [0.0, 0.38, 0.52, 0.20, 0.0]
+            forearm = [0.0, -0.28, -0.36, -0.14, 0.0]
+            hip_height = [Vector3.ZERO, Vector3(0.0, -0.03, 0.0), Vector3(0.0, -0.06, 0.0), Vector3(0.0, -0.02, 0.0), Vector3.ZERO]
         "landing":
             animation.length = 0.54
             spine = [0.0, -0.32, -0.38, -0.14, 0.0]
@@ -562,8 +574,9 @@ func _build_animation_tree() -> void:
     _add_state_animation(state_machine, "WallRun", "parkour/wall_run", Vector2(500.0, 300.0))
     _add_state_animation(state_machine, "RailRun", "parkour/rail_run", Vector2(740.0, 340.0))
     _add_state_animation(state_machine, "Landing", "parkour/landing", Vector2(260.0, 300.0))
+    _add_state_animation(state_machine, "Blocked", "parkour/blocked", Vector2(20.0, 300.0))
 
-    var states: Array[StringName] = [&"Locomotion", &"Air", &"Slide", &"Vault", &"Mantle", &"WallRun", &"RailRun", &"Landing"]
+    var states: Array[StringName] = [&"Locomotion", &"Air", &"Slide", &"Vault", &"Mantle", &"WallRun", &"RailRun", &"Landing", &"Blocked"]
     for source: StringName in states:
         for destination: StringName in states:
             if source == destination:
@@ -602,6 +615,8 @@ func _add_state_animation(
 
 
 func _transition_time(source: StringName, destination: StringName) -> float:
+    if destination == &"Blocked":
+        return 0.08
     if destination == &"Slide":
         return 0.12
     if destination == &"Vault" or destination == &"Mantle" or destination == &"WallRun" or destination == &"RailRun":
