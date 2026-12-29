@@ -1,17 +1,28 @@
 # Mundo Desconhecido
 
-Projeto de exploração 3D em Godot 4. A fase atual está dedicada exclusivamente à construção do mundo: regiões, biomas, relevo, vegetação, marcos de exploração e carregamento progressivo.
+Projeto de exploração 3D em Godot 4. A fase atual está dedicada exclusivamente à construção da escala, geografia, estruturas, obstáculos e interatividade básica do mundo.
 
-## Direção técnica
-- Renderizador Compatibility para ampliar a compatibilidade mobile.
-- Mundo dividido em regiões determinísticas de 64 metros.
-- Grade de regiões carregada ao redor do jogador.
-- Carregamento de uma região por quadro para reduzir picos de processamento.
+## Escala planejada
+- Regiões de 64 × 64 metros.
+- Área inicial de planejamento: 64 × 64 regiões, equivalente a 4.096 × 4.096 metros.
+- O mundo é gerado sob demanda ao redor do jogador; a área planejada pode ser ampliada sem reconstruir as regiões existentes.
+- Grade local padrão de 3 × 3 regiões, ajustável no WorldManager.
+
+## Sistemas de mapa existentes
 - Terreno procedural contínuo entre limites das regiões.
-- Quatro famílias de ambiente: pradarias, florestas, terras secas e áreas elevadas.
-- Vegetação agrupada com MultiMesh para reduzir chamadas de desenho.
-- Pedras e ruínas com colisão física.
-- Geração determinística: a mesma coordenada produz o mesmo cenário.
+- Quatro famílias ambientais: pradarias, florestas, terras secas e áreas elevadas.
+- Relevo com ondulações e elevações.
+- Pedras e ruínas com colisão.
+- Vegetação agrupada com MultiMesh por região.
+- Pontos de interesse em algumas regiões; aproximar-se de uma ruína revela a indicação “LOCAL DESCOBERTO” e emite o sinal point_of_interest_discovered.
+- Geração determinística por coordenadas.
+
+## Streaming e desempenho
+- Uma região vizinha é criada por quadro por padrão.
+- A região central é criada imediatamente para evitar iniciar sem terreno sob o jogador.
+- Regiões fora da área necessária são removidas.
+- Renderizador Compatibility para ampliar a compatibilidade com dispositivos móveis.
+- MultiMesh é mantido local a cada região, evitando um único lote de instâncias espalhado por todo o mundo.
 
 ## Controles provisórios para computador
 - WASD: movimentar.
@@ -21,8 +32,8 @@ Projeto de exploração 3D em Godot 4. A fase atual está dedicada exclusivament
 
 Os controles são apenas ferramentas provisórias para percorrer e inspecionar o mapa. Não fazem parte do foco atual de desenvolvimento.
 
-## Validação automática
-O GitHub Actions está configurado para importar o projeto em modo headless com Godot 4.4.1 e tentar iniciar a cena principal quando houver alterações na branch principal ou em pull requests.
+## Validação
+O código foi revisado estaticamente e os arquivos foram enviados ao GitHub. O ambiente de trabalho não possui Godot instalado; portanto, ainda é necessário importar e executar o projeto no Godot 4.4.1 ou compatível, conferir colisões e testar no Moto G53 5G.
 
 ## Escopo atual
-Não desenvolver parkour, combate, progressão ou sistemas secundários nesta fase. O foco permanece no mapa: ampliar biomas, melhorar a silhueta do terreno, criar pontos de interesse e preparar o streaming para Android, especialmente o Moto G53 5G.
+Não desenvolver parkour, combate, progressão ou sistemas secundários nesta fase. O foco permanece em ampliar e estruturar o mapa, distribuir obstáculos e pontos de interesse, e preparar o streaming para Android.
