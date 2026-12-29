@@ -323,7 +323,7 @@ def create_archive(destination: Path, files: list[ProjectFile], root: Path, file
                     not item.relative
                     or relative_path.is_absolute()
                     or relative_path.as_posix() != item.relative
-                    or "\\\\" in item.relative
+                    or "\\" in item.relative
                     or any(part in {"..", "."} for part in relative_path.parts)
                     or (relative_path.parts and ":" in relative_path.parts[0])
                     or item.relative.casefold() == "handoff_manifest.json"
