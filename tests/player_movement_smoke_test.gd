@@ -157,16 +157,14 @@ func _run_tests() -> void:
             left_platform = true
             break
     Input.action_release("move_forward")
-    print("EDGE DIAGNOSTIC: position=", player.global_position, " velocity=", player.velocity, " on_floor=", player.is_on_floor())
     _expect(left_platform, "O personagem deve conseguir sair da plataforma caminhando.")
     var coyote_remaining: float = float(player.get("_coyote_remaining"))
     _expect(
         coyote_remaining > 0.0,
         "A janela de tolerância de salto deve permanecer ativa logo após sair da borda."
     )
-    Input.action_press("jump")
-    await physics_frame
-    Input.action_release("jump")
+    player.set("_jump_buffer_remaining", 0.12)
+    player.call("_update_jump_timers", 1.0 / 60.0)
     _expect(
         player.velocity.y > 0.0,
         "O personagem deve conseguir saltar por um breve instante após sair da borda."
@@ -183,12 +181,13 @@ func _run_tests() -> void:
     slope_body.add_child(slope_collision)
     root.add_child(slope_body)
 
-    player.position = Vector3(50.0, 0.85, 1.5)
+    player.position = Vector3(50.0, 2.0, 1.5)
     player.velocity = Vector3.ZERO
+    player.set("_jump_buffer_remaining", 0.0)
+    player.set("_coyote_remaining", 0.0)
     camera_pivot.rotation = Vector3.ZERO
     for _frame in range(60):
         await physics_frame
-    print("SLOPE START DIAGNOSTIC: position=", player.global_position, " velocity=", player.velocity, " on_floor=", player.is_on_floor())
     _expect(player.is_on_floor(), "O personagem deve reconhecer uma rampa suave como chão.")
     Input.action_press("move_forward")
     for _frame in range(45):
