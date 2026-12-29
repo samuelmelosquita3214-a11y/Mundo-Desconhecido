@@ -12,6 +12,7 @@ signal interaction_completed(target: WorldInteractable)
 @onready var actor: Node3D = get_node_or_null("../../..") as Node3D
 
 var _current_target: WorldInteractable
+var _held_target: WorldInteractable
 var _scan_remaining: float = 0.0
 
 
@@ -58,25 +59,34 @@ func refresh_target() -> void:
 
 
 func try_interact() -> bool:
-    if _current_target == null or not is_instance_valid(_current_target):
+    if _held_target != null and not is_instance_valid(_held_target):
+        _held_target = null
+    var target: WorldInteractable = _held_target if _held_target != null else _current_target
+    if target == null or not is_instance_valid(target):
         return false
-    if not _current_target.interaction_enabled:
+    if not target.interaction_enabled:
         _set_target(null)
         return false
-    if _current_target.interact(actor):
-        interaction_completed.emit(_current_target)
+    if target.interact(actor):
+        if target.interaction_mode == "pickup":
+            _held_target = target if target.is_active else null
+        interaction_completed.emit(target)
         refresh_target()
         return true
     return false
 
 
 func get_prompt_text() -> String:
+    if _held_target != null and is_instance_valid(_held_target):
+        return _held_target.get_interaction_prompt()
     if _current_target == null or not is_instance_valid(_current_target):
         return ""
     return _current_target.get_interaction_prompt()
 
 
 func get_current_target() -> WorldInteractable:
+    if _held_target != null and is_instance_valid(_held_target):
+        return _held_target
     return _current_target
 
 
