@@ -184,23 +184,28 @@ def append_budget(parts: list[str], text: str, remaining: list[int]) -> None:
         remaining[0] = 0
 
 def diff_hunks(diff: str) -> list[str]:
-    result: list[str] = []
+    # Keep each file's complete unified diff together. This guarantees that
+    # file metadata and every hunk remain attached and cannot be split apart.
+    sections: list[str] = []
     current: list[str] = []
-    header = ""
+    preamble: list[str] = []
     for line in diff.splitlines(keepends=True):
         if line.startswith("diff --git "):
             if current:
-                result.append("".join(current))
-            header = line
+                sections.append("".join(current))
+            elif preamble:
+                sections.append("".join(preamble))
+                preamble = []
             current = [line]
-        elif line.startswith("@@ ") and current:
-            result.append("".join(current))
-            current = [header, line]
-        else:
+        elif current:
             current.append(line)
+        else:
+            preamble.append(line)
     if current:
-        result.append("".join(current))
-    return result
+        sections.append("".join(current))
+    elif preamble:
+        sections.append("".join(preamble))
+    return sections
 
 def make_report(root: Path, files: list[ProjectFile], warnings: list[str], md_limit: int, full_files: bool, file_limit: int) -> str:
     state = git_state(root)
@@ -254,11 +259,11 @@ def validate_outputs(root: Path, report: Path, archive: Path) -> None:
     for output in (report, archive):
         if is_within(output, root):
             raise ValueError(f"Saída não pode ficar dentro do projeto: {output}")
-        output.parent.mkdir(parents=True, exist_ok=True)
         if contains_symlink(output.parent, Path(output.parent.anchor)):
             raise ValueError(f"Caminho de saída contém componente simbólico: {output.parent}")
         if output.exists() and output.is_symlink():
             raise ValueError(f"Saída é link simbólico: {output}")
+        output.parent.mkdir(parents=True, exist_ok=True)
 
 def create_archive(destination: Path, files: list[ProjectFile], root: Path, file_limit: int) -> dict[str, object]:
     entries: list[dict[str, object]] = []
@@ -266,15 +271,16 @@ def create_archive(destination: Path, files: list[ProjectFile], root: Path, file
         for item in files:
             if contains_symlink(item.path, root):
                 continue
-            data = read_limited(item.path, file_limit)
+            original_data = read_limited(item.path, file_limit)
+            if sha256_bytes(original_data) != item.sha256:
+                raise RuntimeError(f"Arquivo mudou durante a geração: {item.relative}")
+            data = original_data
             if item.path.suffix.lower() in TEXT_SUFFIXES or item.path.name in {".gitignore", "project.godot"}:
                 try:
                     data = redact(data.decode("utf-8")).encode("utf-8")
                 except UnicodeDecodeError:
                     pass
             digest = sha256_bytes(data)
-            if digest != item.sha256:
-                raise RuntimeError(f"Arquivo mudou durante a geração: {item.relative}")
             archive.writestr(item.relative, data)
             entries.append({"path": item.relative, "size": len(data), "sha256": digest})
         manifest = {
