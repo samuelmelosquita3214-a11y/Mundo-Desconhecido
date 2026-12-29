@@ -452,6 +452,37 @@ func _run_tests() -> void:
         )
         rig.call("update_animation", 1.0 / 60.0, &"fall", Vector3(0.0, -4.0, 0.0), false)
         await process_frame
+        var state_cases: Array[Dictionary] = [
+            {"input": &"slide", "expected": &"Slide", "on_floor": true},
+            {"input": &"jump", "expected": &"Air", "on_floor": false},
+            {"input": &"fall", "expected": &"Air", "on_floor": false},
+            {"input": &"vault", "expected": &"Vault", "on_floor": false},
+            {"input": &"mantle", "expected": &"Mantle", "on_floor": false},
+            {"input": &"wall_run", "expected": &"WallRun", "on_floor": false},
+            {"input": &"rail_run", "expected": &"RailRun", "on_floor": false},
+            {"input": &"landing", "expected": &"Landing", "on_floor": true},
+            {"input": &"idle", "expected": &"Locomotion", "on_floor": true}
+        ]
+        for state_case: Dictionary in state_cases:
+            var input_state: StringName = StringName(state_case["input"])
+            var expected_node: StringName = StringName(state_case["expected"])
+            var state_on_floor: bool = bool(state_case["on_floor"])
+            var vertical_speed: float = 4.0 if input_state == &"jump" else (-4.0 if input_state == &"fall" else 0.0)
+            rig.call(
+                "update_animation",
+                1.0 / 60.0,
+                input_state,
+                Vector3(0.0, vertical_speed, -5.0),
+                state_on_floor
+            )
+            await process_frame
+            _expect(
+                playback.get_current_node() == expected_node,
+                "O estado %s deve selecionar o nó de animação %s." % [
+                    String(input_state),
+                    String(expected_node)
+                ]
+            )
 
     rig.queue_free()
     await process_frame
