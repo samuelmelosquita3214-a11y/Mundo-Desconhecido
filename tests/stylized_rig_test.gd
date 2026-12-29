@@ -40,8 +40,21 @@ func _run_tests() -> void:
     _expect(left_arm.rotation.x * right_arm.rotation.x < 0.0, "Os braços devem alternar em oposição.")
     _expect(left_leg.rotation.x * right_leg.rotation.x < 0.0, "As pernas devem alternar em oposição.")
 
+    var left_knee: Node3D = rig.get_node("Hips/LeftThigh/LeftKnee") as Node3D
+    var right_knee: Node3D = rig.get_node("Hips/RightThigh/RightKnee") as Node3D
+    _expect(left_knee.rotation.x <= 0.0, "O joelho esquerdo deve flexionar para a frente no eixo -Z.")
+    _expect(right_knee.rotation.x <= 0.0, "O joelho direito deve flexionar para a frente no eixo -Z.")
+    _expect(absf(left_knee.rotation.x) <= deg_to_rad(135.0), "A flexão esquerda não pode exceder 135 graus.")
+    _expect(absf(right_knee.rotation.x) <= deg_to_rad(135.0), "A flexão direita não pode exceder 135 graus.")
+
     rig.call("update_animation", 1.0 / 60.0, &"slide", Vector3(0.0, 0.0, -8.0), true, -0.5)
+    var slide_knee_angle: float = left_knee.rotation.x
+    _expect(slide_knee_angle < 0.0, "O Slide deve manter a flexão do joelho no sentido anatômico.")
     rig.call("update_animation", 1.0 / 60.0, &"jump", Vector3(0.0, 5.0, -4.0), false, 0.0)
+    _expect(
+        absf(left_knee.rotation.x - slide_knee_angle) < 0.2,
+        "A troca Slide -> Jump deve interpolar a pose sem snap brusco."
+    )
     rig.call("update_animation", 1.0 / 60.0, &"fall", Vector3(0.0, -5.0, -3.0), false, 0.0)
     rig.call("update_animation", 1.0 / 60.0, &"wall_run", Vector3(5.0, 0.0, -3.0), false, 0.4)
 
