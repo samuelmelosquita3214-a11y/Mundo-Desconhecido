@@ -41,7 +41,7 @@ Os sistemas de mundo procedural permanecem separados e podem ser reativados quan
 ## Validação
 
 - Testes existentes: testes de região, física de parkour, controles mobile e consistência de framerate.
-- Novo teste de animação: tests/stylized_rig_test.gd.
+- Novos testes: tests/stylized_rig_test.gd (articulações, contrabalanço, oposição dos membros e bobbing) e tests/parkour_sandbox_test.gd (dimensões da arena, obstáculos e ausência do gerenciador procedural na cena de teste).
 - O projeto deve ser importado e executado no Godot 4.4.1 para validar parsing, poses, colisões e câmera.
 - O ambiente desta execução não possui Godot instalado. Portanto, as alterações de código ainda não foram compiladas nem executadas aqui; a confirmação final depende do Godot 4.4.1 e de teste no Moto G53 5G.
 
