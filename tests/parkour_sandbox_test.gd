@@ -43,6 +43,16 @@ func _run_tests() -> void:
     _expect(main.get_node_or_null("TestSandbox/MantlePlatform") != null, "A arena deve conter a plataforma de Mantle.")
     _expect(main.get_node_or_null("TestSandbox/WallRunWall") != null, "A arena deve conter a parede de Wall Run.")
     _expect(main.get_node_or_null("TestSandbox/ParkourRail") != null, "A arena deve conter o trilho de Rail Run.")
+    var rail_detector_player: ExplorationPlayer = main.get_node_or_null("Player") as ExplorationPlayer
+    if rail_detector_player != null:
+        var rail_detector: TraversalDetector = rail_detector_player.get_node_or_null("TraversalDetector") as TraversalDetector
+        if rail_detector != null:
+            var rail_node: Node3D = main.get_node_or_null("TestSandbox/ParkourRail") as Node3D
+            var rail_run_height: float = rail_detector.get_rail_run_height(rail_node)
+            _expect(
+                rail_run_height > rail_detector_player.global_position.y + 1.0,
+                "A altura do Rail Run deve posicionar o jogador acima do piso."
+            )
     _expect(main.get_node_or_null("TestSandbox/SlideGateTop") != null, "A arena deve conter a passagem de Slide.")
     _expect(main.get_node_or_null("TestSandbox/JumpLandingTwo") != null, "A arena deve conter uma plataforma de aterrissagem após o vão.")
 
