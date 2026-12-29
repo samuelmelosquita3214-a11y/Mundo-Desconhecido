@@ -175,6 +175,15 @@ func _run_tests() -> void:
                     player.global_position.y > mantle_start_position.y + 0.05,
                     "O personagem deve elevar o tronco gradualmente durante a puxada."
                 )
+                var mantle_rig: SkeletalParkourRig = player.get_node_or_null("Visual") as SkeletalParkourRig
+                if mantle_rig != null:
+                    var left_hand_ik: SkeletonIK3D = mantle_rig.get_node_or_null("Skeleton3D/LeftHandIK") as SkeletonIK3D
+                    var right_hand_ik: SkeletonIK3D = mantle_rig.get_node_or_null("Skeleton3D/RightHandIK") as SkeletonIK3D
+                    _expect(
+                        left_hand_ik != null and right_hand_ik != null
+                        and left_hand_ik.influence > 0.5 and right_hand_ik.influence > 0.5,
+                        "As duas mãos devem permanecer apoiadas na borda durante a puxada."
+                    )
             player.reset_test_position()
 
             player.velocity = Vector3.ZERO
