@@ -119,6 +119,8 @@ func _run_tests() -> void:
         var left_knee_track: int = -1
         var left_thigh_track: int = -1
         var left_arm_track: int = -1
+        var left_foot_track: int = -1
+        var pelvis_position_track: int = -1
         for track_index: int in range(run_animation.get_track_count()):
             var track_path: String = String(run_animation.track_get_path(track_index))
             if track_path == "Skeleton3D:LeftLowerLeg":
@@ -127,6 +129,11 @@ func _run_tests() -> void:
                 left_thigh_track = track_index
             elif track_path == "Skeleton3D:LeftUpperArm":
                 left_arm_track = track_index
+            elif track_path == "Skeleton3D:LeftFoot":
+                left_foot_track = track_index
+            elif track_path == "Skeleton3D:Hips":
+                if run_animation.track_get_type(track_index) == Animation.TYPE_POSITION_3D:
+                    pelvis_position_track = track_index
         _expect(left_knee_track >= 0, "A corrida deve animar a flexão do joelho esquerdo.")
         if left_knee_track >= 0:
             var knee_rotation: Quaternion = run_animation.track_get_key_value(left_knee_track, 1)
@@ -165,6 +172,30 @@ func _run_tests() -> void:
             _expect(
                 thigh_direction.z < 0.0 and arm_direction.z > 0.0,
                 "Quando a perna esquerda avança, o braço esquerdo deve recuar."
+            )
+        _expect(
+            left_foot_track >= 0,
+            "A corrida deve animar o tornozelo e o pé."
+        )
+        if left_foot_track >= 0:
+            var heel_contact: Quaternion = run_animation.track_get_key_value(left_foot_track, 0)
+            var toe_off: Quaternion = run_animation.track_get_key_value(left_foot_track, 2)
+            var heel_contact_toe: Vector3 = heel_contact * Vector3(0.0, 0.0, -1.0)
+            var toe_off_direction: Vector3 = toe_off * Vector3(0.0, 0.0, -1.0)
+            _expect(
+                heel_contact_toe.y > 0.0 and toe_off_direction.y < 0.0,
+                "O pé deve levantar a ponta no contato de calcanhar e apontá-la para baixo na propulsão."
+            )
+        _expect(
+            pelvis_position_track >= 0,
+            "A corrida deve incluir oscilação vertical da pelve."
+        )
+        if pelvis_position_track >= 0:
+            var pelvis_passing: Vector3 = run_animation.track_get_key_value(pelvis_position_track, 1)
+            var pelvis_double_support: Vector3 = run_animation.track_get_key_value(pelvis_position_track, 0)
+            _expect(
+                pelvis_passing.y > pelvis_double_support.y,
+                "A pelve deve subir suavemente durante a fase de passing."
             )
     _expect(
         state_machine != null and state_machine.has_node("RailRun"),
