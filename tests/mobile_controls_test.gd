@@ -32,8 +32,9 @@ func _run_tests() -> void:
     _expect(button_centers.size() == 2, "A interface deve exibir apenas PULAR e SLIDE.")
     _expect(button_centers.has(&"jump"), "O botão PULAR deve existir.")
     _expect(button_centers.has(&"slide"), "O botão SLIDE deve existir.")
-    _expect(float(controls.get("BUTTON_RADIUS")) >= 38.0, "Os botões touchscreen devem ter área visual ampliada.")
-    _expect(float(controls.get("JOYSTICK_RADIUS")) >= 64.0, "O analógico touchscreen deve ter área visual ampliada.")
+    var control_constants: Dictionary = controls_script.get_script_constant_map()
+    _expect(float(control_constants.get("BUTTON_RADIUS", 0.0)) >= 38.0, "Os botões touchscreen devem ter área visual ampliada.")
+    _expect(float(control_constants.get("JOYSTICK_RADIUS", 0.0)) >= 64.0, "O analógico touchscreen deve ter área visual ampliada.")
     _expect(not button_centers.has(&"sprint"), "O botão CORRER não deve existir.")
     _expect(not button_centers.has(&"reset_test"), "O botão RESET não deve ocupar a interface.")
     _expect(
