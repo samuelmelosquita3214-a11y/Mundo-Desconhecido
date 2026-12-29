@@ -148,11 +148,11 @@ func _build_rig() -> void:
     _add_capsule(_right_thigh, &"UpperLeg", Vector3(0.0, -0.21, 0.0), 0.11, 0.50, cloth_material)
 
     _left_knee = _create_pivot(_left_thigh, &"LeftKnee", Vector3(0.0, -0.38, 0.0))
-    _right_knee = _create_pivot(_right_thigh, &"RightKnee", Vector3(0.0, -0.42, 0.0))
+    _right_knee = _create_pivot(_right_thigh, &"RightKnee", Vector3(0.0, -0.38, 0.0))
     _add_capsule(_left_knee, &"LowerLeg", Vector3(0.0, -0.14, 0.0), 0.085, 0.43, body_material)
-    _add_capsule(_right_knee, &"LowerLeg", Vector3(0.0, -0.18, 0.0), 0.085, 0.43, body_material)
+    _add_capsule(_right_knee, &"LowerLeg", Vector3(0.0, -0.14, 0.0), 0.085, 0.43, body_material)
     _add_box(_left_knee, &"Boot", Vector3(0.0, -0.34, -0.045), Vector3(0.19, 0.14, 0.32), boot_material)
-    _add_box(_right_knee, &"Boot", Vector3(0.0, -0.40, -0.045), Vector3(0.19, 0.14, 0.32), boot_material)
+    _add_box(_right_knee, &"Boot", Vector3(0.0, -0.34, -0.045), Vector3(0.19, 0.14, 0.32), boot_material)
 
 
 func _create_pivot(parent: Node3D, node_name: StringName, pivot_position: Vector3) -> Node3D:
