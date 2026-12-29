@@ -63,8 +63,13 @@ func _run_tests() -> void:
 
     var joystick_origin: Vector2 = Vector2(viewport_size.x * 0.1, viewport_size.y * 0.8)
     controls.call("_handle_touch_press", 3, joystick_origin)
+    controls.call("_update_joystick", joystick_origin + Vector2(29.0, 0.0))
+    _expect(
+        _last_direction.x > 0.45 and _last_direction.x < 0.55,
+        "O analógico deve preservar a inclinação parcial para controlar a velocidade de caminhada."
+    )
     controls.call("_update_joystick", joystick_origin + Vector2(58.0, 0.0))
-    _expect(_last_direction.x > 0.95, "O analógico deve emitir direção horizontal positiva.")
+    _expect(_last_direction.x > 0.95, "O analógico deve emitir direção horizontal positiva em inclinação máxima.")
     controls.call("_handle_touch_release", 3)
     _expect(_last_direction == Vector2.ZERO, "Soltar o analógico deve zerar a direção.")
 
