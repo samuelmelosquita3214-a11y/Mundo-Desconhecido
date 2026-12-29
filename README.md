@@ -30,13 +30,27 @@ Projeto de exploração 3D em Godot 4. A fase atual está dedicada exclusivament
 - Renderizador Compatibility para ampliar a compatibilidade com dispositivos móveis.
 - MultiMesh é mantido local a cada região, evitando um único lote de instâncias espalhado por todo o mundo.
 
-## Controles provisórios para computador
+## Controlador de movimentação e parkour (base inicial)
+- Controlador baseado em CharacterBody3D, com estados explícitos: Idle, Run, Sprint, Jump, CoyoteJump, Fall, Slide, Vault, WallRun, Mantle, Landing e Blocked.
+- Coyote Time e Jump Buffer independentes, com temporização na física.
+- Altura variável de salto por liberação antecipada do botão.
+- Aceleração no chão, controle aéreo e preservação parcial do momento ao sair de uma borda.
+- Detecção de obstáculos em leque, em quatro alturas, com consultas sob demanda.
+- Slide com cápsula de colisão reduzida; Vault e Mantle com impulsos temporizados iniciais.
+- WallRun lateral com duração limitada e gravidade reduzida.
+- Configurações exportadas em PlayerMovementConfig.
+- Câmera, FOV e movimento visual atualizados separadamente em _process-equivalente (apresentação), sem alterar a velocidade física.
+
+Controles provisórios para computador:
 - WASD: movimentar.
 - Espaço: pular.
+- Shift: correr.
+- Ctrl: deslizar.
+- E: tentar Vault/Mantle contextual.
 - Mouse: girar a câmera.
 - Esc: liberar o mouse.
 
-Os controles são apenas ferramentas provisórias para percorrer e inspecionar o mapa. Não fazem parte do foco atual de desenvolvimento.
+Os controles mobile e as animações finais ainda precisam ser integrados e validados no dispositivo. A classificação dos obstáculos e os movimentos de transposição são uma primeira implementação e exigem testes em cenários reais antes de homologação.
 
 ## Validação
 - Teste automatizado `tests/world_region_smoke_test.gd`: verifica criação da malha, colisão, orientação da superfície do rio, vegetação agrupada, continuidade de altura entre regiões, restauração de descoberta, carregamento incremental e descarregamento de regiões distantes.
@@ -44,4 +58,4 @@ Os controles são apenas ferramentas provisórias para percorrer e inspecionar o
 - O código também é revisado estaticamente e os arquivos são conferidos após o envio. O ambiente de trabalho não possui Godot instalado; portanto, ainda é necessário importar e executar o projeto no Godot 4.4.1 ou compatível, conferir colisões e testar no Moto G53 5G.
 
 ## Escopo atual
-Não desenvolver parkour, combate, progressão ou sistemas secundários nesta fase. O foco permanece em ampliar e estruturar o mapa, distribuir obstáculos e pontos de interesse, e preparar o streaming para Android.
+A fase atual mantém o mapa procedural, a geografia, as estruturas e o streaming como base. O controlador inicial de movimentação/parkour está isolado em uma branch de desenvolvimento para validação, sem introduzir combate, progressão ou sistemas secundários. Próximas etapas: validar o controlador no Godot, ajustar a detecção de obstáculos e integrar animações e controles mobile.
