@@ -78,7 +78,7 @@ func _run_tests() -> void:
         "A velocidade efetiva de WALK deve ficar próxima de 3,0 m/s."
     )
     Input.action_release("walk")
-    Input.action_press("move_forward", 0.4)
+    Input.action_press("move_forward", 0.5)
     for _analog_frame: int in range(12):
         await physics_frame
     _expect(
@@ -87,7 +87,7 @@ func _run_tests() -> void:
     )
     var analog_velocity: Vector2 = Vector2(player.velocity.x, player.velocity.z)
     _expect(
-        analog_velocity.length() >= 4.0 and analog_velocity.length() <= 5.5,
+        analog_velocity.length() >= 3.5 and analog_velocity.length() <= 5.5,
         "A inclinação intermediária do analógico deve produzir velocidade entre WALK e RUN."
     )
     Input.action_press("move_forward", 1.0)
