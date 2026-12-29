@@ -99,8 +99,6 @@ func _connect_mobile_controls() -> void:
         mobile_controls.action_button_changed.connect(_on_mobile_action_button_changed)
     if not mobile_controls.movement_vector_changed.is_connected(_on_mobile_movement_vector_changed):
         mobile_controls.movement_vector_changed.connect(_on_mobile_movement_vector_changed)
-    if not mobile_controls.control_feedback.is_connected(_on_mobile_control_feedback):
-        mobile_controls.control_feedback.connect(_on_mobile_control_feedback)
     print("ExplorationPlayer: controles touchscreen conectados.")
 
 
@@ -116,7 +114,6 @@ func _on_mobile_action_button_changed(action: StringName, pressed: bool) -> void
         Input.action_press(action)
     else:
         Input.action_release(action)
-    print("Mobile input: %s %s" % [action, "pressionado" if pressed else "liberado"])
 
 
 func _on_mobile_movement_vector_changed(direction: Vector2) -> void:
@@ -134,10 +131,6 @@ func _set_mobile_axis(action: StringName, strength: float) -> void:
         Input.action_press(action, strength)
     else:
         Input.action_release(action)
-
-
-func _on_mobile_control_feedback(message: String) -> void:
-    print("[CONTROLE] %s" % message)
 
 
 func _unhandled_input(event: InputEvent) -> void:
