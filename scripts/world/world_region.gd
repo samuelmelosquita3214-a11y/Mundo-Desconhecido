@@ -396,8 +396,8 @@ func _create_multimesh(
     multimesh.mesh = mesh
     multimesh.instance_count = instance_count
     multimesh.custom_aabb = AABB(
-        Vector3(0.0, -2.0, 0.0),
-        Vector3(_region_size, 14.0, _region_size)
+        Vector3(0.0, -12.0, 0.0),
+        Vector3(_region_size, 40.0, _region_size)
     )
     var instance := MultiMeshInstance3D.new()
     instance.name = node_name
@@ -420,9 +420,38 @@ func _build_points_of_interest() -> void:
     ruin_material.albedo_color = Color(0.43, 0.42, 0.36)
     ruin_material.roughness = 1.0
 
-    _add_ruin_block("Ruin_Left", Vector3(center_x - 2.0, base_y + 1.1, center_z), Vector3(0.65, 2.2, 0.65), ruin_material)
-    _add_ruin_block("Ruin_Right", Vector3(center_x + 2.0, base_y + 1.1, center_z), Vector3(0.65, 2.2, 0.65), ruin_material)
-    _add_ruin_block("Ruin_Top", Vector3(center_x, base_y + 2.3, center_z), Vector3(4.6, 0.55, 0.8), ruin_material)
+    var structure_variant: int = rng.randi_range(0, 2)
+    match structure_variant:
+        0:
+            _add_ruin_block("Ruin_Left", Vector3(center_x - 2.0, base_y + 1.1, center_z), Vector3(0.65, 2.2, 0.65), ruin_material)
+            _add_ruin_block("Ruin_Right", Vector3(center_x + 2.0, base_y + 1.1, center_z), Vector3(0.65, 2.2, 0.65), ruin_material)
+            _add_ruin_block("Ruin_Top", Vector3(center_x, base_y + 2.3, center_z), Vector3(4.6, 0.55, 0.8), ruin_material)
+        1:
+            for pillar_index in range(5):
+                var angle: float = TAU * float(pillar_index) / 5.0
+                var pillar_x: float = center_x + cos(angle) * 3.0
+                var pillar_z: float = center_z + sin(angle) * 3.0
+                _add_ruin_block(
+                    "StoneCircle_%d" % pillar_index,
+                    Vector3(pillar_x, base_y + 0.9, pillar_z),
+                    Vector3(0.65, 1.8, 0.65),
+                    ruin_material
+                )
+        2:
+            for level in range(3):
+                var horizontal_offset: float = 0.25 if level % 2 == 1 else 0.0
+                _add_ruin_block(
+                    "RuinTower_%d" % level,
+                    Vector3(center_x + horizontal_offset, base_y + 0.7 + float(level) * 1.25, center_z),
+                    Vector3(1.35, 1.35, 1.35),
+                    ruin_material
+                )
+            _add_ruin_block(
+                "RuinTower_Fallen",
+                Vector3(center_x + 2.0, base_y + 0.45, center_z + 1.0),
+                Vector3(2.2, 0.45, 0.65),
+                ruin_material
+            )
 
     var discovery_area := Area3D.new()
     discovery_area.name = "DiscoveryArea"
