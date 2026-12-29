@@ -210,10 +210,11 @@ func _update_jump_timers(delta: float) -> void:
         _coyote_remaining = maxf(_coyote_remaining - delta, 0.0)
 
     if _jump_buffer_remaining > 0.0 and _coyote_remaining > 0.0:
+        var jumped_from_floor: bool = is_on_floor()
         velocity.y = jump_velocity
         _jump_buffer_remaining = 0.0
         _coyote_remaining = 0.0
-        _ground_jump_performed = true
+        _ground_jump_performed = jumped_from_floor
     elif (
         _jump_buffer_remaining > 0.0
         and _ground_jump_performed
