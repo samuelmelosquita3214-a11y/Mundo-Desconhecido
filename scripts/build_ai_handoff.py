@@ -108,8 +108,8 @@ def inventory(root: Path, file_limit: int) -> tuple[list[ProjectFile], list[str]
             rel = path.relative_to(root).as_posix()
             if excluded(path, root):
                 continue
-            if path.is_symlink():
-                warnings.append(f"Link simbólico ignorado: {rel}")
+            if path.is_symlink() or contains_symlink(path, root):
+                warnings.append(f"Link simbólico ou caminho com componente simbólico ignorado: {rel}")
                 continue
             try:
                 info = path.stat(follow_symlinks=False)
@@ -172,8 +172,15 @@ def append_budget(parts: list[str], text: str, remaining: list[int]) -> None:
         parts.append(text)
         remaining[0] -= len(raw)
     else:
-        clipped = raw[:remaining[0]].decode("utf-8", errors="ignore")
-        parts.append(clipped + "\n\n[Relatório truncado: limite global de Markdown atingido.]\n")
+        marker = "\n[Relatório truncado: limite global de Markdown atingido.]\n"
+        marker_bytes = marker.encode("utf-8")
+        if remaining[0] <= len(marker_bytes):
+            clipped = raw[:remaining[0]].decode("utf-8", errors="ignore")
+            parts.append(clipped)
+        else:
+            payload_budget = remaining[0] - len(marker_bytes)
+            clipped = raw[:payload_budget].decode("utf-8", errors="ignore")
+            parts.append(clipped + marker)
         remaining[0] = 0
 
 def diff_hunks(diff: str) -> list[str]:
@@ -260,6 +267,11 @@ def create_archive(destination: Path, files: list[ProjectFile], root: Path, file
             if contains_symlink(item.path, root):
                 continue
             data = read_limited(item.path, file_limit)
+            if item.path.suffix.lower() in TEXT_SUFFIXES or item.path.name in {".gitignore", "project.godot"}:
+                try:
+                    data = redact(data.decode("utf-8")).encode("utf-8")
+                except UnicodeDecodeError:
+                    pass
             digest = sha256_bytes(data)
             if digest != item.sha256:
                 raise RuntimeError(f"Arquivo mudou durante a geração: {item.relative}")
@@ -274,6 +286,17 @@ def create_archive(destination: Path, files: list[ProjectFile], root: Path, file
             "hash_scope": "SHA-256 do conteúdo descompactado de cada entrada.",
         }
         archive.writestr("HANDOFF_MANIFEST.json", json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
+    with zipfile.ZipFile(destination, "r") as verification:
+        bad_entry = verification.testzip()
+        if bad_entry is not None:
+            raise RuntimeError(f"Falha de integridade no ZIP, entrada corrompida: {bad_entry}")
+        stored_manifest = json.loads(verification.read("HANDOFF_MANIFEST.json").decode("utf-8"))
+        if stored_manifest.get("entry_count") != len(entries):
+            raise RuntimeError("Manifesto do ZIP não corresponde à quantidade de entradas.")
+        for entry in stored_manifest.get("entries", []):
+            payload = verification.read(entry["path"])
+            if hashlib.sha256(payload).hexdigest() != entry["sha256"]:
+                raise RuntimeError(f"Hash divergente no ZIP: {entry['path']}")
     archive_digest = hashlib.sha256(destination.read_bytes()).hexdigest()
     return {"entry_count": len(entries), "archive_sha256": archive_digest}
 
