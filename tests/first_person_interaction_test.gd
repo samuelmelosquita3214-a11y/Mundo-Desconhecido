@@ -40,6 +40,16 @@ func _run_tests() -> void:
             "A câmera deve ficar na altura aproximada dos olhos do personagem."
         )
 
+    if camera != null:
+        var viewmodel: FirstPersonViewmodel = camera.get_node_or_null("FirstPersonViewmodel") as FirstPersonViewmodel
+        _expect(viewmodel != null, "O modelo leve de braços em primeira pessoa deve existir.")
+        if viewmodel != null:
+            _expect(
+                viewmodel.get_node_or_null("LeftArm") != null
+                and viewmodel.get_node_or_null("RightArm") != null,
+                "Os dois braços devem estar disponíveis para animações de pulo, slide e travessia."
+            )
+
     _expect(InputMap.has_action("jump"), "A ação de pulo deve estar registrada.")
     _expect(InputMap.has_action("slide"), "A ação de slide deve estar registrada.")
 
