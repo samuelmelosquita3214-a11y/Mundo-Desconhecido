@@ -23,6 +23,7 @@ enum MovementState {
 
 @onready var camera_pivot: Node3D = get_node_or_null("CameraPivot") as Node3D
 @onready var camera: Camera3D = get_node_or_null("CameraPivot/Camera3D") as Camera3D
+@onready var first_person_interactor: FirstPersonInteractor = get_node_or_null("CameraPivot/Camera3D/FirstPersonInteractor") as FirstPersonInteractor
 @onready var visual: SkeletalParkourRig = get_node_or_null("Visual") as SkeletalParkourRig
 @onready var collision_shape: CollisionShape3D = get_node_or_null("CollisionShape3D") as CollisionShape3D
 @onready var traversal_detector: TraversalDetector = get_node_or_null("TraversalDetector") as TraversalDetector
@@ -126,6 +127,10 @@ func _connect_mobile_controls() -> void:
 
 
 func _on_mobile_action_button_changed(action: StringName, pressed: bool) -> void:
+    if action == &"interact":
+        if pressed and first_person_interactor != null:
+            first_person_interactor.try_interact()
+        return
     if action == &"reset_test":
         if pressed:
             reset_test_position()
@@ -251,8 +256,8 @@ func _update_input_timers(delta: float) -> void:
     _interaction_refresh_remaining = maxf(_interaction_refresh_remaining - delta, 0.0)
     if _interaction_refresh_remaining <= 0.0:
         _interaction_refresh_remaining = 0.12
-        if traversal_detector != null and camera != null:
-            _interaction_hint = traversal_detector.get_view_interaction_hint(camera)
+        if first_person_interactor != null:
+            _interaction_hint = first_person_interactor.get_prompt_text()
         else:
             _interaction_hint = ""
 
@@ -933,6 +938,7 @@ func _ensure_input_actions() -> void:
     _add_key_action(&"slide", KEY_CTRL)
     _add_key_action(&"sprint", KEY_SHIFT)
     _add_key_action(&"walk", KEY_ALT)
+    _add_key_action(&"interact", KEY_E)
 
 
 func _add_key_action(action_name: StringName, keycode: Key) -> void:
