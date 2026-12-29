@@ -16,6 +16,17 @@ enum ObstacleType {
 
 var _owner_body: CharacterBody3D
 var _owner_collision: CollisionShape3D
+var vault_max_height: float = 1.2
+var mantle_max_height: float = 2.0
+var traversal_duration: float = 0.45
+
+
+func configure(config: PlayerMovementConfig) -> void:
+	if config == null:
+		return
+	vault_max_height = config.vault_max_height
+	mantle_max_height = config.mantle_max_height
+	traversal_duration = config.traversal_duration
 
 
 func _ready() -> void:
@@ -93,20 +104,20 @@ func get_traversal_candidate(direction: Vector3) -> Dictionary:
 	if obstacle_height <= 0.0:
 		return {"type": ObstacleType.BLOCKED}
 
-	if obstacle_height <= 1.2 and not hit_found[2]:
+	if obstacle_height <= vault_max_height and not hit_found[2]:
 		return {
 			"type": ObstacleType.VAULT,
 			"target": target_position,
 			"height": obstacle_height,
-			"duration": 0.42
+			"duration": traversal_duration
 		}
 
-	if obstacle_height <= 2.0:
+	if obstacle_height <= mantle_max_height:
 		return {
 			"type": ObstacleType.MANTLE,
 			"target": target_position,
 			"height": obstacle_height,
-			"duration": 0.62
+			"duration": traversal_duration * 1.38
 		}
 
 	return {"type": ObstacleType.BLOCKED}
