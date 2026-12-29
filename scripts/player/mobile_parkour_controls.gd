@@ -87,8 +87,9 @@ func _handle_touch_release(index: int) -> void:
 	if index == _joystick_index:
 		_joystick_index = -1
 		_joystick_vector = Vector2.ZERO
+		movement_vector_changed.emit(Vector2.ZERO)
 		_release_movement_actions()
-		accept_event()
+		get_viewport().set_input_as_handled()
 	elif _button_touches.has(index):
 		var action: StringName = _button_touches[index]
 		_button_touches.erase(index)
@@ -114,12 +115,8 @@ func _release_movement_actions() -> void:
 
 
 func _release_all_controls() -> void:
-	for action: StringName in [
-		&"move_left", &"move_right", &"move_forward", &"move_back",
-		&"jump", &"sprint", &"slide", &"parkour"
-	]:
-		if action in [&"jump", &"sprint", &"slide", &"parkour"]:
-			action_button_changed.emit(action, false)
+	for action: StringName in [&"jump", &"sprint", &"slide", &"parkour"]:
+		action_button_changed.emit(action, false)
 	movement_vector_changed.emit(Vector2.ZERO)
 	_joystick_index = -1
 	_joystick_origin = Vector2.ZERO
