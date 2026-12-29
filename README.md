@@ -38,7 +38,7 @@ Projeto 3D de exploração com movimentação e parkour contextual, desenvolvido
 - Salto automático de vãos condicionado à existência de piso próximo, superfície de aterrissagem válida e espaço livre para a cápsula inteira.
 - Animação própria de Rail Run e inclinação visual suave durante mudanças de direção.
 - Salto automático de vãos somente quando há superfície de aterrissagem detectada.
-- Wall Run e Rail Run com detecção ambiental e condições de entrada/saída.
+- Wall Run e Rail Run com detecção ambiental, condições de entrada/saída e estados de animação independentes.
 - Renderizador Compatibility e física configurada a 60 Hz.
 
 ## Arena de teste
