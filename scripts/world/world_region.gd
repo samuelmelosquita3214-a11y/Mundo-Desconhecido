@@ -13,8 +13,12 @@ func configure(coordinate: Vector2i, region_size: float, resolution: int) -> voi
     _build_landmarks()
 
 func _height_at(x: float, z: float) -> float:
-    var seed_value: float = float(_coordinate.x * 92821 + _coordinate.y * 68917)
-    return sin((x + seed_value) * 0.035) * 1.8 + cos((z - seed_value) * 0.052) * 0.8 + sin((x + z) * 0.021) * 1.2
+    var world_x: float = float(_coordinate.x) * _region_size + x
+    var world_z: float = float(_coordinate.y) * _region_size + z
+    var broad: float = sin(world_x * 0.035) * 1.8
+    var detail: float = cos(world_z * 0.052) * 0.8
+    var rolling: float = sin((world_x + world_z) * 0.021) * 1.2
+    return broad + detail + rolling
 
 func _build_terrain() -> void:
     var vertices := PackedVector3Array()
@@ -32,12 +36,18 @@ func _build_terrain() -> void:
             var c: int = a + _resolution + 1
             var d: int = c + 1
             indices.append_array(PackedInt32Array([a, c, b, b, c, d]))
+
     var arrays: Array = []
     arrays.resize(Mesh.ARRAY_MAX)
     arrays[Mesh.ARRAY_VERTEX] = vertices
     arrays[Mesh.ARRAY_INDEX] = indices
     var mesh := ArrayMesh.new()
     mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+    var surface_tool := SurfaceTool.new()
+    surface_tool.create_from(mesh, 0)
+    surface_tool.generate_normals()
+    mesh = surface_tool.commit()
+
     var terrain := MeshInstance3D.new()
     terrain.name = "Terrain"
     terrain.mesh = mesh
@@ -46,6 +56,7 @@ func _build_terrain() -> void:
     material.roughness = 1.0
     terrain.material_override = material
     add_child(terrain)
+
     var body := StaticBody3D.new()
     body.name = "TerrainCollision"
     var collision := CollisionShape3D.new()
