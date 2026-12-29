@@ -85,6 +85,31 @@ func _run_tests() -> void:
     _expect(left_solver != null and left_solver.is_running(), "O solver IK esquerdo deve estar ativo.")
     _expect(right_solver != null and right_solver.is_running(), "O solver IK direito deve estar ativo.")
     _expect(
+        left_solver != null and left_solver.magnet.z > 0.0
+        and right_solver != null and right_solver.magnet.z > 0.0,
+        "Os pole vectors do IK devem apontar para trás (+Z), oposto à frente do personagem (-Z)."
+    )
+
+    if player != null:
+        var run_animation: Animation = player.get_animation(&"parkour/run")
+        var left_knee_track: int = -1
+        for track_index: int in range(run_animation.get_track_count()):
+            if String(run_animation.track_get_path(track_index)) == "Skeleton3D:LeftLowerLeg":
+                left_knee_track = track_index
+                break
+        _expect(left_knee_track >= 0, "A corrida deve animar a flexão do joelho esquerdo.")
+        if left_knee_track >= 0:
+            var knee_rotation: Quaternion = run_animation.track_get_key_value(left_knee_track, 2)
+            var shin_direction: Vector3 = knee_rotation * Vector3.DOWN
+            _expect(
+                shin_direction.z > 0.0,
+                "A flexão do joelho deve direcionar a canela para trás (+Z), nunca para a frente."
+            )
+            _expect(
+                knee_rotation.get_angle() <= deg_to_rad(135.0),
+                "A flexão do joelho não pode ultrapassar 135 graus."
+            )
+    _expect(
         state_machine != null and state_machine.has_node("RailRun"),
         "O AnimationTree deve possuir um estado específico para Rail Run."
     )
