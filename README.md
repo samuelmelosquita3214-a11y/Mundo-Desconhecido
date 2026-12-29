@@ -18,6 +18,7 @@ Projeto de exploração 3D em Godot 4. A fase atual está dedicada exclusivament
 - Três variações de estruturas antigas: arco de pedra, círculo de pilares e torre parcialmente desmoronada.
 - Vegetação agrupada com MultiMesh por região.
 - Pontos de interesse em algumas regiões; aproximar-se de uma ruína revela a indicação “LOCAL DESCOBERTO” e emite o sinal point_of_interest_discovered.
+- O estado de descoberta permanece durante a sessão mesmo quando a região é descarregada e carregada novamente; ainda não é persistido entre partidas.
 - Geração determinística por coordenadas.
 
 ## Streaming e desempenho
