@@ -138,9 +138,14 @@ func _run_tests() -> void:
     for _frame in range(20):
         await physics_frame
     _expect(player.is_on_floor(), "O personagem deve estar apoiado antes do teste de tolerância de borda.")
-    player.position = Vector3(0.0, 1.0, -20.6)
+    player.position = Vector3(0.0, 1.0, -21.5)
     await physics_frame
     _expect(not player.is_on_floor(), "O personagem deve sair da borda antes do teste de tolerância.")
+    var coyote_remaining: float = float(player.get("_coyote_remaining"))
+    _expect(
+        coyote_remaining > 0.0,
+        "A janela de tolerância de salto deve permanecer ativa logo após sair da borda."
+    )
     Input.action_press("jump")
     await physics_frame
     Input.action_release("jump")
