@@ -146,7 +146,7 @@ func is_over_rail() -> bool:
 		excluded.append(_owner_body.get_rid())
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
 		origin,
-		origin + Vector3.DOWN * 1.5,
+		origin + Vector3.DOWN * 2.5,
 		collision_mask,
 		excluded
 	)
