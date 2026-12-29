@@ -48,7 +48,7 @@ class RedactionTests(unittest.TestCase):
         self.assertIn(b"[REDACTED]", sanitized)
 
     def test_preserves_binary_bytes(self) -> None:
-        payload = b"binary\\x00secret-value"
+        payload = b"binary\x00secret-value"
         self.assertEqual(handoff.sanitize_bytes(payload), payload)
 
     def test_sensitive_names_and_suffixes(self) -> None:
