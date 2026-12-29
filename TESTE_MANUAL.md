@@ -56,6 +56,10 @@ O visual do personagem agora é construído em runtime por `SkeletalParkourRig`:
 - Peças visuais leves em `MeshInstance3D`, ligadas aos ossos por `BoneAttachment3D`. Isso permite que as partes acompanhem a pose do esqueleto sem exigir uma malha externa com pesos de skinning.
 - `AnimationPlayer` com clipes procedurais IDLE, WALK, RUN, SPRINT, SLIDE, JUMP, FALL, VAULT, MANTLE, WALL RUN e LANDING.
 - `AnimationTree` ativo, com `AnimationNodeStateMachine`, BlendSpace 1D de locomoção e BlendSpace 1D de salto/queda.
+- O BlendSpace converte velocidades de 3,0 / 6,5 / 9,5 m/s nos pontos de WALK / RUN / SPRINT, respectivamente; isso mantém a corrida acessível na velocidade normal do controlador.
+- Ciclos de WALK / RUN / SPRINT com 1,05 / 0,68 / 0,56 segundos e trilhas de animação com chaves distribuídas proporcionalmente ao ciclo.
+- Joelhos com rotação local negativa em X, direcionando a canela para +Z (posterior) no personagem voltado para -Z; flexão limitada a 0–135 graus.
+- Braço esquerdo recua quando a perna esquerda avança (e vice-versa); pelve e tórax têm contra-rotação discreta.
 - As trilhas do `AnimationPlayer` apontam para `Skeleton3D:<osso>` (relativo à raiz padrão `..` do AnimationPlayer), pois o player e o esqueleto são nós irmãos; o teste automatizado confere o caminho e a existência de cada osso referenciado.
 - Transições com suavização entre locomoção, ar, slide, vault, mantle, wall run e aterrissagem.
 - Solvers `SkeletonIK3D` nas duas pernas. Os alvos dos pés são atualizados no `_physics_process`, evitando consultas ao espaço físico durante `_process`; as consultas excluem o corpo do jogador. A influência parcial do IK reduz a disputa com as animações.
@@ -91,7 +95,11 @@ Esse teste também foi incluído no fluxo automático do GitHub Actions. Execute
 Checklist:
 - [ ] Confirmar no Godot que o Skeleton3D é construído sem erros.
 - [ ] Conferir se os BoneAttachment3D acompanham os ossos.
-- [ ] Verificar transições IDLE/WALK/RUN/SPRINT.
+- [ ] Verificar transições IDLE/WALK/RUN/SPRINT e confirmar que 6,5 m/s seleciona RUN e 9,5 m/s seleciona SPRINT.
+- [ ] Observar os joelhos de frente e de lado: flexão deve apontar para trás, sem inversão ou hiperextensão.
+- [ ] Confirmar contra-movimento entre braço e perna do mesmo lado durante WALK e RUN.
+- [ ] Confirmar que RUN tem cadência visivelmente mais rápida que WALK, sem deslize excessivo dos pés.
+- [ ] Conferir inclinação frontal do tronco, balanço da pelve e oscilação vertical sem saltos abruptos.
 - [ ] Verificar SLIDE, JUMP/FALL, VAULT, MANTLE, WALL RUN e LANDING.
 - [ ] Conferir se os alvos IK acompanham o piso em rampas e pequenas irregularidades.
 - [ ] Repetir curvas e mudanças rápidas de estado sem torção ou estalos.
