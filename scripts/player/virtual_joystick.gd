@@ -70,6 +70,16 @@ func _apply_movement_actions() -> void:
     _set_action_strength(&"move_forward", maxf(-_input_vector.y, 0.0))
     _set_action_strength(&"move_back", maxf(_input_vector.y, 0.0))
 
+func _release_movement_actions() -> void:
+    for action_name: StringName in [
+        &"move_left",
+        &"move_right",
+        &"move_forward",
+        &"move_back"
+    ]:
+        if InputMap.has_action(action_name):
+            Input.action_release(action_name)
+
 func _set_action_strength(action_name: StringName, strength: float) -> void:
     if not InputMap.has_action(action_name):
         InputMap.add_action(action_name)
@@ -81,13 +91,18 @@ func _set_action_strength(action_name: StringName, strength: float) -> void:
 func _reset_stick() -> void:
     _input_vector = Vector2.ZERO
     _knob_offset = Vector2.ZERO
-    _apply_movement_actions()
+    _release_movement_actions()
     vector_changed.emit(Vector2.ZERO)
     queue_redraw()
 
 func _notification(what: int) -> void:
-    if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_PREDELETE:
+    if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+        _touch_index = -1
+        _mouse_active = false
         _reset_stick()
+    elif what == NOTIFICATION_PREDELETE:
+        _input_vector = Vector2.ZERO
+        _release_movement_actions()
 
 func _draw() -> void:
     var center: Vector2 = size * 0.5
