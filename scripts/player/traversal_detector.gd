@@ -239,7 +239,7 @@ func _find_landing_position(
 	var hit: Dictionary = space_state.intersect_ray(query)
 	if hit.is_empty():
 		return {}
-	var normal: Vector3 = hit.get("normal", Vector3.UP) as Vector3
+	var normal: Vector3 = Vector3(hit.get("normal", Vector3.UP))
 	if normal.dot(Vector3.UP) < 0.75:
 		return {}
 	return hit
