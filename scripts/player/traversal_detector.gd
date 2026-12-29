@@ -162,7 +162,7 @@ func find_rail(direction: Vector3) -> Dictionary:
 
 func is_over_rail(expected_rail: Node3D = null) -> bool:
 	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
-	var origin: Vector3 = global_position + Vector3.UP * 0.8
+	var origin: Vector3 = global_position + Vector3.UP * 1.25
 	var excluded: Array[RID] = []
 	if _owner_body != null:
 		excluded.append(_owner_body.get_rid())
