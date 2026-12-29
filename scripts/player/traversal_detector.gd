@@ -114,6 +114,8 @@ func get_traversal_candidate(direction: Vector3) -> Dictionary:
     var obstacle_height: float = top_position.y - player_feet_y
     if obstacle_height <= 0.0:
         return {"type": ObstacleType.BLOCKED}
+    if parkour_profile == "vaultable" and obstacle_height > vault_max_height:
+        return {"type": ObstacleType.BLOCKED, "object": nearest_collider}
 
     var needs_mantle: bool = (
         obstacle_height > vault_max_height
