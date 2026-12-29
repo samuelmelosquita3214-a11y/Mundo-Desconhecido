@@ -394,6 +394,8 @@ func _run_tests() -> void:
         var left_thigh_track: int = -1
         var left_arm_track: int = -1
         var left_foot_track: int = -1
+        var left_foot_lift_track: int = -1
+        var right_foot_lift_track: int = -1
         var pelvis_position_track: int = -1
         for track_index: int in range(run_animation.get_track_count()):
             var track_path: String = String(run_animation.track_get_path(track_index))
@@ -404,7 +406,13 @@ func _run_tests() -> void:
             elif track_path == "Skeleton3D:LeftUpperArm":
                 left_arm_track = track_index
             elif track_path == "Skeleton3D:LeftFoot":
-                left_foot_track = track_index
+                if run_animation.track_get_type(track_index) == Animation.TYPE_ROTATION_3D:
+                    left_foot_track = track_index
+                elif run_animation.track_get_type(track_index) == Animation.TYPE_POSITION_3D:
+                    left_foot_lift_track = track_index
+            elif track_path == "Skeleton3D:RightFoot":
+                if run_animation.track_get_type(track_index) == Animation.TYPE_POSITION_3D:
+                    right_foot_lift_track = track_index
             elif track_path == "Skeleton3D:Hips":
                 if run_animation.track_get_type(track_index) == Animation.TYPE_POSITION_3D:
                     pelvis_position_track = track_index
@@ -451,6 +459,23 @@ func _run_tests() -> void:
             left_foot_track >= 0,
             "A corrida deve animar o tornozelo e o pé."
         )
+        _expect(
+            left_foot_lift_track >= 0 and right_foot_lift_track >= 0,
+            "A corrida deve elevar os pés alternadamente durante a fase de balanço."
+        )
+        if left_foot_lift_track >= 0 and right_foot_lift_track >= 0:
+            var left_swing: Vector3 = run_animation.track_get_key_value(left_foot_lift_track, 1)
+            var right_swing: Vector3 = run_animation.track_get_key_value(right_foot_lift_track, 3)
+            var left_support: Vector3 = run_animation.track_get_key_value(left_foot_lift_track, 3)
+            var right_support: Vector3 = run_animation.track_get_key_value(right_foot_lift_track, 1)
+            _expect(
+                left_swing.y >= 0.12 and right_swing.y >= 0.12,
+                "A altura de balanço deve ser suficiente para reduzir a passagem do pé pelo chão."
+            )
+            _expect(
+                is_zero_approx(left_support.y) and is_zero_approx(right_support.y),
+                "Os pés devem voltar à altura de apoio em fases alternadas."
+            )
         if left_foot_track >= 0:
             var heel_contact: Quaternion = run_animation.track_get_key_value(left_foot_track, 0)
             var toe_off: Quaternion = run_animation.track_get_key_value(left_foot_track, 2)
