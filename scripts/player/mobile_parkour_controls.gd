@@ -17,6 +17,8 @@ var _button_centers: Dictionary[StringName, Vector2] = {}
 var _font: Font
 var _player: Node3D
 var _debug_refresh: float = 0.0
+var _speed_ratio: float = 0.0
+var _interaction_hint: String = ""
 
 
 func _notification(what: int) -> void:
@@ -43,18 +45,21 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
     _debug_refresh += delta
-    if _debug_refresh >= 0.25:
+    if _debug_refresh >= 0.08:
         _debug_refresh = 0.0
-        if OS.has_feature("mobile"):
-            queue_redraw()
+        if _player != null:
+            if _player.has_method("get_camera_speed_ratio"):
+                _speed_ratio = float(_player.call("get_camera_speed_ratio"))
+            if _player.has_method("get_interaction_hint"):
+                _interaction_hint = String(_player.call("get_interaction_hint"))
+        queue_redraw()
 
 
 func _update_button_layout() -> void:
     var size: Vector2 = get_viewport_rect().size
     _button_centers = {
-        &"sprint": Vector2(size.x - 104.0, size.y - 112.0),
-        &"slide": Vector2(size.x - 104.0, size.y - 204.0),
-        &"reset_test": Vector2(size.x - 104.0, size.y - 296.0)
+        &"jump": Vector2(size.x - 102.0, size.y - 112.0),
+        &"slide": Vector2(size.x - 102.0, size.y - 204.0)
     }
     queue_redraw()
 
@@ -150,28 +155,63 @@ func _is_action_still_pressed(action: StringName) -> bool:
 
 
 func _draw() -> void:
+    var size: Vector2 = get_viewport_rect().size
+    var center: Vector2 = size * 0.5
+    var reticle_color: Color = Color(1.0, 1.0, 1.0, 0.82)
+    draw_line(center + Vector2(-7.0, 0.0), center + Vector2(-2.0, 0.0), reticle_color, 1.5)
+    draw_line(center + Vector2(2.0, 0.0), center + Vector2(7.0, 0.0), reticle_color, 1.5)
+    draw_line(center + Vector2(0.0, -7.0), center + Vector2(0.0, -2.0), reticle_color, 1.5)
+    draw_line(center + Vector2(0.0, 2.0), center + Vector2(0.0, 7.0), reticle_color, 1.5)
+
+    var effect_strength: float = clampf((_speed_ratio - 0.48) / 0.8, 0.0, 0.55)
+    if effect_strength > 0.01:
+        var effect_color: Color = Color(0.78, 0.9, 1.0, effect_strength)
+        for index: int in range(5):
+            var offset_y: float = 70.0 + float(index) * 48.0
+            var spread: float = 18.0 + float(index) * 13.0
+            draw_line(
+                Vector2(0.0, offset_y),
+                Vector2(spread, offset_y - 22.0),
+                effect_color,
+                2.0
+            )
+            draw_line(
+                Vector2(size.x, offset_y),
+                Vector2(size.x - spread, offset_y - 22.0),
+                effect_color,
+                2.0
+            )
+            draw_line(
+                Vector2(0.0, size.y - offset_y),
+                Vector2(spread, size.y - offset_y + 22.0),
+                effect_color,
+                2.0
+            )
+            draw_line(
+                Vector2(size.x, size.y - offset_y),
+                Vector2(size.x - spread, size.y - offset_y + 22.0),
+                effect_color,
+                2.0
+            )
+
+    if not _interaction_hint.is_empty():
+        draw_string(
+            _font,
+            center + Vector2(0.0, -28.0),
+            _interaction_hint,
+            HORIZONTAL_ALIGNMENT_CENTER,
+            360.0,
+            16,
+            Color(1.0, 1.0, 1.0, 0.92)
+        )
+
     if not OS.has_feature("mobile"):
         return
 
-    var size: Vector2 = get_viewport_rect().size
-    var camera_zone: Rect2 = Rect2(size.x * 0.43, 12.0, size.x * 0.55, size.y * 0.42)
-    draw_rect(camera_zone, Color(0.18, 0.24, 0.32, 0.12), false, 2.0)
-    draw_string(
-        _font,
-        Vector2(size.x * 0.49, 38.0),
-        "ARRASTE AQUI PARA OLHAR",
-        HORIZONTAL_ALIGNMENT_LEFT,
-        -1.0,
-        14,
-        Color(1.0, 1.0, 1.0, 0.72)
-    )
-    var state_text: String = "--"
-    if _player != null and _player.has_method("get_debug_state_name"):
-        state_text = String(_player.call("get_debug_state_name"))
     draw_string(
         _font,
         Vector2(16.0, 26.0),
-        "FPS %d  |  ESTADO %s" % [Engine.get_frames_per_second(), state_text.to_upper()],
+        "FPS %d" % Engine.get_frames_per_second(),
         HORIZONTAL_ALIGNMENT_LEFT,
         -1.0,
         16,
@@ -188,15 +228,15 @@ func _draw() -> void:
 
     for action: StringName in _button_centers:
         var pressed: bool = _is_action_still_pressed(action)
-        var center: Vector2 = _button_centers[action]
+        var button_center: Vector2 = _button_centers[action]
         var fill: Color = Color(0.12, 0.16, 0.23, 0.58)
         if pressed:
             fill = Color(0.25, 0.58, 0.9, 0.8)
-        draw_circle(center, BUTTON_RADIUS, fill)
-        draw_arc(center, BUTTON_RADIUS, 0.0, TAU, 40, Color(0.9, 0.94, 1.0, 0.8), 2.5)
+        draw_circle(button_center, BUTTON_RADIUS, fill)
+        draw_arc(button_center, BUTTON_RADIUS, 0.0, TAU, 40, Color(0.9, 0.94, 1.0, 0.8), 2.5)
         draw_string(
             _font,
-            center + Vector2(-36.0, 5.0),
+            button_center + Vector2(-36.0, 5.0),
             _get_action_label(action),
             HORIZONTAL_ALIGNMENT_CENTER,
             72.0,
@@ -207,11 +247,9 @@ func _draw() -> void:
 
 func _get_action_label(action: StringName) -> String:
     match action:
-        &"sprint":
-            return "CORRER"
+        &"jump":
+            return "PULAR"
         &"slide":
             return "SLIDE"
-        &"reset_test":
-            return "RESET"
         _:
             return "?"
