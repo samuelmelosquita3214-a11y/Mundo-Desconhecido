@@ -57,7 +57,7 @@ O repositório possui um preset Android ARM64 (export_presets.cfg) e um fluxo de
 O visual do personagem agora é construído em runtime por `SkeletalParkourRig`:
 - `Skeleton3D` com hierarquia de pelve, coluna, peito, pescoço, cabeça, braços, antebraços, coxas, canelas e pés.
 - Peças visuais leves em `MeshInstance3D`, ligadas aos ossos por `BoneAttachment3D`. Isso permite que as partes acompanhem a pose do esqueleto sem exigir uma malha externa com pesos de skinning.
-- `AnimationPlayer` com clipes procedurais IDLE, WALK, RUN, SPRINT, SLIDE, JUMP, FALL, VAULT, MANTLE, WALL RUN e LANDING.
+- `AnimationPlayer` com clipes procedurais IDLE, WALK, RUN, SPRINT, SLIDE, JUMP, FALL, VAULT, MANTLE, WALL RUN, RAIL RUN, LANDING e BLOCKED.
 - `AnimationTree` ativo, com `AnimationNodeStateMachine`, BlendSpace 1D de locomoção e BlendSpace 1D de salto/queda.
 - O BlendSpace converte velocidades de 3,0 / 6,5 / 9,5 m/s nos pontos de WALK / RUN / SPRINT, respectivamente; isso mantém a corrida acessível na velocidade normal do controlador.
 - IDLE usa respiração discreta de 3,2 s; WALK / RUN / SPRINT usam ciclos de 1,05 / 0,68 / 0,56 s, com contra-rotação da cabeça e trilhas de animação proporcionais ao ciclo.
@@ -67,6 +67,7 @@ O visual do personagem agora é construído em runtime por `SkeletalParkourRig`:
 - Transições com suavização entre locomoção, ar, slide, vault, mantle, wall run, rail run e aterrissagem.
 - Clipes de ação separados em cinco fases (preparação, impulso/contato, pose principal, recuperação e saída), com trilhas próprias para tronco, braços, antebraços, ombros, coxas, joelhos e pelve.
 - O tempo dos clipes Slide/Vault/Mantle/Landing é sincronizado com os respectivos estados de movimento: 0,85 s / 0,45 s / 0,621 s / 0,54 s nos valores padrão.
+- BLOCKED segura a reação por 0,28 s e desacelera o personagem para que a pose de proteção seja visível.
 - Fall, Wall Run e Rail Run são cíclicos; Slide, Jump, Vault, Mantle e Landing são de execução única. O teste de rig verifica os modos de loop, cinco chaves por trilha e poses centrais diferentes entre Slide, Vault e Mantle.
 - Solvers `SkeletonIK3D` nas duas pernas. Os alvos dos pés são atualizados no `_physics_process`, e as consultas excluem o corpo do jogador. A influência do IK é suavizada: fica ativa apenas quando o personagem está apoiado e praticamente parado; durante WALK/RUN/SPRINT, salto, slide e travessias, cai para zero para não prender os pés nem sobrescrever a passada. As sondagens do piso também são suspensas quando o IK está desligado.
 - A cadeia óssea foi dimensionada para alcançar o tornozelo sem exigir extensão impossível: a canela usa 0,48 m e o segmento do tornozelo/pé 0,34 m. O alvo fica cerca de 0,13 m acima do piso detectado, alinhando a sola da bota ao chão. Os pole vectors ficam atrás (+Z) e próximos à altura dos joelhos.
@@ -112,6 +113,7 @@ Checklist:
 - [ ] Confirmar que as animações de ação começam e terminam sem cortes, e que FALL/WALL RUN/RAIL RUN repetem sem salto visível entre o último e o primeiro quadro.
 - [ ] Observar se braços e pernas acompanham o sentido do movimento, sem cruzamentos exagerados nem inversão dos joelhos; durante Mantle, os dois braços devem alcançar a borda juntos e, durante Fall, os braços devem abrir para os lados.
 - [ ] Confirmar que Slide, Vault, Mantle e Landing não são interrompidos antes de concluir suas animações.
+- [ ] Tentar uma travessia sem espaço livre e confirmar que BLOCKED apresenta reação curta, sem deixar o personagem deslizar continuamente contra o obstáculo.
 - [ ] Conferir se os alvos IK acompanham o piso em rampas e pequenas irregularidades.
 - [ ] Confirmar que o IK assenta os pés em IDLE e libera as pernas durante WALK/RUN/SPRINT, sem travar os pés no mesmo ponto.
 - [ ] Repetir curvas e mudanças rápidas de estado sem torção ou estalos.
