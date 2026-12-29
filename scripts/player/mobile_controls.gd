@@ -54,6 +54,7 @@ func _add_action_button(
     button.name = "Action_" + String(action_name)
     button.text = label
     button.custom_minimum_size = Vector2(76.0, 76.0)
+    button.size = Vector2(76.0, 76.0)
     button.focus_mode = Control.FOCUS_NONE
     button.modulate = Color(1.0, 1.0, 1.0, 0.78)
     button.anchor_top = 1.0
