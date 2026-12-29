@@ -19,6 +19,7 @@ VERSION: str = "1.0.0"
 DEFAULT_MD_LIMIT: int = 1_500_000
 DEFAULT_FILE_LIMIT: int = 2_000_000
 MAX_FILES: int = 20_000
+MAX_ARCHIVE_BYTES: int = 250_000_000
 EXCLUDED_DIRS: frozenset[str] = frozenset({".git", ".godot", "__pycache__", "android_build", "build", ".venv", "venv", "node_modules", ".pytest_cache"})
 SENSITIVE_NAMES: frozenset[str] = frozenset({".env", "id_rsa", "id_ed25519", "id_ecdsa", "id_dsa", "credentials", "credentials.json", "credential.json", "service-account.json", "service_account.json", "secrets.json", "secrets.yaml", "secrets.yml", "secrets.toml", "secrets.ini"})
 SENSITIVE_SUFFIXES: tuple[str, ...] = (".keystore", ".jks", ".p12", ".pfx", ".pem", ".key", ".der", ".crt", ".cer", ".mobileprovision")
@@ -268,7 +269,9 @@ def make_report(root: Path, files: list[ProjectFile], warnings: list[str], md_li
     return "".join(parts)
 
 def validate_outputs(root: Path, report: Path, archive: Path) -> None:
-    if report == archive:
+    report_key = os.path.normcase(os.path.abspath(report))
+    archive_key = os.path.normcase(os.path.abspath(archive))
+    if report_key == archive_key:
         raise ValueError("--out e --zip-out não podem apontar para o mesmo arquivo.")
     for output in (report, archive):
         if is_within(output, root):
@@ -293,6 +296,7 @@ def validate_outputs(root: Path, report: Path, archive: Path) -> None:
 
 def create_archive(destination: Path, files: list[ProjectFile], root: Path, file_limit: int) -> dict[str, object]:
     entries: list[dict[str, object]] = []
+    total_uncompressed_bytes = 0
     with zipfile.ZipFile(destination, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
         for item in files:
             if contains_symlink(item.path, root):
@@ -306,6 +310,11 @@ def create_archive(destination: Path, files: list[ProjectFile], root: Path, file
                     data = redact(data.decode("utf-8")).encode("utf-8")
                 except UnicodeDecodeError:
                     pass
+            total_uncompressed_bytes += len(data)
+            if total_uncompressed_bytes > MAX_ARCHIVE_BYTES:
+                raise RuntimeError(
+                    f"Conteúdo do ZIP excede o limite total de {MAX_ARCHIVE_BYTES} bytes."
+                )
             digest = sha256_bytes(data)
             archive.writestr(item.relative, data)
             entries.append({"path": item.relative, "size": len(data), "sha256": digest})
