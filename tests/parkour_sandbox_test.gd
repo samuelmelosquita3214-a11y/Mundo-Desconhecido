@@ -155,8 +155,10 @@ func _run_tests() -> void:
                     "_begin_traversal",
                     ExplorationPlayer.MovementState.MANTLE,
                     Vector3(mantle_candidate.get("target", Vector3.ZERO)),
-                    float(mantle_candidate.get("duration", 0.62)),
-                    float(mantle_candidate.get("height", 0.0))
+                    float(mantle_candidate.get("duration", 0.95)),
+                    float(mantle_candidate.get("height", 0.0)),
+                    Vector3(mantle_candidate.get("contact_point", Vector3.ZERO)),
+                    Vector3(mantle_candidate.get("surface_normal", Vector3.FORWARD))
                 )
                 _expect(
                     player.get_debug_state_name() == "mantle",
@@ -167,11 +169,11 @@ func _run_tests() -> void:
                     "O Mantle deve reservar tempo para apoiar as mãos e puxar o corpo."
                 )
                 var mantle_start_position: Vector3 = player.global_position
-                for _mantle_frame: int in range(12):
+                for _mantle_frame: int in range(24):
                     await physics_frame
                 _expect(
-                    player.global_position.distance_to(mantle_start_position) > 0.05,
-                    "O personagem deve progredir de forma gradual durante a subida."
+                    player.global_position.y > mantle_start_position.y + 0.05,
+                    "O personagem deve elevar o tronco gradualmente durante a puxada."
                 )
             player.reset_test_position()
 
@@ -234,6 +236,11 @@ func _run_tests() -> void:
         _expect(
             visual_rig.get_node_or_null("AnimationTree") is AnimationTree,
             "O rig deve possuir o AnimationTree."
+        )
+        _expect(
+            visual_rig.get_node_or_null("Skeleton3D/LeftHandIK") is SkeletonIK3D
+            and visual_rig.get_node_or_null("Skeleton3D/RightHandIK") is SkeletonIK3D,
+            "O rig deve possuir IK independente para apoiar as duas mãos na borda."
         )
 
     if _failures == 0:
