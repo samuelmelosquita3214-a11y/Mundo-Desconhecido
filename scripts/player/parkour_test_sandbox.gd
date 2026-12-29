@@ -106,6 +106,7 @@ func _create_box(
     add_child(root)
 
     var mesh_instance: MeshInstance3D = MeshInstance3D.new()
+    mesh_instance.name = "Visual"
     var box_mesh: BoxMesh = BoxMesh.new()
     box_mesh.size = box_size
     mesh_instance.mesh = box_mesh
@@ -121,6 +122,7 @@ func _create_box(
         body.collision_layer = 1
         body.collision_mask = 1
         var collision: CollisionShape3D = CollisionShape3D.new()
+        collision.name = "CollisionShape3D"
         var shape: BoxShape3D = BoxShape3D.new()
         shape.size = box_size
         collision.shape = shape
