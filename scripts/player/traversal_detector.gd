@@ -97,19 +97,27 @@ func get_traversal_candidate(direction: Vector3) -> Dictionary:
         excluded,
         nearest_hit_distance
     )
+    if obstacle_top.is_empty():
+        return {"type": ObstacleType.BLOCKED}
+
+    var top_position: Vector3 = Vector3(obstacle_top.get("position", Vector3.ZERO))
+    var obstacle_height: float = top_position.y - player_feet_y
+    if obstacle_height <= 0.0:
+        return {"type": ObstacleType.BLOCKED}
+
+    var needs_mantle: bool = obstacle_height > vault_max_height or hit_found[2]
     var landing: Dictionary = _find_landing_position(
         space_state,
         flat_direction,
         excluded,
-        nearest_hit_distance
+        nearest_hit_distance,
+        needs_mantle,
+        top_position.y
     )
-    if obstacle_top.is_empty() or landing.is_empty():
+    if landing.is_empty():
         return {"type": ObstacleType.BLOCKED}
 
     var landing_position: Vector3 = Vector3(landing.get("position", Vector3.ZERO))
-    var top_position: Vector3 = Vector3(obstacle_top.get("position", Vector3.ZERO))
-    var obstacle_height: float = top_position.y - player_feet_y
-
     var target_position: Vector3 = landing_position + Vector3.UP * (player_height * 0.5 + landing_margin)
     if not _has_capsule_clearance(space_state, target_position, excluded):
         return {"type": ObstacleType.BLOCKED}
@@ -389,11 +397,16 @@ func _find_landing_position(
     space_state: PhysicsDirectSpaceState3D,
     direction: Vector3,
     excluded: Array[RID],
-    probe_distance: float
+    probe_distance: float,
+    prefer_obstacle_top: bool = false,
+    obstacle_top_y: float = 0.0
 ) -> Dictionary:
-    # O ponto de aterrissagem precisa ficar além da face detectada e
-    # ainda dentro de plataformas largas que devem ser escaladas (Mantle).
+    # Para Mantle, procura primeiro uma área segura sobre o próprio objeto.
+    # Vault continua procurando o chão depois do obstáculo.
     var landing_distance: float = maxf(forward_distance + 1.15, probe_distance + 1.0)
+    if prefer_obstacle_top:
+        landing_distance = maxf(probe_distance + 0.75, forward_distance * 0.65)
+
     var origin: Vector3 = global_position + direction * landing_distance
     origin.y += 2.6
     var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
@@ -408,6 +421,26 @@ func _find_landing_position(
     var normal: Vector3 = Vector3(hit.get("normal", Vector3.UP))
     if normal.dot(Vector3.UP) < 0.75:
         return {}
+
+    # Caixas estreitas não oferecem área para apoiar a cápsula inteira.
+    # Nesse caso, procura uma aterrissagem segura no chão após o objeto.
+    var hit_position: Vector3 = Vector3(hit.get("position", Vector3.ZERO))
+    if prefer_obstacle_top and hit_position.y < obstacle_top_y - 0.25:
+        landing_distance = maxf(forward_distance + 1.15, probe_distance + 1.0)
+        origin = global_position + direction * landing_distance
+        origin.y += 2.6
+        query = PhysicsRayQueryParameters3D.create(
+            origin,
+            origin + Vector3.DOWN * 4.0,
+            collision_mask,
+            excluded
+        )
+        hit = space_state.intersect_ray(query)
+        if hit.is_empty():
+            return {}
+        normal = Vector3(hit.get("normal", Vector3.UP))
+        if normal.dot(Vector3.UP) < 0.75:
+            return {}
     return hit
 
 
