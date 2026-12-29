@@ -77,7 +77,7 @@ Checklist adicional:
 2. Aproxime-se do bloco baixo em movimento: o Vault deve iniciar automaticamente quando houver espaço e velocidade suficientes.
 3. Continue em direção à plataforma azul: o Mantle deve iniciar automaticamente e terminar sobre a superfície.
 4. Corra em direção à faixa de buracos/plataformas: o salto automático só deve ocorrer quando houver chão detectado do outro lado.
-5. Corra próximo à parede roxa e mantenha **CORRER**; o Wall Run deve ser reconhecido quando o personagem estiver no ar e houver parede lateral válida.
+5. Corra próximo à parede roxa e mantenha **CORRER**; o Wall Run deve iniciar automaticamente com uma pequena impulsão quando houver parede lateral adequada e espaço para seguir.
 6. Corra em direção ao trilho amarelo segurando **CORRER**: o Rail Run deve iniciar sem botão de ação.
 7. Use **SLIDE** na passagem baixa e em piso aberto para verificar passagem e conservação do embalo.
 8. Use **R** para voltar ao ponto inicial.
