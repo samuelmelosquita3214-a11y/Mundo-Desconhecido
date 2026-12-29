@@ -31,6 +31,7 @@ Projeto 3D de exploração com movimentação e parkour contextual, desenvolvido
 - IK das pernas é aplicado suavemente apenas em repouso para assentar os pés; durante WALK/RUN/SPRINT e travessias, a animação controla a passada sem alvos fixos anulando o movimento.
 - Pelve e tórax com contra-rotação, inclinação lateral e oscilação vertical suavizada.
 - Clipes de ação coreografados em cinco fases para Slide, Jump, Fall, Vault, Mantle, Wall Run, Rail Run e Landing; cada ação possui postura própria de tronco, braços, pernas e pelve.
+- A duração dos clipes Slide, Vault, Mantle e Landing acompanha a duração dos estados físicos, evitando que o personagem volte à locomoção antes de concluir a ação.
 - Queda, Wall Run e Rail Run usam ciclos contínuos; Slide, Jump, Vault, Mantle e Landing são clipes de execução única, sem reinício abrupto.
 - Testes de regressão verificam duração, repetição, quantidade de chaves e diferença entre as poses centrais de Slide, Vault e Mantle.
 - A cápsula física é independente do rig visual.
