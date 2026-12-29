@@ -549,10 +549,23 @@ func _update_visuals(delta: float) -> void:
 	if is_on_floor() and horizontal_speed > 0.25:
 		bob = sin(_visual_clock * 12.0) * 0.035
 	var target_position: Vector3 = _visual_base_position
+	var target_scale: Vector3 = _visual_base_scale
 	target_position.y += bob
+	match _state:
+		MovementState.SLIDE:
+			target_position.y -= 0.22
+			target_scale = _visual_base_scale * Vector3(1.05, 0.62, 1.05)
+		MovementState.JUMP, MovementState.COYOTE_JUMP:
+			target_scale = _visual_base_scale * Vector3(0.94, 1.12, 0.94)
+		MovementState.FALL:
+			target_scale = _visual_base_scale * Vector3(0.98, 1.04, 0.98)
+		MovementState.VAULT, MovementState.MANTLE:
+			target_scale = _visual_base_scale * Vector3(0.92, 1.10, 0.92)
+		MovementState.SPRINT:
+			target_scale = _visual_base_scale * Vector3(1.03, 0.98, 1.03)
 	var smoothing: float = 1.0 - exp(-movement_config.visual_smoothing * delta)
 	visual.position = visual.position.lerp(target_position, smoothing)
-	visual.scale = visual.scale.lerp(_visual_base_scale, smoothing)
+	visual.scale = visual.scale.lerp(target_scale, smoothing)
 	visual.rotation.x = lerp_angle(
 		visual.rotation.x,
 		_visual_base_rotation.x,
