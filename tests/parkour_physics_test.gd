@@ -101,8 +101,14 @@ func _run_tests() -> void:
     )
 
     Input.action_press("sprint")
-    for _frame: int in range(20):
+    for _sprint_frame: int in range(20):
         await physics_frame
+    _expect(_observed_states.has(&"sprint"), "O botão de corrida deve entrar no estado SPRINT.")
+    var sprint_velocity: Vector2 = Vector2(player.velocity.x, player.velocity.z)
+    _expect(
+        sprint_velocity.length() >= 8.5,
+        "A velocidade efetiva de SPRINT deve superar a corrida normal."
+    )
     Input.action_release("sprint")
     Input.action_press("slide")
     await physics_frame
