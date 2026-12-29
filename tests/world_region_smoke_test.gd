@@ -93,6 +93,26 @@ func _run_tests() -> void:
         if restored_label != null:
             _expect(restored_label.visible, "A descoberta deve continuar visível após recarregar a região.")
 
+    var manager_script: Script = load("res://scripts/world/world_manager.gd") as Script
+    _expect(manager_script != null, "O script WorldManager deve carregar.")
+    if manager_script != null:
+        var manager := Node3D.new()
+        manager.set_script(manager_script)
+        var test_player := CharacterBody3D.new()
+        test_player.name = "Player"
+        manager.add_child(test_player)
+        root.add_child(manager)
+
+        _expect(_count_regions(manager) == 1, "O gerenciador deve criar a região central imediatamente.")
+        manager.call("_load_pending_regions")
+        _expect(_count_regions(manager) == 2, "O gerenciador deve carregar no máximo uma região por chamada.")
+        manager.call("_load_pending_regions")
+        _expect(_count_regions(manager) == 3, "O gerenciador deve continuar a fila incrementalmente.")
+        _expect(
+            is_equal_approx(float(manager.call("get_planned_world_size_meters")), 4096.0),
+            "A dimensão planejada do mundo deve ser 4.096 metros por lado."
+        )
+
     if _failures == 0:
         print("WORLD REGION TESTS: PASS")
         quit(0)
@@ -104,3 +124,10 @@ func _expect(condition: bool, message: String) -> void:
     if not condition:
         _failures += 1
         push_error(message)
+
+func _count_regions(parent: Node) -> int:
+    var region_count: int = 0
+    for child in parent.get_children():
+        if child.name.begins_with("Region_"):
+            region_count += 1
+    return region_count
