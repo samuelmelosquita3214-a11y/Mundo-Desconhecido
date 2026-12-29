@@ -29,37 +29,28 @@ func _run_tests() -> void:
 
     var viewport_size: Vector2 = root.get_viewport().get_visible_rect().size
     var button_centers: Dictionary = controls.get("_button_centers")
-    var button_names: Array[StringName] = [&"sprint", &"slide", &"reset_test"]
-    _expect(button_centers.size() == 3, "A interface deve exibir CORRER, SLIDE e RESET.")
-    _expect(button_centers.has(&"sprint"), "O botão CORRER deve existir.")
+    var button_names: Array[StringName] = [&"jump", &"slide"]
+    _expect(button_centers.size() == 2, "A interface deve exibir apenas PULAR e SLIDE.")
+    _expect(button_centers.has(&"jump"), "O botão PULAR deve existir.")
     _expect(button_centers.has(&"slide"), "O botão SLIDE deve existir.")
-    _expect(button_centers.has(&"reset_test"), "O botão RESET deve existir.")
-    for first_index: int in range(button_names.size()):
-        for second_index: int in range(first_index + 1, button_names.size()):
-            var first_center: Vector2 = button_centers.get(button_names[first_index], Vector2.ZERO)
-            var second_center: Vector2 = button_centers.get(button_names[second_index], Vector2.ZERO)
-            _expect(
-                first_center.distance_to(second_center) > 80.3,
-                "As áreas de toque dos dois botões não podem se sobrepor."
-            )
+    _expect(not button_centers.has(&"sprint"), "O botão CORRER não deve existir.")
+    _expect(not button_centers.has(&"reset_test"), "O botão RESET não deve ocupar a interface.")
+    _expect(
+        Vector2(button_centers[&"jump"]).distance_to(Vector2(button_centers[&"slide"])) > 80.3,
+        "As áreas de toque de PULAR e SLIDE não podem se sobrepor."
+    )
 
-    var sprint_center: Vector2 = button_centers.get(&"sprint", Vector2.ZERO)
-    controls.call("_handle_touch_press", 1, sprint_center)
-    _expect(_last_action == &"sprint" and _last_pressed, "O toque em CORRER deve emitir pressionado.")
+    var jump_center: Vector2 = button_centers.get(&"jump", Vector2.ZERO)
+    controls.call("_handle_touch_press", 1, jump_center)
+    _expect(_last_action == &"jump" and _last_pressed, "O toque em PULAR deve emitir pressionado.")
     controls.call("_handle_touch_release", 1)
-    _expect(_last_action == &"sprint" and not _last_pressed, "Soltar CORRER deve emitir liberado.")
+    _expect(_last_action == &"jump" and not _last_pressed, "Soltar PULAR deve emitir liberado.")
 
     var slide_center: Vector2 = button_centers.get(&"slide", Vector2.ZERO)
     controls.call("_handle_touch_press", 2, slide_center)
     _expect(_last_action == &"slide" and _last_pressed, "O toque em SLIDE deve emitir pressionado.")
     controls.call("_handle_touch_release", 2)
     _expect(_last_action == &"slide" and not _last_pressed, "Soltar SLIDE deve emitir liberado.")
-
-    var reset_center: Vector2 = button_centers.get(&"reset_test", Vector2.ZERO)
-    controls.call("_handle_touch_press", 7, reset_center)
-    _expect(_last_action == &"reset_test" and _last_pressed, "O toque em RESET deve emitir pressionado.")
-    controls.call("_handle_touch_release", 7)
-    _expect(_last_action == &"reset_test" and not _last_pressed, "Soltar RESET deve emitir liberado.")
 
     var joystick_origin: Vector2 = Vector2(viewport_size.x * 0.1, viewport_size.y * 0.8)
     controls.call("_handle_touch_press", 3, joystick_origin)
@@ -73,17 +64,17 @@ func _run_tests() -> void:
     controls.call("_handle_touch_release", 3)
     _expect(_last_direction == Vector2.ZERO, "Soltar o analógico deve zerar a direção.")
 
-    controls.call("_handle_touch_press", 4, sprint_center)
-    controls.call("_handle_touch_press", 5, sprint_center)
+    controls.call("_handle_touch_press", 4, jump_center)
+    controls.call("_handle_touch_press", 5, jump_center)
     controls.call("_handle_touch_release", 4)
     _expect(
-        _action_states.get(&"sprint", false),
-        "Um segundo dedo mantendo CORRER pressionado deve impedir a liberação prematura."
+        _action_states.get(&"jump", false),
+        "Um segundo dedo mantendo PULAR pressionado deve impedir a liberação prematura."
     )
     controls.call("_handle_touch_release", 5)
     _expect(
-        not _action_states.get(&"sprint", true),
-        "Soltar o último dedo deve liberar CORRER."
+        not _action_states.get(&"jump", true),
+        "Soltar o último dedo deve liberar PULAR."
     )
 
     controls.call("_handle_touch_press", 6, slide_center)
