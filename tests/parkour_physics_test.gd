@@ -64,16 +64,8 @@ func _run_tests() -> void:
 		await physics_frame
 	_expect(player.is_on_floor(), "O jogador deve reconhecer o chão após a estabilização inicial.")
 
-	Input.action_press("jump")
-	await physics_frame
-	Input.action_release("jump")
-	_expect(player.velocity.y > 0.0, "O salto deve aplicar velocidade vertical positiva.")
-	_expect(_observed_states.has(&"jump"), "A máquina de estados deve entrar em Jump.")
-
-	for _frame: int in range(90):
-		await physics_frame
-	_expect(player.is_on_floor(), "O jogador deve aterrissar novamente sem atravessar o chão.")
-	_expect(_observed_states.has(&"landing"), "A aterrissagem deve emitir a transição Landing.")
+	_expect(not InputMap.has_action("jump"), "O jogador não deve depender de um botão manual de pulo.")
+	_expect(not InputMap.has_action("parkour"), "O jogador não deve depender de um botão manual de parkour.")
 
 	Input.action_press("move_forward")
 	Input.action_press("sprint")
@@ -118,10 +110,8 @@ func _run_tests() -> void:
 		"O jogador não pode atravessar uma parede sólida."
 	)
 
-	Input.action_release("jump")
 	Input.action_release("sprint")
 	Input.action_release("slide")
-	Input.action_release("parkour")
 
 	if _failures == 0:
 		print("PARKOUR PHYSICS TESTS: PASS")
