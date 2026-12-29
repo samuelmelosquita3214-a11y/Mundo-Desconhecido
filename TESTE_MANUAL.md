@@ -222,3 +222,65 @@ A validação do Godot ainda é necessária. Os workflows anteriores falharam an
 ### Estado da validação automatizada
 
 As execuções recentes do workflow de validação e da exportação Android continuam terminando antes de disponibilizar etapas, logs ou artefatos. Foram feitas novas tentativas de execução; o GitHub retornou novamente jobs encerrados como falha com logs_url vazio e sem etapas. Isso impede identificar uma falha de código a partir desses resultados. O projeto ainda precisa de uma execução real no Godot 4.4.1 para confirmar a compilação e a física.
+
+
+## Nova direção de jogo — primeira pessoa e interação híbrida
+
+Esta seção substitui as instruções anteriores de câmera em terceira pessoa e controles com botão de corrida.
+
+### Câmera e desempenho
+
+- A câmera fica diretamente no pivô da cabeça/olhos do jogador, sem `SpringArm3D`.
+- O rig esquelético de terceira pessoa não é instanciado na cena principal. A cápsula de colisão e o controlador continuam ativos.
+- O movimento da câmera representa a locomoção: balanço leve ao andar/correr, descida durante Slide, resposta ao salto/queda e pequeno impacto ao aterrissar.
+- O campo de visão aumenta suavemente conforme a velocidade. Efeitos de linhas nas bordas da tela aparecem apenas quando a velocidade é alta.
+- O efeito de velocidade é desenhado no HUD em baixa frequência de atualização, evitando criar partículas por quadro.
+
+### Controles atuais
+
+| Ação | Android | Computador |
+|---|---|---|
+| Movimentar | Analógico virtual esquerdo | W A S D |
+| Olhar | Arrastar no lado direito | Mouse |
+| Pular | Botão PULAR | Espaço |
+| Deslizar | Botão SLIDE | Ctrl |
+| Voltar ao início da arena | — | R |
+
+Não existe botão de correr. A velocidade aumenta conforme a inclinação do analógico ou a intensidade do movimento. No teclado, manter uma direção de movimento produz corrida automaticamente.
+
+### Reconhecimento híbrido dos objetos
+
+O detector combina leitura física do cenário (raios, altura, superfície superior e espaço livre para a cápsula) com perfis opcionais definidos nos próprios objetos. Objetos sem perfil continuam usando a classificação geométrica automática.
+
+Para marcar um objeto no editor do Godot, selecione o nó físico que recebe a colisão ou um dos seus nós-pai e adicione um dos grupos abaixo:
+
+| Grupo | Comportamento |
+|---|---|
+| `parkour_climbable` | Prioriza escalada/Mantle. |
+| `parkour_mantle` | Força a classificação como superfície de subida, respeitando a altura máxima configurada. |
+| `parkour_vaultable` | Permite Vault somente dentro do limite de altura do Vault. |
+| `parkour_slide` | Identifica uma passagem baixa para Slide. |
+| `parkour_blocked` | Impede travessia automática naquele objeto. |
+
+Também é possível definir o metadado `parkour_type` com um dos valores `climbable`, `mantle`, `vaultable`, `slide` ou `blocked`. O perfil pode ficar no nó de colisão ou em um dos seus cinco níveis de pais.
+
+Para exibir um nome específico quando o jogador mirar no objeto, adicione o metadado `interaction_name`, por exemplo `"Parede escalável"`. Sem esse metadado, o HUD apresenta um rótulo genérico baseado no perfil reconhecido.
+
+### O que validar no aparelho
+
+1. Confirme que a câmera está na altura dos olhos e não mostra o corpo do personagem.
+2. Olhe para diferentes objetos e confira se o rótulo de interação aparece apenas quando a mira aponta para eles.
+3. Teste objetos sem grupo (classificação automática) e objetos com cada perfil explícito.
+4. Tente escalar superfícies marcadas como `parkour_climbable`, atravessar objetos baixos com Vault e passar sob objetos `parkour_slide`.
+5. Faça aproximações de frente, trás, laterais e diagonais.
+6. Use PULAR, aterrisse e continue em direção a outro obstáculo para verificar o encadeamento.
+7. Compare o FOV e os efeitos de velocidade em movimento lento e rápido.
+8. Teste por pelo menos cinco minutos no Moto G53 5G, observando FPS, travamentos e aquecimento.
+
+### Testes automatizados desta mudança
+
+- `tests/mobile_controls_test.gd`: confirma que existem somente PULAR e SLIDE, sem CORRER ou RESET na interface.
+- `tests/first_person_interaction_test.gd`: verifica câmera direta, ausência de SpringArm e rig de terceira pessoa, altura da câmera e perfis híbridos por grupo/metadado.
+- `tests/parkour_sandbox_test.gd`: agora valida a câmera em primeira pessoa e os dois botões atuais, mantendo os cenários de parkour.
+
+**Estado da validação:** os testes foram atualizados e adicionados ao GitHub Actions, mas ainda precisam ser executados com Godot 4.4.1. Não considerar a versão aprovada nem o desempenho confirmado no Moto G53 5G antes de uma execução bem-sucedida e de teste no aparelho.
