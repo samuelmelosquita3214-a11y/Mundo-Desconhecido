@@ -698,6 +698,7 @@ func _ensure_input_actions() -> void:
 func _add_key_action(action_name: StringName, keycode: Key) -> void:
     if not InputMap.has_action(action_name):
         InputMap.add_action(action_name)
+    InputMap.action_set_deadzone(action_name, 0.08)
     for existing_event: InputEvent in InputMap.action_get_events(action_name):
         if existing_event is InputEventKey:
             var existing_key: InputEventKey = existing_event as InputEventKey
