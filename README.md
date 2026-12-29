@@ -9,6 +9,7 @@ Projeto 3D de exploração com movimentação e parkour contextual, desenvolvido
 - **Alt:** caminhar; **Shift:** sprintar.
 - **Mouse:** controlar a câmera.
 - **Ctrl:** slide.
+- **E:** interagir com o objeto destacado pela mira.
 - **R:** retornar ao ponto inicial.
 - O parkour contextual é automático: Vault, Mantle, salto de vãos, Wall Run e Rail Run não exigem botão de ação.
 
@@ -78,6 +79,14 @@ Os sistemas de mundo procedural permanecem no projeto, mas não são instanciado
 - Godot **4.4.1 Standard** (sem .NET).
 - Renderizador **Compatibility**.
 - Cena principal: scenes/main.tscn.
+
+## Interação com o ambiente
+- `FirstPersonInteractor` faz uma consulta de raio a partir da câmera, com alcance configurável, máscara de colisão e atualização limitada a 10 vezes por segundo.
+- `WorldInteractable` é um componente reutilizável para objetos com modos `toggle`, `open` e `activate`.
+- A mira só seleciona o primeiro objeto atingido; paredes e outros obstáculos bloqueiam a interação.
+- O prompt contextual aparece na HUD e o jogador pode usar E no PC ou USAR no touchscreen.
+- A arena inclui interruptor, porta e terminal de ativação para validar os três comportamentos.
+- Os testes automatizados verificam seleção, alcance, bloqueio por obstáculos, alternância, abertura/fechamento e ativação única.
 
 ## Validação automatizada
 O workflow do GitHub Actions executa importação/análise dos recursos, smoke test do mundo procedural, testes de colisão e transições do parkour, testes da arena e do rig, testes de controles touchscreen/multitouch, consistência física em 30/60/120 Hz e inicialização breve da cena principal.
