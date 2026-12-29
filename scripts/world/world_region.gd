@@ -90,6 +90,7 @@ func _prepare_nearby_lakes() -> void:
 
 func _build_river() -> void:
     var vertices := PackedVector3Array()
+    var normals := PackedVector3Array()
     var indices := PackedInt32Array()
     var segment_count: int = maxi(32, _resolution * 2)
     var step_size: float = _region_size / float(segment_count)
@@ -118,6 +119,8 @@ func _build_river() -> void:
         vertices.append(Vector3(local_x0, water_y0, right_z0))
         vertices.append(Vector3(local_x1, water_y1, left_z1))
         vertices.append(Vector3(local_x1, water_y1, right_z1))
+        for normal_index in range(4):
+            normals.append(Vector3.UP)
         indices.append_array(PackedInt32Array([
             base_index,
             base_index + 2,
@@ -133,6 +136,7 @@ func _build_river() -> void:
     var arrays: Array = []
     arrays.resize(Mesh.ARRAY_MAX)
     arrays[Mesh.ARRAY_VERTEX] = vertices
+    arrays[Mesh.ARRAY_NORMAL] = normals
     arrays[Mesh.ARRAY_INDEX] = indices
     var river_mesh := ArrayMesh.new()
     river_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
