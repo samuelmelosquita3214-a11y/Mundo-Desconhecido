@@ -280,7 +280,6 @@ func _try_automatic_parkour() -> bool:
     if (
         traversal_detector == null
         or _state == MovementState.SLIDE
-        or _state == MovementState.LANDING
         or _auto_parkour_cooldown > 0.0
         or _auto_parkour_probe_remaining > 0.0
     ):
