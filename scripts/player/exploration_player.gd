@@ -28,7 +28,11 @@ var _coyote_remaining: float = 0.0
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventMouseButton:
         var mouse_button: InputEventMouseButton = event as InputEventMouseButton
-        if mouse_button.button_index == MOUSE_BUTTON_LEFT and mouse_button.pressed:
+        if (
+            not OS.has_feature("mobile")
+            and mouse_button.button_index == MOUSE_BUTTON_LEFT
+            and mouse_button.pressed
+        ):
             Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
     if event is InputEventMouseMotion and camera_pivot != null:
