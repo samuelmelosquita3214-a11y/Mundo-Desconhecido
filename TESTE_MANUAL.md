@@ -233,6 +233,7 @@ Esta seção substitui as instruções anteriores de câmera em terceira pessoa 
 - A câmera fica diretamente no pivô da cabeça/olhos do jogador, sem `SpringArm3D`.
 - O rig esquelético de terceira pessoa não é instanciado na cena principal. A cápsula de colisão e o controlador continuam ativos.
 - O movimento da câmera representa a locomoção: balanço leve ao andar/correr, descida durante Slide, resposta ao salto/queda e pequeno impacto ao aterrissar.
+- Dois braços de baixo custo (cápsulas e esferas simples) ficam presos à câmera e fazem movimentos curtos de corrida, elevação no pulo, recolhimento no Slide e alcance durante Vault/Mantle.
 - O campo de visão aumenta suavemente conforme a velocidade. Efeitos de linhas nas bordas da tela aparecem apenas quando a velocidade é alta.
 - O efeito de velocidade é desenhado no HUD em baixa frequência de atualização, evitando criar partículas por quadro.
 
