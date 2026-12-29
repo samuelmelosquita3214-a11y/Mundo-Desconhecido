@@ -76,6 +76,8 @@ var _rail_transition_elapsed: float = 0.0
 var _rail_transition_duration: float = 0.28
 var _slide_button_was_down: bool = false
 var _slide_just_pressed: bool = false
+var _jump_buffer_remaining: float = 0.0
+var _coyote_remaining: float = 0.0
 var _spawn_position: Vector3 = Vector3.ZERO
 
 
@@ -235,6 +237,14 @@ func _update_input_timers(delta: float) -> void:
 
     _slide_remaining = maxf(_slide_remaining - delta, 0.0)
     _wall_run_remaining = maxf(_wall_run_remaining - delta, 0.0)
+    if Input.is_action_just_pressed(&"jump"):
+        _jump_buffer_remaining = movement_config.jump_buffer_time
+    else:
+        _jump_buffer_remaining = maxf(_jump_buffer_remaining - delta, 0.0)
+    if is_on_floor():
+        _coyote_remaining = movement_config.coyote_time
+    else:
+        _coyote_remaining = maxf(_coyote_remaining - delta, 0.0)
     _landing_remaining = maxf(_landing_remaining - delta, 0.0)
     _blocked_remaining = maxf(_blocked_remaining - delta, 0.0)
     _camera_landing_kick = maxf(_camera_landing_kick - delta * 0.8, 0.0)
@@ -252,6 +262,14 @@ func _update_state_logic(_delta: float) -> void:
     # correndo diante de outro obstáculo, o próximo parkour não fica bloqueado
     # pela animação de recuperação.
     if _try_automatic_parkour():
+        return
+
+    if is_on_floor() and _jump_buffer_remaining > 0.0:
+        velocity.y = movement_config.jump_velocity
+        _jump_buffer_remaining = 0.0
+        _coyote_remaining = 0.0
+        _landing_remaining = 0.0
+        _set_state(MovementState.JUMP)
         return
 
     if _landing_remaining > 0.0 and is_on_floor():
@@ -287,12 +305,13 @@ func _update_state_logic(_delta: float) -> void:
             return
 
     if not is_on_floor():
+        if _jump_buffer_remaining > 0.0 and _coyote_remaining > 0.0:
+            velocity.y = movement_config.jump_velocity
+            _jump_buffer_remaining = 0.0
+            _coyote_remaining = 0.0
+            _set_state(MovementState.JUMP)
+            return
         _set_state(MovementState.JUMP if velocity.y > 0.0 else MovementState.FALL)
-        return
-
-    if Input.is_action_just_pressed("jump"):
-        velocity.y = movement_config.jump_velocity
-        _set_state(MovementState.JUMP)
         return
 
     var input_strength: float = _get_movement_input_strength()
@@ -905,6 +924,8 @@ func reset_test_position() -> void:
     _wall_run_remaining = 0.0
     _landing_remaining = 0.0
     _blocked_remaining = 0.0
+    _jump_buffer_remaining = 0.0
+    _coyote_remaining = 0.0
     _active_rail = null
     _wall_run_direction = Vector3.ZERO
     _wall_run_normal = Vector3.ZERO

@@ -64,8 +64,10 @@ func _run_tests() -> void:
         await physics_frame
     _expect(player.is_on_floor(), "O jogador deve reconhecer o chão após a estabilização inicial.")
 
-    _expect(not InputMap.has_action("jump"), "O jogador não deve depender de um botão manual de pulo.")
-    _expect(not InputMap.has_action("parkour"), "O jogador não deve depender de um botão manual de parkour.")
+    _expect(InputMap.has_action("jump"), "A ação de salto deve estar registrada para o salto manual e o buffer.")
+    _expect(InputMap.has_action("sprint"), "A ação de sprint deve estar registrada.")
+    _expect(InputMap.has_action("walk"), "A ação de caminhada precisa estar registrada.")
+    _expect(not InputMap.has_action("parkour"), "O parkour contextual não deve depender de um botão manual.")
 
     Input.action_press("move_forward")
     Input.action_press("walk")
@@ -111,6 +113,15 @@ func _run_tests() -> void:
         "A velocidade efetiva de SPRINT deve superar a corrida normal."
     )
     Input.action_release("sprint")
+    Input.action_press("jump")
+    await physics_frame
+    Input.action_release("jump")
+    _expect(
+        player.velocity.y > 0.0,
+        "O salto deve responder ao buffer de entrada e iniciar com impulso vertical positivo."
+    )
+    for _jump_frame: int in range(24):
+        await physics_frame
     Input.action_press("slide")
     await physics_frame
     Input.action_release("slide")

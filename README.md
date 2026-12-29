@@ -42,6 +42,7 @@ Projeto 3D de exploração com movimentação e parkour contextual, desenvolvido
 ## Parkour e física
 - Controlador CharacterBody3D com estados explícitos.
 - Aceleração e desaceleração suavizadas.
+- Janela curta de tolerância de salto (coyote time) e buffer de entrada para saltos mais consistentes, sem alterar a altura ou a velocidade-base do salto.
 - Slide com cápsula reduzida e restauração condicionada ao espaço livre.
 - Vault e Mantle com trajetória interpolada, altura inicial proporcional ao obstáculo, ajuste adaptativo do arco e verificações de espaço pela cápsula real.
 - Detecção de passagens baixas separada da detecção de obstáculos escaláveis, preservando o uso explícito do Slide.
