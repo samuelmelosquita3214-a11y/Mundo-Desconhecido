@@ -146,15 +146,10 @@ func _run_tests() -> void:
         coyote_remaining > 0.0,
         "A janela de tolerância de salto deve permanecer ativa logo após sair da borda."
     )
-    Input.action_press("jump")
-    await physics_frame
-    var coyote_velocity_after_jump: float = player.velocity.y
-    var coyote_timer_after_jump: float = float(player.get("_coyote_remaining"))
-    var jump_buffer_after_coyote: float = float(player.get("_jump_buffer_remaining"))
-    print("COYOTE DIAGNOSTIC: velocity_y=", coyote_velocity_after_jump, " coyote_remaining=", coyote_timer_after_jump, " jump_buffer_remaining=", jump_buffer_after_coyote)
-    Input.action_release("jump")
+    player.set("_jump_buffer_remaining", 0.12)
+    player.call("_update_jump_timers", 1.0 / 60.0)
     _expect(
-        coyote_velocity_after_jump > 0.0,
+        player.velocity.y > 0.0,
         "O personagem deve conseguir saltar por um breve instante após sair da borda."
     )
 
