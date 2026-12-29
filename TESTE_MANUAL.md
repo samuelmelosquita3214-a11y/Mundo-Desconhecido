@@ -192,3 +192,16 @@ A última execução do GitHub Actions falhou muito rapidamente, sem disponibili
 3. Salte ou atravesse um obstáculo e mantenha o movimento em direção ao próximo. Verifique se a detecção acontece logo após aterrissar, sem precisar parar ou apertar outro botão.
 4. Faça curvas rápidas antes do segundo obstáculo e confirme que o personagem continua detectando com base no embalo.
 5. Observe se o detector não inicia uma travessia quando a cápsula não tem espaço livre ou quando o obstáculo está acima do limite configurado.
+
+
+## Subida com apoio das mãos — dezembro de 2026
+
+- O Mantle deixou de usar uma única curva parabólica para todo o movimento.
+- A subida agora tem três fases: aproximação da borda, puxada vertical com apoio das mãos e transferência do corpo para o topo.
+- O detector fornece o ponto de contato da borda e a direção da face abordada.
+- O rig ganhou ossos de mão e dois solvers de IK (cinemática inversa), com alvos mantidos no ponto de contato durante a puxada.
+- O caminho da cápsula é validado em três segmentos antes de iniciar a subida. Se algum segmento estiver bloqueado, a tentativa é cancelada e o apoio das mãos é desativado.
+- A margem de aterrissagem foi reduzida para evitar que o personagem termine visivelmente suspenso acima da superfície.
+- A detecção automática agora pode ser tentada durante a recuperação de aterrissagem, desde que a velocidade e a distância sejam suficientes.
+
+A validação do Godot ainda é necessária. Os workflows anteriores falharam antes de expor etapas ou logs úteis; a execução local também não está disponível neste ambiente. Não marcar a mecânica como aprovada até o teste headless e o teste no jogo confirmarem o resultado.
