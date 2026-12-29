@@ -74,6 +74,7 @@ var _pull_up_active: bool = false
 var _pull_up_phase: int = 0
 var _pull_up_target: Vector3 = Vector3.ZERO
 var _pull_up_intermediate: Vector3 = Vector3.ZERO
+var _ledge_debug_stage: int = 0
 
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventMouseButton:
@@ -335,6 +336,7 @@ func _is_capsule_position_clear(target_position: Vector3) -> bool:
     return world.direct_space_state.intersect_shape(query, 1).is_empty()
 
 func _try_grab_ledge(direction: Vector3) -> bool:
+    _ledge_debug_stage = 1
     if (
         is_on_floor()
         or velocity.y > 0.25
@@ -352,10 +354,12 @@ func _try_grab_ledge(direction: Vector3) -> bool:
     if wall_hit.is_empty():
         return false
 
+    _ledge_debug_stage = 2
     var wall_normal: Vector3 = wall_hit.get("normal", Vector3.ZERO)
     if wall_normal.length_squared() < 0.5 or absf(wall_normal.dot(Vector3.UP)) > 0.25:
         return false
 
+    _ledge_debug_stage = 3
     var wall_position: Vector3 = wall_hit.get("position", Vector3.ZERO)
     var top_ray_start: Vector3 = (
         wall_position
@@ -371,23 +375,28 @@ func _try_grab_ledge(direction: Vector3) -> bool:
     if top_hit.is_empty():
         return false
 
+    _ledge_debug_stage = 4
     var top_normal: Vector3 = top_hit.get("normal", Vector3.ZERO)
     if top_normal.dot(Vector3.UP) < cos(floor_max_angle):
         return false
 
+    _ledge_debug_stage = 5
     var top_position: Vector3 = top_hit.get("position", Vector3.ZERO)
     var ledge_height: float = top_position.y - feet_height
     if ledge_height < ledge_min_height or ledge_height > ledge_max_height:
         return false
 
+    _ledge_debug_stage = 6
     var hang_position: Vector3 = (
         top_position
         + wall_normal * (_get_capsule_radius() + 0.08)
         - Vector3.UP * (_get_capsule_half_height() + ledge_hang_drop)
     )
     if not _is_capsule_position_clear(hang_position):
+        _ledge_debug_stage = 7
         return false
 
+    _ledge_debug_stage = 8
     _ledge_top_position = top_position
     _ledge_wall_normal = wall_normal
     _ledge_hang_position = hang_position
