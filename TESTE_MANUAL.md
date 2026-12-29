@@ -21,7 +21,7 @@
 | Movimentar | W A S D |
 | Olhar ao redor | Mouse |
 | Pular | Espaço |
-| Sprint | Shift |
+| Correr | Shift |
 | Slide | Ctrl |
 | Vault / Mantle / Rail Run | E |
 | Voltar ao ponto inicial | R |
