@@ -186,6 +186,24 @@ func _run_tests() -> void:
                     )
             player.reset_test_position()
 
+            # Regressão: o estado LANDING não pode bloquear a detecção do
+            # próximo obstáculo quando o personagem ainda conserva velocidade.
+            player.global_position = Vector3(0.0, 0.95, -5.7)
+            player.velocity = Vector3(0.0, 0.0, -6.0)
+            Input.action_press("move_forward")
+            await physics_frame
+            player.call("_set_state", ExplorationPlayer.MovementState.LANDING)
+            player.set("_landing_remaining", 0.18)
+            player.set("_auto_parkour_probe_remaining", 0.0)
+            player.set("_auto_parkour_cooldown", 0.0)
+            var chained_parkour: bool = bool(player.call("_try_automatic_parkour"))
+            _expect(
+                chained_parkour and player.get_debug_state_name() == "mantle",
+                "A aterrissagem não deve impedir a entrada automática no próximo Mantle."
+            )
+            Input.action_release("move_forward")
+            player.reset_test_position()
+
             player.velocity = Vector3.ZERO
             player.global_position = Vector3(-7.0, 0.95, -3.5)
             await physics_frame
