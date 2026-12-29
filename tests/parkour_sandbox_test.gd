@@ -162,6 +162,17 @@ func _run_tests() -> void:
                     player.get_debug_state_name() == "mantle",
                     "A trajetória do Mantle deve alcançar o topo sem atravessar a plataforma."
                 )
+                _expect(
+                    float(mantle_candidate.get("duration", 0.0)) >= 0.95,
+                    "O Mantle deve reservar tempo para apoiar as mãos e puxar o corpo."
+                )
+                var mantle_start_position: Vector3 = player.global_position
+                for _mantle_frame: int in range(12):
+                    await physics_frame
+                _expect(
+                    player.global_position.distance_to(mantle_start_position) > 0.05,
+                    "O personagem deve progredir de forma gradual durante a subida."
+                )
             player.reset_test_position()
 
             player.velocity = Vector3.ZERO
