@@ -1,5 +1,4 @@
 ; Engine configuration file.
-; Mundo Desconhecido - Godot 4
 config_version=5
 
 [application]
@@ -16,5 +15,4 @@ window/stretch/mode="canvas_items"
 [rendering]
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
-textures/default_filters/use_nearest_mipmap_filter=false
 environment/defaults/default_clear_color=Color(0.43, 0.62, 0.78, 1)
