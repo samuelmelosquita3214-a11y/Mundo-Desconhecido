@@ -235,7 +235,8 @@ func _make_animation(values: Dictionary, animation_name: String) -> Animation:
     var is_walk_or_run: bool = animation_name == "walk" or animation_name == "run" or animation_name == "sprint"
     var is_run: bool = animation_name == "run" or animation_name == "sprint"
 
-    _add_rotation_track(animation, &"Spine", [0.0, spine_amount, 0.0, -spine_amount, 0.0])
+    var locomotion_spine_amount: float = -spine_amount if is_walk_or_run else spine_amount
+    _add_rotation_track(animation, &"Spine", [0.0, locomotion_spine_amount, 0.0, -locomotion_spine_amount, 0.0])
     _add_rotation_track(animation, &"LeftUpperLeg", [0.0, leg_amount, 0.0, -leg_amount, 0.0])
     _add_rotation_track(animation, &"RightUpperLeg", [0.0, -leg_amount, 0.0, leg_amount, 0.0])
 
