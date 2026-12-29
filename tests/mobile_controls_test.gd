@@ -29,7 +29,6 @@ func _run_tests() -> void:
 
     var viewport_size: Vector2 = root.get_viewport().get_visible_rect().size
     var button_centers: Dictionary = controls.get("_button_centers")
-    var button_names: Array[StringName] = [&"jump", &"slide"]
     _expect(button_centers.size() == 2, "A interface deve exibir apenas PULAR e SLIDE.")
     _expect(button_centers.has(&"jump"), "O botão PULAR deve existir.")
     _expect(button_centers.has(&"slide"), "O botão SLIDE deve existir.")
