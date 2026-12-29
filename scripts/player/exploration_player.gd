@@ -317,9 +317,9 @@ func _update_state_logic(_delta: float) -> void:
     var input_strength: float = _get_movement_input_strength()
     if input_strength < 0.01:
         _set_state(MovementState.IDLE)
-    elif input_strength >= 0.82:
+    elif _is_sprinting():
         _set_state(MovementState.SPRINT)
-    elif input_strength < 0.55:
+    elif _is_walking() or input_strength < 0.55:
         _set_state(MovementState.WALK)
     else:
         _set_state(MovementState.RUN)
@@ -389,8 +389,6 @@ func _try_automatic_parkour() -> bool:
 
         if traversal_detector.has_gap_ahead(direction) and horizontal_speed >= movement_config.auto_gap_jump_min_speed:
             velocity.y = movement_config.jump_velocity
-            _jump_buffer_remaining = 0.0
-            _coyote_remaining = 0.0
             _auto_parkour_cooldown = 0.48
             _set_state(MovementState.JUMP)
             return true
@@ -465,12 +463,14 @@ func _apply_horizontal_physics(delta: float) -> void:
             horizontal = direction * traversal_speed
     elif direction.length_squared() > 0.001:
         var input_strength: float = _get_movement_input_strength()
-        var walk_run_blend: float = clampf((input_strength - 0.25) / 0.30, 0.0, 1.0)
-        var target_speed: float = (
-            movement_config.sprint_speed
-            if _is_sprinting()
-            else lerpf(movement_config.walk_speed, movement_config.run_speed, walk_run_blend)
-        )
+        var walk_run_blend: float = clampf((input_strength - 0.25) / 0.55, 0.0, 1.0)
+        var target_speed: float = movement_config.run_speed
+        if _is_sprinting():
+            target_speed = movement_config.sprint_speed
+        elif _is_walking():
+            target_speed = movement_config.walk_speed
+        else:
+            target_speed = lerpf(movement_config.walk_speed, movement_config.run_speed, walk_run_blend)
         var target_velocity: Vector3 = direction * target_speed
         var acceleration_value: float = (
             movement_config.ground_acceleration
@@ -503,7 +503,11 @@ func _get_movement_input_strength() -> float:
 
 
 func _is_sprinting() -> bool:
-    return _get_movement_input_strength() >= 0.82
+    return Input.is_action_pressed(&"sprint")
+
+
+func _is_walking() -> bool:
+    return Input.is_action_pressed(&"walk")
 
 
 func _get_movement_direction() -> Vector3:
@@ -892,6 +896,8 @@ func _ensure_input_actions() -> void:
     _add_key_action(&"move_right", KEY_D)
     _add_key_action(&"jump", KEY_SPACE)
     _add_key_action(&"slide", KEY_CTRL)
+    _add_key_action(&"sprint", KEY_SHIFT)
+    _add_key_action(&"walk", KEY_ALT)
 
 
 func _add_key_action(action_name: StringName, keycode: Key) -> void:
@@ -939,7 +945,7 @@ func reset_test_position() -> void:
     _desired_visual_yaw = global_rotation.y
     if visual != null:
         visual.rotation = _visual_base_rotation
-    for action: StringName in [&"move_forward", &"move_back", &"move_left", &"move_right", &"jump", &"slide"]:
+    for action: StringName in [&"move_forward", &"move_back", &"move_left", &"move_right", &"jump", &"slide", &"sprint", &"walk"]:
         if InputMap.has_action(action):
             Input.action_release(action)
     _set_state(MovementState.IDLE)
