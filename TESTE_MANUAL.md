@@ -209,3 +209,16 @@ A validação do Godot ainda é necessária. Os workflows anteriores falharam an
 
 - Durante um salto, o personagem também pode marcar uma travessia à frente. Ao aterrissar, a detecção é refeita com a posição atual, evitando usar um alvo antigo.
 - A influência do IK das mãos agora entra e sai gradualmente, evitando que os braços sejam puxados instantaneamente para a borda.
+
+
+### Ajuste da área de aterrissagem e regressões de direção
+
+- Em Mantle, o detector tenta encontrar uma área de aterrissagem sobre o próprio objeto. Isso mantém o personagem no topo de plataformas largas em vez de enviá-lo automaticamente para o chão depois delas.
+- Se a caixa for estreita demais para acomodar a cápsula do personagem, o detector procura uma área segura depois dela.
+- Os testes de detecção agora cobrem oito aproximações: quatro direções cardinais e quatro diagonais.
+- O teste físico remove a parede usada na etapa anterior antes de iniciar a bateria direcional, evitando que uma colisão antiga contamine os resultados.
+- O teste de Mantle verifica o destino sobre a plataforma, a progressão gradual, o apoio das duas mãos e a chegada ao topo.
+
+### Estado da validação automatizada
+
+As execuções recentes do workflow de validação e da exportação Android continuam terminando antes de disponibilizar etapas, logs ou artefatos. Foram feitas novas tentativas de execução; o GitHub retornou novamente jobs encerrados como falha com logs_url vazio e sem etapas. Isso impede identificar uma falha de código a partir desses resultados. O projeto ainda precisa de uma execução real no Godot 4.4.1 para confirmar a compilação e a física.
