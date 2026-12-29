@@ -428,6 +428,15 @@ func _build_interactable_objects() -> void:
         true
     )
     _create_interactable_prop(
+        "DemoCarryCrate",
+        Vector3(4.5, 0.32, -1.5),
+        Vector3(0.55, 0.55, 0.55),
+        Color(0.62, 0.42, 0.24),
+        "Caixa transportável",
+        "pickup",
+        false
+    )
+    _create_interactable_prop(
         "DemoTerminal",
         Vector3(-12.0, 1.0, -18.0),
         Vector3(0.9, 1.0, 0.22),
