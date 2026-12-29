@@ -51,6 +51,8 @@ var _traversal_target: Vector3 = Vector3.ZERO
 var _traversal_elapsed: float = 0.0
 var _traversal_duration: float = 0.0
 var _rail_direction: Vector3 = Vector3.ZERO
+var _wall_run_direction: Vector3 = Vector3.ZERO
+var _wall_run_normal: Vector3 = Vector3.ZERO
 var _active_rail: Node3D
 var _rail_remaining: float = 0.0
 var _rail_grace_remaining: float = 0.0
@@ -224,8 +226,12 @@ func _update_state_logic(_delta: float) -> void:
 		and traversal_detector != null
 		and _wall_run_remaining <= 0.0
 	):
-		var wall_side: float = 1.0 if traversal_detector.has_wall_on_side(1.0) else -1.0
-		if traversal_detector.has_wall_on_side(wall_side):
+		var wall_candidate: Dictionary = traversal_detector.find_wall_run_candidate(
+			_get_movement_direction()
+		)
+		if not wall_candidate.is_empty():
+			_wall_run_direction = Vector3(wall_candidate.get("tangent", Vector3.ZERO))
+			_wall_run_normal = Vector3(wall_candidate.get("normal", Vector3.ZERO))
 			if is_on_floor():
 				velocity.y = movement_config.wall_run_launch_velocity
 			_wall_run_remaining = movement_config.wall_run_duration
@@ -244,7 +250,11 @@ func _update_state_logic(_delta: float) -> void:
 			return
 
 	if _state == MovementState.WALL_RUN and _wall_run_remaining > 0.0:
-		return
+		if traversal_detector == null or not traversal_detector.is_wall_close(_wall_run_normal):
+			_wall_run_remaining = 0.0
+			_set_state(MovementState.FALL)
+		else:
+			return
 
 	if not is_on_floor():
 		_set_state(MovementState.JUMP if velocity.y > 0.0 else MovementState.FALL)
@@ -332,7 +342,10 @@ func _apply_horizontal_physics(delta: float) -> void:
 	var direction: Vector3 = _get_movement_direction()
 	var horizontal: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
 
-	if _state == MovementState.SLIDE:
+	if _state == MovementState.WALL_RUN:
+		var wall_speed: float = maxf(horizontal.length(), movement_config.sprint_speed * 0.82)
+		horizontal = _wall_run_direction * wall_speed
+	elif _state == MovementState.SLIDE:
 		horizontal = horizontal.move_toward(
 			Vector3.ZERO,
 			movement_config.slide_friction * delta
@@ -672,6 +685,8 @@ func reset_test_position() -> void:
 	_wall_run_remaining = 0.0
 	_landing_remaining = 0.0
 	_active_rail = null
+	_wall_run_direction = Vector3.ZERO
+	_wall_run_normal = Vector3.ZERO
 	_restore_standing_collision()
 	if camera_pivot != null:
 		camera_pivot.rotation = Vector3.ZERO
