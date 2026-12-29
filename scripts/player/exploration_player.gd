@@ -331,8 +331,18 @@ func _is_capsule_position_clear(target_position: Vector3) -> bool:
     query.collision_mask = collision_mask
     query.exclude = [get_rid()]
     query.collide_with_areas = false
-    query.margin = 0.02
-    return world.direct_space_state.intersect_shape(query, 1).is_empty()
+    query.margin = 0.0
+    var overlaps: Array[Dictionary] = world.direct_space_state.intersect_shape(query, 8)
+    if not overlaps.is_empty():
+        for overlap: Dictionary in overlaps:
+            var collider: Object = overlap.get("collider") as Object
+            print(
+                "LEDGE CLEARANCE BLOCKED: position=",
+                target_position,
+                " collider=",
+                collider.name if collider != null else "unknown"
+            )
+    return overlaps.is_empty()
 
 func _try_grab_ledge(direction: Vector3) -> bool:
     if (
@@ -385,6 +395,7 @@ func _try_grab_ledge(direction: Vector3) -> bool:
         + wall_normal * (_get_capsule_radius() + 0.08)
         - Vector3.UP * (_get_capsule_half_height() + ledge_hang_drop)
     )
+    print("LEDGE WALL: ", wall_position, " NORMAL: ", wall_normal, " TOP: ", top_position)
     if not _is_capsule_position_clear(hang_position):
         return false
 
