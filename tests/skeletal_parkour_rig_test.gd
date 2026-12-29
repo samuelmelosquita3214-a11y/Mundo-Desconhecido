@@ -86,6 +86,24 @@ func _run_tests() -> void:
         var slide_animation: Animation = player.get_animation(&"parkour/slide")
         var vault_animation: Animation = player.get_animation(&"parkour/vault")
         var mantle_animation: Animation = player.get_animation(&"parkour/mantle")
+        var movement_config: PlayerMovementConfig = PlayerMovementConfig.new()
+        var landing_animation: Animation = player.get_animation(&"parkour/landing")
+        _expect(
+            is_equal_approx(slide_animation.length, movement_config.slide_duration),
+            "A animação Slide deve durar o mesmo que o estado físico de deslizamento."
+        )
+        _expect(
+            is_equal_approx(vault_animation.length, movement_config.traversal_duration),
+            "A animação Vault deve terminar junto com a trajetória física."
+        )
+        _expect(
+            is_equal_approx(mantle_animation.length, movement_config.traversal_duration * 1.38),
+            "A animação Mantle deve acompanhar a duração da travessia elevada."
+        )
+        _expect(
+            is_equal_approx(landing_animation.length, movement_config.landing_recovery_duration),
+            "O estado de aterrissagem deve permanecer ativo até o fim do clipe."
+        )
         var slide_spine_track: int = -1
         var vault_spine_track: int = -1
         var mantle_spine_track: int = -1
