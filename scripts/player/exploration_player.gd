@@ -1,6 +1,15 @@
 extends CharacterBody3D
 class_name ExplorationPlayer
 
+signal movement_state_changed(previous_state: StringName, current_state: StringName)
+
+const STATE_IDLE: StringName = &"idle"
+const STATE_MOVE: StringName = &"move"
+const STATE_SPRINT: StringName = &"sprint"
+const STATE_JUMP_RISE: StringName = &"jump_rise"
+const STATE_FALL: StringName = &"fall"
+const STATE_LAND: StringName = &"land"
+
 @export_group("Movimentação")
 @export var move_speed: float = 6.5
 @export var sprint_multiplier: float = 1.45
@@ -18,12 +27,24 @@ class_name ExplorationPlayer
 @export var minimum_camera_pitch: float = -0.85
 @export var maximum_camera_pitch: float = 0.45
 
+@export_group("Animação")
+@export_range(1.0, 30.0, 0.5) var animation_smoothing: float = 14.0
+@export_range(0.0, 0.15, 0.005) var movement_bob_height: float = 0.055
+@export_range(0.0, 0.2, 0.005) var landing_squash_amount: float = 0.14
+@export_range(0.0, 0.5, 0.01) var landing_recovery_speed: float = 0.28
+
 @onready var camera_pivot: Node3D = get_node_or_null("CameraPivot") as Node3D
 @onready var visual: Node3D = get_node_or_null("Visual") as Node3D
 
 var _gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity"))
 var _jump_buffer_remaining: float = 0.0
 var _coyote_remaining: float = 0.0
+var _movement_state: StringName = STATE_IDLE
+var _animation_clock: float = 0.0
+var _landing_strength: float = 0.0
+var _visual_base_position: Vector3 = Vector3.ZERO
+var _visual_base_scale: Vector3 = Vector3.ONE
+var _visual_base_rotation: Vector3 = Vector3.ZERO
 
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventMouseButton:
@@ -43,11 +64,97 @@ func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
         Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
+func _ready() -> void:
+    if visual != null:
+        _visual_base_position = visual.position
+        _visual_base_scale = visual.scale
+        _visual_base_rotation = visual.rotation
+
 func _physics_process(delta: float) -> void:
+    var was_on_floor: bool = is_on_floor()
+    var impact_velocity: float = velocity.y
+
     _update_jump_timers(delta)
     _apply_vertical_movement(delta)
     _apply_horizontal_movement(delta)
     move_and_slide()
+
+    if not was_on_floor and is_on_floor() and impact_velocity < -1.5:
+        _landing_strength = clampf(-impact_velocity / 12.0, 0.0, 1.0)
+
+    _update_visual_animation(delta)
+
+func _update_visual_animation(delta: float) -> void:
+    _animation_clock += delta
+    _landing_strength = move_toward(
+        _landing_strength,
+        0.0,
+        delta / maxf(landing_recovery_speed, 0.01)
+    )
+
+    var horizontal_speed: float = Vector2(velocity.x, velocity.z).length()
+    var grounded: bool = is_on_floor()
+    var moving: bool = horizontal_speed > 0.2
+    var sprinting: bool = moving and Input.is_action_pressed("sprint")
+
+    if _landing_strength > 0.05:
+        _set_movement_state(STATE_LAND)
+    elif not grounded:
+        _set_movement_state(STATE_JUMP_RISE if velocity.y > 0.0 else STATE_FALL)
+    elif sprinting:
+        _set_movement_state(STATE_SPRINT)
+    elif moving:
+        _set_movement_state(STATE_MOVE)
+    else:
+        _set_movement_state(STATE_IDLE)
+
+    if visual == null:
+        return
+
+    var speed_ratio: float = clampf(
+        horizontal_speed / maxf(move_speed * sprint_multiplier, 0.01),
+        0.0,
+        1.0
+    )
+    var bob: float = 0.0
+    if grounded and moving:
+        var bob_frequency: float = 11.0 if not sprinting else 15.0
+        bob = sin(_animation_clock * bob_frequency) * movement_bob_height * speed_ratio
+    elif grounded:
+        bob = sin(_animation_clock * 2.0) * 0.008
+
+    var target_position: Vector3 = _visual_base_position
+    target_position.y += bob - _landing_strength * 0.10
+
+    var squash: float = _landing_strength * landing_squash_amount
+    var target_scale: Vector3 = _visual_base_scale * Vector3(
+        1.0 + squash * 0.45,
+        1.0 - squash,
+        1.0 + squash * 0.45
+    )
+
+    var target_pitch: float = _visual_base_rotation.x
+    if not grounded:
+        target_pitch += -0.10 if velocity.y > 0.0 else 0.12
+    elif _landing_strength > 0.05:
+        target_pitch += 0.08
+
+    var smoothing: float = 1.0 - exp(-animation_smoothing * delta)
+    visual.position = visual.position.lerp(target_position, smoothing)
+    visual.scale = visual.scale.lerp(target_scale, smoothing)
+    visual.rotation.x = lerp_angle(visual.rotation.x, target_pitch, smoothing)
+    visual.rotation.z = lerp_angle(
+        visual.rotation.z,
+        _visual_base_rotation.z,
+        smoothing
+    )
+
+func _set_movement_state(next_state: StringName) -> void:
+    if next_state == _movement_state:
+        return
+    var previous_state: StringName = _movement_state
+    _movement_state = next_state
+    movement_state_changed.emit(previous_state, next_state)
 
 func _apply_camera_look(relative_motion: Vector2) -> void:
     if camera_pivot == null:
