@@ -28,7 +28,6 @@ func _build_touch_interface() -> void:
 
     _create_action_button("PULAR", &"jump", Vector2(1.0, 1.0), Vector2(-edge_margin - control_size.x, -edge_margin - control_size.y * 1.2), Vector2(78.0, 68.0))
     _create_action_button("CORRER", &"sprint", Vector2(1.0, 1.0), Vector2(-edge_margin - control_size.x * 2.15, -edge_margin - control_size.y * 0.25))
-    _create_action_button("ROLAR", &"roll", Vector2(1.0, 1.0), Vector2(-edge_margin - control_size.x * 2.15, -edge_margin - control_size.y * 1.45))
 
 func _create_action_button(
     button_text: String,
@@ -82,5 +81,5 @@ func _on_touch_input(event: InputEvent) -> void:
             _root_control.accept_event()
 
 func _exit_tree() -> void:
-    for action: StringName in [&"move_left", &"move_right", &"move_forward", &"move_back", &"jump", &"sprint", &"roll"]:
+    for action: StringName in [&"move_left", &"move_right", &"move_forward", &"move_back", &"jump", &"sprint"]:
         Input.action_release(action)
