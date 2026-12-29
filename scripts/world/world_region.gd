@@ -17,7 +17,12 @@ var _biome: Biome = Biome.MEADOW
 var _lake_centers: Array[Vector2] = []
 var _lake_radii: Array[float] = []
 
-func configure(coordinate: Vector2i, region_size: float, resolution: int) -> void:
+func configure(
+    coordinate: Vector2i,
+    region_size: float,
+    resolution: int,
+    already_discovered: bool = false
+) -> void:
     _coordinate = coordinate
     _region_size = region_size
     _resolution = maxi(8, resolution)
@@ -31,7 +36,7 @@ func configure(coordinate: Vector2i, region_size: float, resolution: int) -> voi
     _build_lakes()
     _build_landmarks()
     _build_vegetation()
-    _build_points_of_interest()
+    _build_points_of_interest(already_discovered)
 
 func _height_at(x: float, z: float) -> float:
     var world_x: float = float(_coordinate.x) * _region_size + x
@@ -406,7 +411,7 @@ func _create_multimesh(
     add_child(instance)
     return instance
 
-func _build_points_of_interest() -> void:
+func _build_points_of_interest(already_discovered: bool) -> void:
     var region_hash: int = absi(hash(_coordinate))
     if region_hash % 6 != 0:
         return
@@ -471,7 +476,7 @@ func _build_points_of_interest() -> void:
     discovery_label.position = Vector3(0.0, 4.0, 0.0)
     discovery_label.font_size = 48
     discovery_label.outline_size = 8
-    discovery_label.visible = false
+    discovery_label.visible = already_discovered
     discovery_area.add_child(discovery_label)
 
     discovery_area.body_entered.connect(
