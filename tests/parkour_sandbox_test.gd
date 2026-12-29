@@ -70,6 +70,11 @@ func _run_tests() -> void:
         _expect(detector != null, "O jogador deve possuir detector de travessia.")
         if detector != null:
             _expect(
+                is_equal_approx(detector.vault_max_height, player.movement_config.vault_max_height)
+                and is_equal_approx(detector.mantle_max_height, player.movement_config.mantle_max_height),
+                "O detector deve respeitar os limites configurados no recurso de movimento."
+            )
+            _expect(
                 detector.has_gap_ahead(Vector3(0.0, 0.0, -1.0)),
                 "O detector deve reconhecer o vão quando há uma plataforma segura do outro lado."
             )
