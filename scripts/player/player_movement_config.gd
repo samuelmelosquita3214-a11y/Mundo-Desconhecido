@@ -22,6 +22,11 @@ class_name PlayerMovementConfig
 @export_range(0.0, 12.0, 0.25) var slide_friction: float = 3.0
 @export_range(1.0, 16.0, 0.25) var slide_entry_speed: float = 8.0
 
+@export_group("Parkour automático")
+@export_range(0.05, 0.25, 0.01) var auto_parkour_probe_interval: float = 0.10
+@export_range(1.0, 7.0, 0.25) var auto_parkour_min_speed: float = 3.0
+@export_range(2.0, 9.0, 0.25) var auto_gap_jump_min_speed: float = 5.0
+
 @export_group("Traversal")
 @export_range(0.2, 1.5, 0.05) var vault_max_height: float = 1.2
 @export_range(0.5, 2.5, 0.05) var mantle_max_height: float = 2.0
