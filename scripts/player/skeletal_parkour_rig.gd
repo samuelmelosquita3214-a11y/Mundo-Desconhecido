@@ -254,7 +254,7 @@ func _build_animation_library() -> void:
 
 func _make_animation(values: Dictionary, animation_name: String) -> Animation:
     var animation: Animation = Animation.new()
-    animation.length = 0.8
+    animation.length = 1.05 if animation_name == "walk" else (0.68 if animation_name == "run" else (0.56 if animation_name == "sprint" else 0.8))
     animation.loop_mode = Animation.LOOP_LINEAR if bool(values["loop"]) else Animation.LOOP_NONE
     var leg_amount: float = float(values["leg"])
     var arm_amount: float = float(values["arm"])
@@ -275,23 +275,23 @@ func _make_animation(values: Dictionary, animation_name: String) -> Animation:
     var knee_peak: float = clampf(knee_amount, 0.0, max_knee_flex)
     var left_knee: Array[float] = [
         -minf(knee_peak * 0.08, max_knee_flex),
-        -knee_peak * (0.48 if is_run else 0.34),
         -knee_peak,
-        -knee_peak * (0.42 if is_run else 0.30),
+        -knee_peak * (0.12 if is_run else 0.18),
+        -knee_peak * (0.46 if is_run else 0.32),
         -minf(knee_peak * 0.08, max_knee_flex)
     ]
     var right_knee: Array[float] = [
-        -knee_peak,
-        -knee_peak * (0.42 if is_run else 0.30),
         -minf(knee_peak * 0.08, max_knee_flex),
-        -knee_peak * (0.48 if is_run else 0.34),
-        -knee_peak
+        -knee_peak * (0.46 if is_run else 0.32),
+        -knee_peak * (0.12 if is_run else 0.18),
+        -knee_peak,
+        -minf(knee_peak * 0.08, max_knee_flex)
     ]
     _add_rotation_track(animation, &"LeftLowerLeg", left_knee)
     _add_rotation_track(animation, &"RightLowerLeg", right_knee)
 
-    _add_rotation_track(animation, &"LeftUpperArm", [-arm_amount, 0.0, arm_amount, 0.0, -arm_amount])
-    _add_rotation_track(animation, &"RightUpperArm", [arm_amount, 0.0, -arm_amount, 0.0, arm_amount])
+    _add_rotation_track(animation, &"LeftUpperArm", [0.0, -arm_amount, 0.0, arm_amount, 0.0])
+    _add_rotation_track(animation, &"RightUpperArm", [0.0, arm_amount, 0.0, -arm_amount, 0.0])
     var elbow_flex: float = deg_to_rad(90.0) if is_run else deg_to_rad(42.0)
     if animation_name == "sprint":
         elbow_flex = deg_to_rad(96.0)
@@ -335,7 +335,7 @@ func _add_axis_rotation_track(
     var track_index: int = animation.add_track(Animation.TYPE_ROTATION_3D)
     animation.track_set_path(track_index, NodePath("Skeleton3D:" + String(bone_name)))
     for key_index: int in range(angles.size()):
-        var time: float = float(key_index) * 0.2
+        var time: float = animation.length * float(key_index) / float(maxi(angles.size() - 1, 1))
         var rotation: Quaternion = Quaternion(axis.normalized(), angles[key_index])
         animation.track_insert_key(track_index, time, rotation)
 
@@ -348,7 +348,7 @@ func _add_euler_rotation_track(
     var track_index: int = animation.add_track(Animation.TYPE_ROTATION_3D)
     animation.track_set_path(track_index, NodePath("Skeleton3D:" + String(bone_name)))
     for key_index: int in range(rotations.size()):
-        var time: float = float(key_index) * 0.2
+        var time: float = animation.length * float(key_index) / float(maxi(rotations.size() - 1, 1))
         var rotation: Quaternion = Basis.from_euler(rotations[key_index]).get_rotation_quaternion()
         animation.track_insert_key(track_index, time, rotation)
 
@@ -357,7 +357,7 @@ func _add_position_track(animation: Animation, bone_name: StringName, positions:
     var track_index: int = animation.add_track(Animation.TYPE_POSITION_3D)
     animation.track_set_path(track_index, NodePath("Skeleton3D:" + String(bone_name)))
     for key_index: int in range(positions.size()):
-        var time: float = float(key_index) * 0.2
+        var time: float = animation.length * float(key_index) / float(maxi(positions.size() - 1, 1))
         animation.track_insert_key(track_index, time, positions[key_index])
 
 
