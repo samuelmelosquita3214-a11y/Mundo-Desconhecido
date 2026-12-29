@@ -75,6 +75,8 @@ func _ready() -> void:
     floor_snap_length = 0.25
     floor_stop_on_slope = true
     floor_constant_speed = false
+    if not OS.has_feature("mobile"):
+        Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
     _camera_yaw = rotation.y
     _sync_camera_rotation()
 
@@ -199,7 +201,7 @@ func _try_start_parkour() -> bool:
         return false
 
     var forward: Vector3 = Vector3(-sin(_camera_yaw), 0.0, -cos(_camera_yaw))
-    var ray_origin: Vector3 = global_position + Vector3.UP * 0.65
+    var ray_origin: Vector3 = global_position - Vector3.UP * 0.65
     var ray_end: Vector3 = ray_origin + forward * parkour_forward_distance
     var obstacle_query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
         ray_origin,
@@ -211,8 +213,8 @@ func _try_start_parkour() -> bool:
     if obstacle_hit.is_empty():
         return false
 
-    var obstacle_position: Vector3 = obstacle_hit["position"] as Vector3
-    var top_origin: Vector3 = obstacle_position + forward * 0.72 + Vector3.UP * mantle_max_height + Vector3.UP * 0.45
+    var obstacle_position: Vector3 = obstacle_hit["position"]
+    var top_origin: Vector3 = obstacle_position + forward * 0.2 + Vector3.UP * mantle_max_height + Vector3.UP * 0.45
     var top_query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
         top_origin,
         top_origin - Vector3.UP * (mantle_max_height + 1.2)
@@ -223,11 +225,11 @@ func _try_start_parkour() -> bool:
     if top_hit.is_empty():
         return false
 
-    var top_normal: Vector3 = top_hit["normal"] as Vector3
+    var top_normal: Vector3 = top_hit["normal"]
     if top_normal.dot(Vector3.UP) < 0.68:
         return false
 
-    var top_position: Vector3 = top_hit["position"] as Vector3
+    var top_position: Vector3 = top_hit["position"]
     var feet_height: float = global_position.y - 0.9
     var obstacle_height: float = top_position.y - feet_height
     if obstacle_height < vault_min_height or obstacle_height > mantle_max_height:
@@ -239,7 +241,7 @@ func _try_start_parkour() -> bool:
     _parkour_time = 0.0
     _parkour_kind = &"vault" if obstacle_height <= vault_max_height else &"mantle"
     _parkour_duration = vault_duration if _parkour_kind == &"vault" else mantle_duration
-    _parkour_arc = 0.52 if _parkour_kind == &"vault" else 0.32
+    _parkour_arc = 0.95 + obstacle_height * 0.55
     _set_movement_state(
         MovementState.VAULT if _parkour_kind == &"vault" else MovementState.MANTLE
     )
