@@ -72,6 +72,42 @@ func _run_tests() -> void:
         "A corrida deve produzir velocidade maior que a caminhada."
     )
 
+    player.position = Vector3(100.0, 10.0, 0.0)
+    player.velocity = Vector3.ZERO
+    camera_pivot.rotation = Vector3.ZERO
+    for _frame in range(2):
+        await physics_frame
+    Input.action_press("move_forward")
+    for _frame in range(10):
+        await physics_frame
+    Input.action_release("move_forward")
+    var air_speed: float = Vector2(player.velocity.x, player.velocity.z).length()
+    _expect(
+        air_speed > 1.0 and air_speed < 2.5,
+        "O controle no ar deve acelerar de forma limitada, abaixo da aceleração no chão."
+    )
+
+    player.position = Vector3(0.0, 1.0, 0.0)
+    player.velocity = Vector3.ZERO
+    camera_pivot.rotation = Vector3.ZERO
+    for _frame in range(20):
+        await physics_frame
+    var root_rotation_before_look: float = player.global_rotation.y
+    player.call("_apply_camera_look", Vector2(0.0, -10000.0))
+    _expect(
+        is_equal_approx(camera_pivot.rotation.x, 0.45),
+        "A inclinação da câmera deve respeitar o limite vertical superior."
+    )
+    player.call("_apply_camera_look", Vector2(0.0, 10000.0))
+    _expect(
+        is_equal_approx(camera_pivot.rotation.x, -0.85),
+        "A inclinação da câmera deve respeitar o limite vertical inferior."
+    )
+    _expect(
+        is_equal_approx(player.global_rotation.y, root_rotation_before_look),
+        "Olhar ao redor não deve girar a raiz física do personagem."
+    )
+
     player.position = Vector3(0.0, 1.0, 0.0)
     player.velocity = Vector3.ZERO
     camera_pivot.rotation = Vector3.ZERO
