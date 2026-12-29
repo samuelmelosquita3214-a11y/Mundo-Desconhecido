@@ -70,8 +70,8 @@ func get_traversal_candidate(direction: Vector3) -> Dictionary:
 	if obstacle_top.is_empty() or landing.is_empty():
 		return {"type": ObstacleType.BLOCKED}
 
-	var landing_position: Vector3 = landing.get("position", Vector3.ZERO) as Vector3
-	var top_position: Vector3 = obstacle_top.get("position", Vector3.ZERO) as Vector3
+	var landing_position: Vector3 = Vector3(landing.get("position", Vector3.ZERO))
+	var top_position: Vector3 = Vector3(obstacle_top.get("position", Vector3.ZERO))
 	var obstacle_height: float = top_position.y - global_position.y
 	var player_height: float = 1.8
 	if _owner_collision != null and _owner_collision.shape is CapsuleShape3D:
@@ -190,7 +190,7 @@ func _find_obstacle_top(
 	var hit: Dictionary = space_state.intersect_ray(query)
 	if hit.is_empty():
 		return {}
-	var normal: Vector3 = hit.get("normal", Vector3.UP) as Vector3
+	var normal: Vector3 = Vector3(hit.get("normal", Vector3.UP))
 	if normal.dot(Vector3.UP) < 0.7:
 		return {}
 	return hit
