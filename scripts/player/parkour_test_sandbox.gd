@@ -37,17 +37,17 @@ func _build_boundaries() -> void:
 
 func _build_vault_obstacle() -> void:
     _create_box("VaultObstacle", Vector3(0.0, FLOOR_Y + 0.48, -3.5), Vector3(3.2, 0.96, 0.65), Color(0.78, 0.52, 0.22), true)
-    _create_label("VAULT  |  AÇÃO (E)", Vector3(0.0, FLOOR_Y + 1.55, -3.5))
+    _create_label("VAULT AUTOMÁTICO", Vector3(0.0, FLOOR_Y + 1.55, -3.5))
 
 
 func _build_mantle_platform() -> void:
     _create_box("MantlePlatform", Vector3(0.0, FLOOR_Y + 0.9, -8.5), Vector3(4.0, 1.8, 3.2), Color(0.30, 0.53, 0.72), true)
-    _create_label("MANTLE  |  AÇÃO (E)", Vector3(0.0, FLOOR_Y + 2.05, -8.5))
+    _create_label("MANTLE AUTOMÁTICO", Vector3(0.0, FLOOR_Y + 2.05, -8.5))
 
 
 func _build_wall_run_lane() -> void:
     _create_box("WallRunWall", Vector3(1.05, FLOOR_Y + 1.8, -15.5), Vector3(0.45, 3.6, 6.0), Color(0.52, 0.34, 0.62), true)
-    _create_label("WALL RUN  |  SALTE + CORRA", Vector3(0.0, FLOOR_Y + 2.8, -15.5))
+    _create_label("WALL RUN AUTOMÁTICO  |  CORRER", Vector3(0.0, FLOOR_Y + 2.8, -15.5))
 
 
 func _build_rail() -> void:
@@ -75,7 +75,7 @@ func _build_rail() -> void:
     rail_material.metallic = 0.25
     rail_visual.material_override = rail_material
     rail_area.add_child(rail_visual)
-    _create_label("RAIL RUN  |  AÇÃO (E)", Vector3(0.0, FLOOR_Y + 2.7, -23.5))
+    _create_label("RAIL RUN AUTOMÁTICO  |  CORRER", Vector3(0.0, FLOOR_Y + 2.7, -23.5))
 
 
 func _build_slide_lane() -> void:
@@ -90,7 +90,7 @@ func _build_jump_lane() -> void:
     _create_box("JumpStepOne", Vector3(7.0, 0.28, -4.5), Vector3(2.4, 0.56, 2.2), Color(0.62, 0.48, 0.30), true)
     _create_box("JumpStepTwo", Vector3(7.0, 0.48, -9.0), Vector3(2.4, 0.96, 2.2), Color(0.68, 0.54, 0.34), true)
     _create_box("JumpStepThree", Vector3(7.0, 0.36, -13.5), Vector3(2.4, 0.72, 2.2), Color(0.74, 0.60, 0.38), true)
-    _create_label("SALTO  |  PLATAFORMAS", Vector3(7.0, 1.55, -9.0))
+    _create_label("SALTO AUTOMÁTICO  |  BURACOS", Vector3(7.0, 1.55, -9.0))
 
 
 func _create_box(
