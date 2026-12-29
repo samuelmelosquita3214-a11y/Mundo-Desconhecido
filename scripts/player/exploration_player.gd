@@ -399,11 +399,26 @@ func _apply_slide_collision() -> void:
 
 
 func _restore_standing_collision() -> void:
-	if collision_shape != null and _standing_shape != null:
-		collision_shape.shape = _standing_shape
-		collision_shape.position = _standing_collision_position
+	if collision_shape == null or _standing_shape == null:
+		return
+	if not _can_restore_standing_collision():
+		return
+	collision_shape.shape = _standing_shape
+	collision_shape.position = _standing_collision_position
 	if _state == MovementState.SLIDE:
 		_set_state(MovementState.RUN if Vector2(velocity.x, velocity.z).length() > 0.2 else MovementState.IDLE)
+
+
+func _can_restore_standing_collision() -> bool:
+	if collision_shape == null or _standing_shape == null:
+		return false
+	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	query.shape = _standing_shape
+	query.transform = collision_shape.global_transform
+	query.collision_mask = collision_mask
+	query.exclude = [get_rid()]
+	return space_state.intersect_shape(query, 8).is_empty()
 
 
 func _apply_pending_camera_look() -> void:
