@@ -180,7 +180,17 @@ func has_gap_ahead(direction: Vector3) -> bool:
 		return false
 
 	var far_normal: Vector3 = Vector3(far_hit.get("normal", Vector3.UP))
-	return far_normal.dot(Vector3.UP) >= 0.75
+	if far_normal.dot(Vector3.UP) < 0.75:
+		return false
+
+	# Só inicia o salto se a cápsula inteira couber sobre a plataforma de chegada.
+	# Isso evita saltos automáticos para superfícies com teto baixo ou bloqueadas.
+	var landing_position: Vector3 = Vector3(far_hit.get("position", Vector3.ZERO))
+	var player_height: float = 1.8
+	if _owner_collision != null and _owner_collision.shape is CapsuleShape3D:
+		player_height = (_owner_collision.shape as CapsuleShape3D).height
+	var landing_center: Vector3 = landing_position + Vector3.UP * (player_height * 0.5 + landing_margin)
+	return _has_capsule_clearance(space_state, landing_center, excluded)
 
 
 func find_rail(direction: Vector3) -> Dictionary:
