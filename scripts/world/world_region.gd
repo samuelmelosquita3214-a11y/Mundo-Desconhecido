@@ -123,11 +123,11 @@ func _build_river() -> void:
             normals.append(Vector3.UP)
         indices.append_array(PackedInt32Array([
             base_index,
-            base_index + 2,
-            base_index + 1,
             base_index + 1,
             base_index + 2,
-            base_index + 3
+            base_index + 1,
+            base_index + 3,
+            base_index + 2
         ]))
 
     if vertices.is_empty():
