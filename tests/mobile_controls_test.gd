@@ -29,20 +29,27 @@ func _run_tests() -> void:
 
     var viewport_size: Vector2 = root.get_viewport().get_visible_rect().size
     var button_centers: Dictionary = controls.get("_button_centers")
-    _expect(button_centers.size() == 3, "A interface deve exibir PULAR, SLIDE e CORRER.")
+    _expect(button_centers.size() == 4, "A interface deve exibir PULAR, SLIDE, CORRER e USAR.")
     _expect(button_centers.has(&"jump"), "O botão PULAR deve existir.")
     _expect(button_centers.has(&"slide"), "O botão SLIDE deve existir.")
     _expect(button_centers.has(&"sprint"), "O botão CORRER deve existir.")
+    _expect(button_centers.has(&"interact"), "O botão USAR deve existir para interagir com objetos.")
     var control_constants: Dictionary = controls_script.get_script_constant_map()
     _expect(float(control_constants.get("BUTTON_RADIUS", 0.0)) >= 38.0, "Os botões touchscreen devem ter área visual ampliada.")
     _expect(float(control_constants.get("JOYSTICK_RADIUS", 0.0)) >= 64.0, "O analógico touchscreen deve ter área visual ampliada.")
     var jump_center: Vector2 = button_centers.get(&"jump", Vector2.ZERO)
     var slide_center: Vector2 = button_centers.get(&"slide", Vector2.ZERO)
     var sprint_center: Vector2 = button_centers.get(&"sprint", Vector2.ZERO)
+    var interact_center: Vector2 = button_centers.get(&"interact", Vector2.ZERO)
     _expect(
         sprint_center.distance_to(jump_center) > 80.3
         and sprint_center.distance_to(slide_center) > 80.3,
         "O botão CORRER deve ter área de toque separada dos demais."
+    )
+    _expect(
+        interact_center.distance_to(sprint_center) > 80.3
+        and interact_center.distance_to(slide_center) > 80.3,
+        "O botão USAR deve ter área de toque separada dos demais."
     )
     _expect(not button_centers.has(&"reset_test"), "O botão RESET não deve ocupar a interface.")
     _expect(
@@ -65,6 +72,11 @@ func _run_tests() -> void:
     _expect(_last_action == &"sprint" and _last_pressed, "O toque em CORRER deve emitir pressionado.")
     controls.call("_handle_touch_release", 7)
     _expect(_last_action == &"sprint" and not _last_pressed, "Soltar CORRER deve emitir liberado.")
+
+    controls.call("_handle_touch_press", 8, interact_center)
+    _expect(_last_action == &"interact" and _last_pressed, "O toque em USAR deve emitir interação pressionada.")
+    controls.call("_handle_touch_release", 8)
+    _expect(_last_action == &"interact" and not _last_pressed, "Soltar USAR deve emitir liberado.")
 
     var joystick_origin: Vector2 = Vector2(viewport_size.x * 0.1, viewport_size.y * 0.8)
     controls.call("_handle_touch_press", 3, joystick_origin)
