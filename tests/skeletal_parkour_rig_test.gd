@@ -49,6 +49,21 @@ func _run_tests() -> void:
             "A animação %s deve estar registrada." % String(animation_name)
         )
     _expect(tree != null and tree.active, "O AnimationTree deve estar ativo.")
+    if rig.has_method("_get_locomotion_blend_speed"):
+        _expect(
+            is_equal_approx(float(rig.call("_get_locomotion_blend_speed", 3.0)), 0.8),
+            "A velocidade de caminhada deve selecionar o ponto walk do BlendSpace."
+        )
+        _expect(
+            is_equal_approx(float(rig.call("_get_locomotion_blend_speed", 6.5)), 1.8),
+            "A velocidade normal do personagem deve selecionar o ponto run do BlendSpace."
+        )
+        _expect(
+            is_equal_approx(float(rig.call("_get_locomotion_blend_speed", 9.5)), 3.0),
+            "A velocidade de sprint deve selecionar o ponto sprint do BlendSpace."
+        )
+    else:
+        _expect(false, "O rig deve disponibilizar o mapeamento de velocidade de locomoção.")
     if player != null and skeleton != null:
         for animation_name: StringName in required_animations:
             if not player.has_animation(animation_name):
