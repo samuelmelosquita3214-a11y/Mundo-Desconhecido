@@ -43,6 +43,25 @@ func _run_tests() -> void:
     _expect(main.get_node_or_null("TestSandbox/SlideGateTop") != null, "A arena deve conter a passagem de Slide.")
     _expect(main.get_node_or_null("TestSandbox/JumpStepTwo") != null, "A arena deve conter plataformas de salto.")
 
+    var player: ExplorationPlayer = main.get_node_or_null("Player") as ExplorationPlayer
+    _expect(player != null, "A cena deve instanciar o controlador do jogador.")
+    if player != null:
+        var camera: Camera3D = player.get_node_or_null("CameraPivot/SpringArm3D/Camera3D") as Camera3D
+        _expect(camera != null and camera.current, "A câmera de exploração deve estar ativa.")
+        _expect(player.global_position.distance_to(Vector3(0.0, 0.95, 2.5)) < 0.05, "O jogador deve iniciar no ponto de teste.")
+        var start_position: Vector3 = player.global_position
+        Input.action_press(&"move_forward")
+        for _frame: int in range(24):
+            await physics_frame
+        Input.action_release(&"move_forward")
+        _expect(player.global_position.z < start_position.z - 0.1, "O jogador deve conseguir se mover para frente na arena.")
+        player.reset_test_position()
+        _expect(player.global_position.distance_to(Vector3(0.0, 0.95, 2.5)) < 0.05, "O reset deve devolver o jogador ao spawn.")
+        _expect(player.collision_shape.shape == player.get("_standing_shape"), "O reset deve restaurar a colisão em pé.")
+
+    var mobile_overlay: Control = main.get_node_or_null("MobileControls/Overlay") as Control
+    _expect(mobile_overlay != null, "A cena deve incluir a camada de controles touchscreen.")
+
     var visual_rig: Node3D = main.get_node_or_null("Player/Visual") as Node3D
     _expect(visual_rig != null and visual_rig.has_node("Hips/Torso"), "O personagem deve carregar o rig articulado.")
 
