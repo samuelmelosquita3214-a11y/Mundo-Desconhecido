@@ -22,7 +22,7 @@ enum MovementState {
 @export var movement_config: PlayerMovementConfig
 
 @onready var camera_pivot: Node3D = get_node_or_null("CameraPivot") as Node3D
-@onready var camera: Camera3D = get_node_or_null("CameraPivot/SpringArm3D/Camera3D") as Camera3D
+@onready var camera: Camera3D = get_node_or_null("CameraPivot/Camera3D") as Camera3D
 @onready var visual: SkeletalParkourRig = get_node_or_null("Visual") as SkeletalParkourRig
 @onready var collision_shape: CollisionShape3D = get_node_or_null("CollisionShape3D") as CollisionShape3D
 @onready var traversal_detector: TraversalDetector = get_node_or_null("TraversalDetector") as TraversalDetector
@@ -44,6 +44,12 @@ var _visual_base_position: Vector3
 var _visual_base_scale: Vector3
 var _visual_base_rotation: Vector3
 var _camera_base_fov: float = 75.0
+var _camera_base_position: Vector3 = Vector3.ZERO
+var _camera_bob_time: float = 0.0
+var _camera_landing_kick: float = 0.0
+var _camera_speed_ratio: float = 0.0
+var _interaction_hint: String = ""
+var _interaction_refresh_remaining: float = 0.0
 var _last_floor_velocity: Vector3 = Vector3.ZERO
 var _desired_visual_yaw: float = 0.0
 var _pending_camera_look: Vector2 = Vector2.ZERO
@@ -80,6 +86,10 @@ func _ready() -> void:
         traversal_detector.configure(movement_config)
     if camera != null:
         _camera_base_fov = camera.fov
+        _camera_base_position = camera.position
+    if visual != null:
+        visual.visible = false
+        visual.process_mode = Node.PROCESS_MODE_DISABLED
     if visual != null:
         visual.walk_speed = movement_config.walk_speed
         visual.run_speed = movement_config.run_speed
@@ -197,6 +207,8 @@ func _physics_process(delta: float) -> void:
         _queued_parkour_scan = false
         _set_state(MovementState.LANDING)
         _restore_standing_collision()
+    elif was_on_floor and is_on_floor() and velocity.y <= 0.0:
+        _camera_landing_kick = 0.12
     elif was_on_floor and not is_on_floor() and velocity.y <= 0.0:
         var horizontal_velocity: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
         if _last_floor_velocity.length_squared() > 0.01:
@@ -226,6 +238,14 @@ func _update_input_timers(delta: float) -> void:
     _wall_run_remaining = maxf(_wall_run_remaining - delta, 0.0)
     _landing_remaining = maxf(_landing_remaining - delta, 0.0)
     _blocked_remaining = maxf(_blocked_remaining - delta, 0.0)
+    _camera_landing_kick = maxf(_camera_landing_kick - delta * 0.8, 0.0)
+    _interaction_refresh_remaining = maxf(_interaction_refresh_remaining - delta, 0.0)
+    if _interaction_refresh_remaining <= 0.0:
+        _interaction_refresh_remaining = 0.12
+        if traversal_detector != null and camera != null:
+            _interaction_hint = traversal_detector.get_view_interaction_hint(camera)
+        else:
+            _interaction_hint = ""
 
 
 func _update_state_logic(_delta: float) -> void:
@@ -271,12 +291,17 @@ func _update_state_logic(_delta: float) -> void:
         _set_state(MovementState.JUMP if velocity.y > 0.0 else MovementState.FALL)
         return
 
+    if Input.is_action_just_pressed("jump"):
+        velocity.y = movement_config.jump_velocity
+        _set_state(MovementState.JUMP)
+        return
+
     var input_strength: float = _get_movement_input_strength()
     if input_strength < 0.01:
         _set_state(MovementState.IDLE)
-    elif Input.is_action_pressed("sprint"):
+    elif input_strength >= 0.82:
         _set_state(MovementState.SPRINT)
-    elif Input.is_action_pressed("walk") or input_strength < 0.55:
+    elif input_strength < 0.55:
         _set_state(MovementState.WALK)
     else:
         _set_state(MovementState.RUN)
@@ -350,7 +375,7 @@ func _try_automatic_parkour() -> bool:
             _set_state(MovementState.JUMP)
             return true
 
-        if Input.is_action_pressed("sprint"):
+        if _is_sprinting():
             var rail_candidate: Dictionary = traversal_detector.find_rail(direction)
             if not rail_candidate.is_empty():
                 _begin_rail_run(rail_candidate, direction)
@@ -454,9 +479,11 @@ func _get_movement_input_strength() -> float:
         "move_left", "move_right", "move_forward", "move_back"
     )
     var strength: float = input_vector.length()
-    if Input.is_action_pressed("walk"):
-        return minf(strength, 0.25)
     return strength
+
+
+func _is_sprinting() -> bool:
+    return _get_movement_input_strength() >= 0.82
 
 
 func _get_movement_direction() -> Vector3:
@@ -760,46 +787,42 @@ func _apply_pending_camera_look() -> void:
 
 
 func _update_visuals(delta: float) -> void:
-    if camera != null:
-        var target_fov: float = _camera_base_fov
-        if _state == MovementState.SPRINT:
-            target_fov += movement_config.sprint_fov_add
-        var camera_alpha: float = 1.0 - exp(-8.0 * delta)
-        camera.fov = lerpf(camera.fov, target_fov, camera_alpha)
-
-    if visual == null:
+    if camera == null:
         return
-    var target_position: Vector3 = _visual_base_position
+
+    var horizontal_speed: float = Vector2(velocity.x, velocity.z).length()
+    var speed_reference: float = maxf(movement_config.sprint_speed, 0.1)
+    _camera_speed_ratio = clampf(horizontal_speed / speed_reference, 0.0, 1.35)
+    var target_fov: float = _camera_base_fov + movement_config.sprint_fov_add * clampf(_camera_speed_ratio, 0.0, 1.0)
     if _state == MovementState.SLIDE:
-        target_position.y -= 0.16
-    var smoothing: float = 1.0 - exp(-movement_config.visual_smoothing * delta)
-    var rotation_smoothing: float = 1.0 - exp(-movement_config.rotation_speed * delta)
-    visual.position = visual.position.lerp(target_position, smoothing)
-    visual.scale = visual.scale.lerp(_visual_base_scale, smoothing)
-    visual.rotation.x = lerp_angle(
-        visual.rotation.x,
-        _visual_base_rotation.x,
-        smoothing
-    )
-    var turn_error: float = wrapf(_desired_visual_yaw - visual.rotation.y, -PI, PI)
-    var turn_inertia: float = clampf(turn_error * 2.4, -1.0, 1.0)
-    var target_roll: float = _visual_base_rotation.z - turn_inertia * 0.045
-    visual.rotation.y = lerp_angle(
-        visual.rotation.y,
-        _desired_visual_yaw,
-        rotation_smoothing
-    )
-    visual.rotation.z = lerp_angle(
-        visual.rotation.z,
-        target_roll,
-        smoothing
-    )
-    visual.update_animation(
-        delta,
-        _state_name(_state),
-        velocity,
-        is_on_floor()
-    )
+        target_fov += 3.0
+    var camera_alpha: float = 1.0 - exp(-5.5 * delta)
+    camera.fov = lerpf(camera.fov, target_fov, camera_alpha)
+
+    var moving: bool = is_on_floor() and horizontal_speed > 0.8 and _state != MovementState.SLIDE
+    if moving:
+        _camera_bob_time += delta * lerpf(8.0, 13.0, _camera_speed_ratio)
+    else:
+        _camera_bob_time = lerpf(_camera_bob_time, 0.0, 1.0 - exp(-5.0 * delta))
+
+    var bob_amount: float = 0.018 + _camera_speed_ratio * 0.022 if moving else 0.0
+    var target_camera_position: Vector3 = _camera_base_position
+    target_camera_position.y += sin(_camera_bob_time * 2.0) * bob_amount
+    target_camera_position.x += cos(_camera_bob_time) * bob_amount * 0.35
+    if _state == MovementState.SLIDE:
+        target_camera_position.y -= 0.38
+    elif _state == MovementState.JUMP or _state == MovementState.FALL:
+        target_camera_position.y += clampf(velocity.y * 0.018, -0.12, 0.08)
+    target_camera_position.y -= _camera_landing_kick
+    camera.position = camera.position.lerp(target_camera_position, 1.0 - exp(-10.0 * delta))
+
+
+func get_camera_speed_ratio() -> float:
+    return _camera_speed_ratio
+
+
+func get_interaction_hint() -> String:
+    return _interaction_hint
 
 
 func _set_state(next_state: MovementState) -> void:
@@ -847,8 +870,7 @@ func _ensure_input_actions() -> void:
     _add_key_action(&"move_back", KEY_S)
     _add_key_action(&"move_left", KEY_A)
     _add_key_action(&"move_right", KEY_D)
-    _add_key_action(&"walk", KEY_ALT)
-    _add_key_action(&"sprint", KEY_SHIFT)
+    _add_key_action(&"jump", KEY_SPACE)
     _add_key_action(&"slide", KEY_CTRL)
 
 
@@ -895,7 +917,7 @@ func reset_test_position() -> void:
     _desired_visual_yaw = global_rotation.y
     if visual != null:
         visual.rotation = _visual_base_rotation
-    for action: StringName in [&"move_forward", &"move_back", &"move_left", &"move_right", &"walk", &"sprint", &"slide"]:
+    for action: StringName in [&"move_forward", &"move_back", &"move_left", &"move_right", &"jump", &"slide"]:
         if InputMap.has_action(action):
             Input.action_release(action)
     _set_state(MovementState.IDLE)
