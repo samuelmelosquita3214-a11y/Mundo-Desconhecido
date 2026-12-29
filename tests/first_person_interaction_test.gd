@@ -20,6 +20,14 @@ func _run_tests() -> void:
 
     var player: ExplorationPlayer = main.get_node_or_null("Player") as ExplorationPlayer
     _expect(player != null, "O controlador do jogador deve existir.")
+
+    var flow_tracker: ParkourFlowTracker = main.get_node_or_null("RunTracker") as ParkourFlowTracker
+    _expect(flow_tracker != null, "O sistema de pontuação e cronômetro deve estar ativo na cena principal.")
+    _expect(
+        get_nodes_in_group("run_start").size() == 1
+        and get_nodes_in_group("run_finish").size() == 1,
+        "A arena deve possuir exatamente um portal de início e um portal final."
+    )
     if player == null:
         quit(1)
         return

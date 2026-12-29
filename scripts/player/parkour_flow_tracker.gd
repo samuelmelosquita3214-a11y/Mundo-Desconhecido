@@ -227,8 +227,8 @@ func _update_timer_label() -> void:
     if _timer_label == null:
         return
     var total_tenths: int = int(_elapsed_time * 10.0)
-    var minutes: int = total_tenths / 600
-    var seconds: int = (total_tenths / 10) % 60
+    var minutes: int = floori(float(total_tenths) / 600.0)
+    var seconds: int = floori(float(total_tenths) / 10.0) % 60
     var tenths: int = total_tenths % 10
     var timer_text: String = "INÍCIO: ENTRE NO PORTAL"
     if _run_finished:
