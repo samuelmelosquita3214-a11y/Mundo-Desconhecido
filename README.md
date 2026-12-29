@@ -83,7 +83,7 @@ Os sistemas de mundo procedural permanecem no projeto, mas não são instanciado
 
 ## Interação com o ambiente
 - `FirstPersonInteractor` faz uma consulta de raio a partir da câmera, com alcance configurável, máscara de colisão e atualização limitada a 10 vezes por segundo.
-- `WorldInteractable` é um componente reutilizável para objetos com modos `toggle`, `open` e `activate`.
+- `WorldInteractable` é um componente reutilizável para objetos com modos `toggle`, `open`, `activate` e `pickup` (pegar/soltar com colisão restaurada).
 - A mira só seleciona o primeiro objeto atingido; paredes e outros obstáculos bloqueiam a interação.
 - Uma interação concluída aciona uma animação curta de alcance da mão direita no viewmodel, com movimento de apoio da mão esquerda.
 - O prompt contextual aparece na HUD e o jogador pode usar E no PC ou USAR no touchscreen.
