@@ -52,6 +52,14 @@ func _run_tests() -> void:
         "Soltar um botão não deve cancelar outro comando ativo."
     )
 
+    controls.call("_press_action", &"sprint")
+    controls.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+    _expect(
+        not Input.is_action_pressed("move_forward")
+        and not Input.is_action_pressed("sprint"),
+        "Perder o foco do aplicativo deve liberar todos os comandos presos."
+    )
+
     controls.queue_free()
     await process_frame
     for action_name: StringName in action_names:
