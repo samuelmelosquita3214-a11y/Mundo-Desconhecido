@@ -62,7 +62,6 @@ func _run_tests() -> void:
     controls.call("_handle_touch_release", 1)
     _expect(_last_action == &"jump" and not _last_pressed, "Soltar PULAR deve emitir liberado.")
 
-    var slide_center: Vector2 = button_centers.get(&"slide", Vector2.ZERO)
     controls.call("_handle_touch_press", 2, slide_center)
     _expect(_last_action == &"slide" and _last_pressed, "O toque em SLIDE deve emitir pressionado.")
     controls.call("_handle_touch_release", 2)
