@@ -1,23 +1,17 @@
 extends Node3D
 class_name ArticulatedCharacter
 
-@export var walk_cycle_speed: float = 8.0
-@export var run_cycle_speed: float = 11.0
 @export var run_speed_threshold: float = 5.0
 @export var walk_swing: float = 0.48
 @export var run_swing: float = 0.72
 @export var joint_smoothing: float = 15.0
 @export var stride_cycles_per_meter: float = 1.22
-@export var landing_response: float = 0.24
 @export var enable_finger_segments: bool = true
 
 @onready var _body: CharacterBody3D = get_parent() as CharacterBody3D
 
 var _phase: float = 0.0
 var _idle_phase: float = 0.0
-var _was_on_floor: bool = true
-var _landing_time: float = 0.0
-var _last_landing_impact: float = 0.0
 var _base_chest_height: float = 0.25
 var _base_pelvis_height: float = -0.13
 var _skin_material: StandardMaterial3D
@@ -216,11 +210,6 @@ func _animate_character(delta: float) -> void:
     var pelvis_bob: float = 0.0
 
     _idle_phase += delta * 1.7
-    if _body.landing_impact > _last_landing_impact:
-        _landing_time = landing_response
-    _last_landing_impact = _body.landing_impact
-    _was_on_floor = on_floor
-    _landing_time = maxf(0.0, _landing_time - delta)
 
     if moving:
         _phase += delta * frequency
