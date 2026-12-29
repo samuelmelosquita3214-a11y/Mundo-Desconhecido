@@ -1,7 +1,8 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world_manager.gd" id="1_world"]
 [ext_resource type="Script" path="res://scripts/player/exploration_player.gd" id="2_player"]
+[ext_resource type="Script" path="res://scripts/player/traversal_detector.gd" id="3_traversal"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_player"]
 radius = 0.42
@@ -43,6 +44,9 @@ directional_shadow_max_distance = 70.0
 [node name="Player" type="CharacterBody3D" parent="."]
 position = Vector3(0, 3, 0)
 script = ExtResource("2_player")
+
+[node name="TraversalDetector" type="Node3D" parent="Player"]
+script = ExtResource("3_traversal")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Player"]
 shape = SubResource("CapsuleShape3D_player")
