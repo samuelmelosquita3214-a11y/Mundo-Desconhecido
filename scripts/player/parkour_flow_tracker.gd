@@ -29,6 +29,11 @@ func _ready() -> void:
         player.movement_state_changed.connect(_on_movement_state_changed)
     else:
         push_warning("ParkourFlowTracker: jogador não encontrado; placar desativado.")
+    call_deferred("_connect_run_gates")
+    _refresh_hud()
+
+
+func _connect_run_gates() -> void:
     for area_node: Node in get_tree().get_nodes_in_group("run_start"):
         var start_area: Area3D = area_node as Area3D
         if start_area != null and not start_area.body_entered.is_connected(_on_start_gate_body_entered):
@@ -37,7 +42,6 @@ func _ready() -> void:
         var finish_area: Area3D = area_node as Area3D
         if finish_area != null and not finish_area.body_entered.is_connected(_on_finish_gate_body_entered):
             finish_area.body_entered.connect(_on_finish_gate_body_entered)
-    _refresh_hud()
 
 
 func _process(delta: float) -> void:
