@@ -62,6 +62,7 @@ var _parkour_button_was_down: bool = false
 var _jump_just_pressed: bool = false
 var _slide_just_pressed: bool = false
 var _parkour_just_pressed: bool = false
+var _spawn_position: Vector3 = Vector3.ZERO
 
 
 func _ready() -> void:
@@ -83,6 +84,7 @@ func _ready() -> void:
 				(_standing_shape as CapsuleShape3D).radius * 2.0,
 				(_standing_shape as CapsuleShape3D).height * 0.58
 			)
+	_spawn_position = global_position
 	_ensure_input_actions()
 	_connect_mobile_controls()
 
@@ -149,8 +151,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		if touch_drag.position.x >= viewport_width * 0.43:
 			_pending_camera_look += touch_drag.screen_relative
 
-	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_ESCAPE:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		elif event.keycode == KEY_R:
+			reset_test_position()
 
 
 func _physics_process(delta: float) -> void:
@@ -640,3 +645,33 @@ func _add_key_action(action_name: StringName, keycode: Key) -> void:
 	var event: InputEventKey = InputEventKey.new()
 	event.physical_keycode = keycode
 	InputMap.action_add_event(action_name, event)
+
+
+func set_test_spawn(spawn_position: Vector3) -> void:
+	_spawn_position = spawn_position
+	global_position = spawn_position
+	velocity = Vector3.ZERO
+
+
+func reset_test_position() -> void:
+	global_position = _spawn_position
+	velocity = Vector3.ZERO
+	_pending_camera_look = Vector2.ZERO
+	_coyote_remaining = 0.0
+	_jump_buffer_remaining = 0.0
+	_slide_remaining = 0.0
+	_traversal_remaining = 0.0
+	_wall_run_remaining = 0.0
+	_landing_remaining = 0.0
+	_active_rail = null
+	_restore_standing_collision()
+	if camera_pivot != null:
+		camera_pivot.rotation = Vector3.ZERO
+	for action: StringName in [&"move_forward", &"move_back", &"move_left", &"move_right", &"jump", &"sprint", &"slide", &"parkour"]:
+		if InputMap.has_action(action):
+			Input.action_release(action)
+	_set_state(MovementState.IDLE)
+
+
+func get_debug_state_name() -> String:
+	return String(_state_name(_state))
