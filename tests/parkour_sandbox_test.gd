@@ -59,6 +59,15 @@ func _run_tests() -> void:
     var player: ExplorationPlayer = main.get_node_or_null("Player") as ExplorationPlayer
     _expect(player != null, "A cena deve instanciar o controlador do jogador.")
     if player != null:
+        var visual_rig: SkeletalParkourRig = player.get_node_or_null("Visual") as SkeletalParkourRig
+        _expect(visual_rig != null, "O jogador deve possuir o rig esquelético.")
+        if visual_rig != null and player.movement_config != null:
+            _expect(
+                is_equal_approx(visual_rig.walk_speed, player.movement_config.walk_speed)
+                and is_equal_approx(visual_rig.run_speed, player.movement_config.run_speed)
+                and is_equal_approx(visual_rig.sprint_speed, player.movement_config.sprint_speed),
+                "O BlendSpace do rig deve usar as mesmas velocidades do controlador."
+            )
         var camera: Camera3D = player.get_node_or_null("CameraPivot/SpringArm3D/Camera3D") as Camera3D
         _expect(camera != null and camera.current, "A câmera de exploração deve estar ativa.")
         _expect(player.global_position.distance_to(Vector3(0.0, 0.95, 2.5)) < 0.05, "O jogador deve iniciar no ponto de teste.")
