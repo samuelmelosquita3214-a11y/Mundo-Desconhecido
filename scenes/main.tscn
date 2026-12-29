@@ -55,7 +55,7 @@ visible = false
 script = ExtResource("5_stylized_rig")
 
 [node name="CameraPivot" type="Node3D" parent="Player"]
-position = Vector3(0, 1.52, 0)
+position = Vector3(0, 0.62, 0)
 
 [node name="Camera3D" type="Camera3D" parent="Player/CameraPivot"]
 position = Vector3(0, 0.04, 0)
