@@ -202,7 +202,6 @@ func _update_input_timers(delta: float) -> void:
 	_auto_parkour_cooldown = maxf(_auto_parkour_cooldown - delta, 0.0)
 
 	if is_on_floor():
-		_coyote_remaining = movement_config.coyote_time
 	else:
 
 	_slide_remaining = maxf(_slide_remaining - delta, 0.0)
