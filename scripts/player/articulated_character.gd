@@ -192,10 +192,10 @@ func _add_sphere(parent: Node3D, node_name: String, local_position: Vector3, rad
 func _animate_character(delta: float) -> void:
     var horizontal_speed: float = Vector2(_body.velocity.x, _body.velocity.z).length()
     var on_floor: bool = _body.is_on_floor()
-    var moving: bool = walking and horizontal_speed > 0.12 and on_floor
     var state: int = _body.movement_state
     var running: bool = state == ExplorationPlayer.MovementState.RUN
     var walking: bool = state == ExplorationPlayer.MovementState.WALK or running
+    var moving: bool = walking and horizontal_speed > 0.12 and on_floor
     if state != _previous_state:
         _previous_state = state
         _state_blend = 0.0
@@ -240,8 +240,6 @@ func _animate_character(delta: float) -> void:
         chest_pitch = -0.24
         left_arm = -0.82
         right_arm = -0.82
-        left_elbow_target = -0.72
-        right_elbow_target = -0.72
         left_knee = 0.48
         right_knee = 0.48
         elbow_bend = 0.42
@@ -269,7 +267,7 @@ func _animate_character(delta: float) -> void:
         chest_bob = sin(_idle_phase) * 0.006
 
     if state == ExplorationPlayer.MovementState.LAND or _body.landing_impact > 0.01:
-        var landing_strength: float = _body.landing_impact
+        var landing_strength: float = maxf(_body.landing_impact, 0.42 if state == ExplorationPlayer.MovementState.LAND else 0.0)
         chest_pitch += 0.16 * landing_strength
         left_knee += 0.32 * landing_strength
         right_knee += 0.32 * landing_strength
