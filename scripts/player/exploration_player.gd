@@ -214,7 +214,7 @@ func _try_start_parkour() -> bool:
         return false
 
     var obstacle_position: Vector3 = obstacle_hit["position"]
-    var top_origin: Vector3 = obstacle_position + forward * 0.2 + Vector3.UP * mantle_max_height + Vector3.UP * 0.45
+    var top_origin: Vector3 = obstacle_position + forward * 0.45 + Vector3.UP * mantle_max_height + Vector3.UP * 0.45
     var top_query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
         top_origin,
         top_origin - Vector3.UP * (mantle_max_height + 1.2)
@@ -235,7 +235,7 @@ func _try_start_parkour() -> bool:
     if obstacle_height < vault_min_height or obstacle_height > mantle_max_height:
         return false
 
-    var destination: Vector3 = top_position + forward * 0.72 + Vector3.UP * 0.92
+    var destination: Vector3 = top_position + forward * 1.75 + Vector3.UP * 0.92
     _jump_buffer_remaining = 0.0
     _parkour_start = global_position
     _parkour_target = destination
