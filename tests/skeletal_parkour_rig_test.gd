@@ -40,6 +40,77 @@ func _run_tests() -> void:
         &"parkour/rail_run",
         &"parkour/landing"
     ]
+    var action_animation_names: Array[StringName] = [
+        &"parkour/slide",
+        &"parkour/jump",
+        &"parkour/fall",
+        &"parkour/vault",
+        &"parkour/mantle",
+        &"parkour/wall_run",
+        &"parkour/rail_run",
+        &"parkour/landing"
+    ]
+    for action_name: StringName in action_animation_names:
+        if player == null or not player.has_animation(action_name):
+            continue
+        var action_animation: Animation = player.get_animation(action_name)
+        _expect(
+            action_animation.get_track_count() >= 10,
+            "%s deve animar tronco, membros e pelve, não apenas uma pose estática." % String(action_name)
+        )
+        for track_index: int in range(action_animation.get_track_count()):
+            _expect(
+                action_animation.track_get_key_count(track_index) == 5,
+                "%s deve ter cinco fases de movimento para transições mais orgânicas." % String(action_name)
+            )
+
+    if player != null:
+        var fall_animation: Animation = player.get_animation(&"parkour/fall")
+        var wall_animation: Animation = player.get_animation(&"parkour/wall_run")
+        var rail_animation: Animation = player.get_animation(&"parkour/rail_run")
+        _expect(fall_animation.loop_mode == Animation.LOOP_LINEAR, "A queda deve manter uma pose cíclica suave.")
+        _expect(wall_animation.loop_mode == Animation.LOOP_LINEAR, "Wall Run deve repetir o ciclo de passadas.")
+        _expect(rail_animation.loop_mode == Animation.LOOP_LINEAR, "Rail Run deve repetir o ciclo de equilíbrio.")
+        for one_shot_name: StringName in [
+            &"parkour/slide",
+            &"parkour/jump",
+            &"parkour/vault",
+            &"parkour/mantle",
+            &"parkour/landing"
+        ]:
+            var one_shot: Animation = player.get_animation(one_shot_name)
+            _expect(
+                one_shot.loop_mode == Animation.LOOP_NONE,
+                "%s deve terminar sem reiniciar abruptamente." % String(one_shot_name)
+            )
+        var slide_animation: Animation = player.get_animation(&"parkour/slide")
+        var vault_animation: Animation = player.get_animation(&"parkour/vault")
+        var mantle_animation: Animation = player.get_animation(&"parkour/mantle")
+        var slide_spine_track: int = -1
+        var vault_spine_track: int = -1
+        var mantle_spine_track: int = -1
+        for track_index: int in range(slide_animation.get_track_count()):
+            if String(slide_animation.track_get_path(track_index)) == "Skeleton3D:Spine":
+                slide_spine_track = track_index
+        for track_index: int in range(vault_animation.get_track_count()):
+            if String(vault_animation.track_get_path(track_index)) == "Skeleton3D:Spine":
+                vault_spine_track = track_index
+        for track_index: int in range(mantle_animation.get_track_count()):
+            if String(mantle_animation.track_get_path(track_index)) == "Skeleton3D:Spine":
+                mantle_spine_track = track_index
+        _expect(
+            slide_spine_track >= 0 and vault_spine_track >= 0 and mantle_spine_track >= 0,
+            "Slide, Vault e Mantle precisam de trilhas próprias para o tronco."
+        )
+        if slide_spine_track >= 0 and vault_spine_track >= 0 and mantle_spine_track >= 0:
+            var slide_pose: Quaternion = slide_animation.track_get_key_value(slide_spine_track, 2)
+            var vault_pose: Quaternion = vault_animation.track_get_key_value(vault_spine_track, 2)
+            var mantle_pose: Quaternion = mantle_animation.track_get_key_value(mantle_spine_track, 2)
+            _expect(
+                absf(slide_pose.dot(vault_pose)) < 0.995
+                and absf(vault_pose.dot(mantle_pose)) < 0.995,
+                "Slide, Vault e Mantle não podem reutilizar a mesma pose central."
+            )
     var skeleton_node: Node3D = player.get_node_or_null("../Skeleton3D") as Node3D if player != null else null
     _expect(skeleton_node != null, "O Skeleton3D deve ser acessível a partir do AnimationPlayer.")
 
