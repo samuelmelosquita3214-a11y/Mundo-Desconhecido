@@ -42,6 +42,15 @@ class RedactionTests(unittest.TestCase):
         self.assertNotIn("private-material", result)
         self.assertIn("[REDACTED PRIVATE KEY]", result)
 
+    def test_sanitizes_extensionless_utf8_text(self) -> None:
+        sanitized = handoff.sanitize_bytes(b"client_secret: hidden-value")
+        self.assertNotIn(b"hidden-value", sanitized)
+        self.assertIn(b"[REDACTED]", sanitized)
+
+    def test_preserves_binary_bytes(self) -> None:
+        payload = b"binary\\x00secret-value"
+        self.assertEqual(handoff.sanitize_bytes(payload), payload)
+
     def test_sensitive_names_and_suffixes(self) -> None:
         for name in (
             ".env", ".env.local", "credentials.json", "service-account.json",
