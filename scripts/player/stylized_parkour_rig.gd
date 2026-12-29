@@ -180,8 +180,8 @@ func update_animation(
 
     var left_arm_swing: float = sin(right_phase) * arm_swing_amount * gait_weight
     var right_arm_swing: float = sin(left_phase) * arm_swing_amount * gait_weight
-    var left_arm_target: Vector3 = Vector3(-left_arm_swing - arm_reach, 0.0, 0.06 + arm_spread * 0.55)
-    var right_arm_target: Vector3 = Vector3(-right_arm_swing - arm_reach, 0.0, -0.06 - arm_spread * 0.55)
+    var left_arm_target: Vector3 = Vector3(left_arm_swing + arm_reach, 0.0, 0.06 + arm_spread * 0.55)
+    var right_arm_target: Vector3 = Vector3(right_arm_swing + arm_reach, 0.0, -0.06 - arm_spread * 0.55)
     _smooth_node_rotation(_left_shoulder, left_arm_target, pose_alpha)
     _smooth_node_rotation(_right_shoulder, right_arm_target, pose_alpha)
 
