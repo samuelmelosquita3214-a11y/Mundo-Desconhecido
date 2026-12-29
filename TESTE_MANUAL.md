@@ -19,6 +19,7 @@
 | Ação | Tecla |
 |---|---|
 | Movimentar | W A S D |
+| Caminhar | Alt |
 | Olhar ao redor | Mouse |
 | Correr | Shift |
 | Slide | Ctrl |
@@ -41,6 +42,7 @@ O repositório possui um preset Android ARM64 (export_presets.cfg) e um fluxo de
 ### Controles touchscreen
 
 - **Analógico inferior esquerdo:** movimentação.
+- Inclinação leve do analógico: caminhada; inclinação maior: corrida.
 - **CORRER:** aceleração gradual enquanto o botão estiver pressionado.
 - **SLIDE:** deslizar sob obstáculos baixos ou conservar/ganhar embalo.
 - **RESET:** retornar imediatamente ao ponto inicial da área de teste.
@@ -99,6 +101,7 @@ Checklist:
 - [ ] Verificar transições IDLE/WALK/RUN/SPRINT e confirmar que 6,5 m/s seleciona RUN e 9,5 m/s seleciona SPRINT.
 - [ ] Observar os joelhos de frente e de lado: flexão deve apontar para trás, sem inversão ou hiperextensão.
 - [ ] Confirmar contra-movimento entre braço e perna do mesmo lado durante WALK e RUN.
+- [ ] Confirmar que Alt (PC) e a inclinação leve do analógico (Android) ativam WALK, enquanto a direção normal ativa RUN e Shift/CORRER ativa SPRINT.
 - [ ] Confirmar que RUN tem cadência visivelmente mais rápida que WALK, sem deslize excessivo dos pés.
 - [ ] Conferir inclinação frontal do tronco, balanço da pelve e oscilação vertical sem saltos abruptos.
 - [ ] Verificar SLIDE, JUMP/FALL, VAULT, MANTLE, WALL RUN e LANDING.
