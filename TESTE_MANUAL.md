@@ -65,7 +65,8 @@ O personagem desta versão usa pivôs `Node3D` procedurais, não um `Skeleton3D`
 - Limite atual: o rig ainda é procedural e estilizado. O apoio do pé é aproximado por fase local, não é um sistema completo de IK com travamento do pé no mundo.
 
 Checklist adicional:
-- [ ] IDLE: joelhos mantêm microflexão e a cabeça permanece relativamente estável.\n- [ ] RUN em linha reta: joelhos dobram para a frente, pés alternam apoio/balanço e braços se movem em oposição às pernas.
+- [ ] IDLE: joelhos mantêm microflexão e a cabeça permanece relativamente estável.
+- [ ] RUN em linha reta: joelhos dobram para a frente, pés alternam apoio/balanço e braços se movem em oposição às pernas.
 - [ ] RUN em curva fechada para os dois lados: sem inversão de joelho nem torção visual brusca do quadril.
 - [ ] RUN -> SLIDE -> RUN repetidamente: sem snap de pose, pés atravessando o piso ou tronco esticando.
 - [ ] SLIDE sob a passagem baixa: cápsula reduzida passa sem perder contato com o chão; ao sair, a cápsula só volta à altura normal quando houver espaço livre.
