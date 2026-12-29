@@ -21,7 +21,7 @@
 | Movimentar | W A S D |
 | Caminhar | Alt |
 | Olhar ao redor | Mouse |
-| Correr | Shift |
+| Sprint | Shift |
 | Slide | Ctrl |
 | Voltar ao ponto inicial | R |
 
@@ -43,6 +43,7 @@ O repositório possui um preset Android ARM64 (export_presets.cfg) e um fluxo de
 
 - **Analógico inferior esquerdo:** movimentação.
 - Inclinação leve do analógico: caminhada; inclinação maior: corrida.
+- **CORRER:** ativa o sprint independentemente da inclinação do analógico.
 - **CORRER:** aceleração gradual enquanto o botão estiver pressionado.
 - **SLIDE:** deslizar sob obstáculos baixos ou conservar/ganhar embalo.
 - **RESET:** retornar imediatamente ao ponto inicial da área de teste.
