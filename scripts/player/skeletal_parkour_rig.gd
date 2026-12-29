@@ -479,7 +479,7 @@ func _make_action_animation(animation_name: String) -> Animation:
             forearm = [0.0, -0.58, -0.70, -0.30, 0.0]
             hip_height = [Vector3.ZERO, Vector3(0.0, -0.06, 0.0), Vector3(0.0, 0.10, 0.0), Vector3(0.0, 0.02, 0.0), Vector3.ZERO]
         "mantle":
-            animation.length = 0.621
+            animation.length = 0.95
             spine = [0.0, -0.50, -0.58, -0.30, 0.0]
             left_leg = [0.0, 0.26, 0.52, 0.34, 0.0]
             right_leg = [0.0, 0.18, 0.36, 0.20, 0.0]
