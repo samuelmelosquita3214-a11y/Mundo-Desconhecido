@@ -372,7 +372,7 @@ func _make_action_animation(animation_name: String) -> Animation:
     match animation_name:
         "slide":
             animation.length = 0.62
-            spine = [0.0, -0.42, -0.58, -0.38, -0.08]
+            spine = [0.0, -0.52, -0.78, -0.38, -0.08]
             left_leg = [0.0, 0.28, 0.46, 0.22, 0.0]
             right_leg = [0.0, -0.18, -0.30, -0.12, 0.0]
             left_knee = [0.0, -0.72, -1.05, -0.66, 0.0]
@@ -405,7 +405,7 @@ func _make_action_animation(animation_name: String) -> Animation:
             forearm = [-0.34, -0.42, -0.36, -0.30, -0.34]
         "vault":
             animation.length = 0.68
-            spine = [0.0, -0.28, -0.52, -0.18, 0.0]
+            spine = [0.0, -0.22, -0.30, -0.12, 0.0]
             left_leg = [0.0, 0.22, 0.42, -0.12, 0.0]
             right_leg = [0.0, 0.12, -0.18, 0.30, 0.0]
             left_knee = [0.0, -0.62, -0.92, -0.30, 0.0]
@@ -416,7 +416,7 @@ func _make_action_animation(animation_name: String) -> Animation:
             hip_height = [Vector3.ZERO, Vector3(0.0, -0.06, 0.0), Vector3(0.0, 0.10, 0.0), Vector3(0.0, 0.02, 0.0), Vector3.ZERO]
         "mantle":
             animation.length = 0.96
-            spine = [0.0, -0.48, -0.58, -0.30, 0.0]
+            spine = [0.0, -0.50, -0.58, -0.30, 0.0]
             left_leg = [0.0, 0.26, 0.52, 0.34, 0.0]
             right_leg = [0.0, 0.18, 0.36, 0.20, 0.0]
             left_knee = [0.0, -0.70, -1.02, -0.78, 0.0]
