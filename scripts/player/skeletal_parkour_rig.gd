@@ -34,6 +34,13 @@ func _ready() -> void:
     _build_leg_ik()
 
 
+func _physics_process(_delta: float) -> void:
+    var player_body: CharacterBody3D = get_parent() as CharacterBody3D
+    if player_body == null:
+        return
+    _update_foot_targets(player_body.is_on_floor())
+
+
 func update_animation(
     delta: float,
     state: StringName,
@@ -58,9 +65,6 @@ func update_animation(
     if next_state != _last_state and _playback != null:
         _playback.travel(String(next_state))
         _last_state = next_state
-
-    _update_foot_targets(on_floor)
-
 
 func _resolve_animation_state(state: StringName, on_floor: bool, vertical_speed: float) -> StringName:
     match state:
@@ -360,6 +364,7 @@ func _make_leg_solver(
     solver.tip_bone = String(tip_bone)
     solver.magnet = pole
     solver.use_magnet = true
+    solver.influence = 0.75
     solver.max_iterations = 8
     solver.min_distance = 0.01
     _skeleton.add_child(solver)
