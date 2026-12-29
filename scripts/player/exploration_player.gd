@@ -201,9 +201,6 @@ func _update_input_timers(delta: float) -> void:
 	_auto_parkour_probe_remaining = maxf(_auto_parkour_probe_remaining - delta, 0.0)
 	_auto_parkour_cooldown = maxf(_auto_parkour_cooldown - delta, 0.0)
 
-	if is_on_floor():
-	else:
-
 	_slide_remaining = maxf(_slide_remaining - delta, 0.0)
 	_traversal_remaining = maxf(_traversal_remaining - delta, 0.0)
 	_wall_run_remaining = maxf(_wall_run_remaining - delta, 0.0)
