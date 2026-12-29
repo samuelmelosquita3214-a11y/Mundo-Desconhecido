@@ -41,7 +41,19 @@ func _run_tests() -> void:
     var joystick: Control = controls.get("_joystick") as Control
     _expect(joystick != null, "O joystick analógico deve estar conectado à interface.")
     if joystick != null:
-        joystick.call("_set_stick_position", Vector2(160.0, 80.0))
+        var local_right_position: Vector2 = Vector2(150.0, 80.0)
+        var viewport_right_position: Vector2 = (
+            joystick.get_global_transform_with_canvas() * local_right_position
+        )
+        var converted_position: Vector2 = joystick.call(
+            "_viewport_to_local",
+            viewport_right_position
+        ) as Vector2
+        _expect(
+            converted_position.distance_to(local_right_position) < 0.1,
+            "O joystick deve converter coordenadas da tela para suas coordenadas locais."
+        )
+        joystick.call("_set_stick_position", converted_position)
         _expect(
             Input.is_action_pressed("move_right"),
             "Mover o joystick para a direita deve ativar o comando de movimento correspondente."
