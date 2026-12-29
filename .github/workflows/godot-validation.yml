@@ -39,6 +39,9 @@ jobs:
       - name: Run parkour collision and transition tests
         run: godot --headless --path . --script res://tests/parkour_physics_test.gd
 
+      - name: Run mobile touchscreen controls tests
+        run: godot --headless --path . --script res://tests/mobile_controls_test.gd
+
       - name: Run 30 60 and 120 FPS movement consistency tests
         run: godot --headless --path . --script res://tests/parkour_framerate_test.gd
 
