@@ -144,7 +144,7 @@ func has_gap_ahead(direction: Vector3) -> bool:
 	var excluded: Array[RID] = [_owner_body.get_rid()]
 	var base_position: Vector3 = _owner_body.global_position
 	var near_origin: Vector3 = base_position + flat_direction * 1.05 + Vector3.UP * 0.35
-	var far_origin: Vector3 = base_position + flat_direction * 2.75 + Vector3.UP * 0.35
+	var far_origin: Vector3 = base_position + flat_direction * 3.6 + Vector3.UP * 0.35
 
 	var near_query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
 		near_origin,
