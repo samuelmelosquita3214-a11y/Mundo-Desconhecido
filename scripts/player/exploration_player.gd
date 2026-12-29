@@ -9,6 +9,7 @@ const STATE_SPRINT: StringName = &"sprint"
 const STATE_JUMP_RISE: StringName = &"jump_rise"
 const STATE_FALL: StringName = &"fall"
 const STATE_LAND: StringName = &"land"
+const STATE_STEP_UP: StringName = &"step_up"
 
 @export_group("Movimentação")
 @export var move_speed: float = 6.5
@@ -33,6 +34,12 @@ const STATE_LAND: StringName = &"land"
 @export_range(0.0, 0.2, 0.005) var landing_squash_amount: float = 0.14
 @export_range(0.0, 0.5, 0.01) var landing_recovery_speed: float = 0.28
 
+@export_group("Subida de obstáculos")
+@export_range(0.2, 0.65, 0.05) var step_assist_height: float = 0.45
+@export_range(1.0, 5.0, 0.1) var step_assist_velocity: float = 2.8
+@export_range(0.1, 0.8, 0.05) var step_assist_cooldown: float = 0.35
+@export_range(0.08, 0.3, 0.01) var step_probe_distance: float = 0.16
+
 @onready var camera_pivot: Node3D = get_node_or_null("CameraPivot") as Node3D
 @onready var visual: Node3D = get_node_or_null("Visual") as Node3D
 
@@ -45,6 +52,10 @@ var _landing_strength: float = 0.0
 var _visual_base_position: Vector3 = Vector3.ZERO
 var _visual_base_scale: Vector3 = Vector3.ONE
 var _visual_base_rotation: Vector3 = Vector3.ZERO
+var _step_collision: KinematicCollision3D = KinematicCollision3D.new()
+var _step_cooldown_remaining: float = 0.0
+var _step_animation_remaining: float = 0.0
+var _step_assist_count: int = 0
 
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventMouseButton:
@@ -74,9 +85,12 @@ func _physics_process(delta: float) -> void:
     var was_on_floor: bool = is_on_floor()
     var impact_velocity: float = velocity.y
 
+    _step_cooldown_remaining = maxf(_step_cooldown_remaining - delta, 0.0)
     _update_jump_timers(delta)
     _apply_vertical_movement(delta)
-    _apply_horizontal_movement(delta)
+    var movement_direction: Vector3 = _get_movement_direction()
+    _apply_horizontal_movement(delta, movement_direction)
+    _try_step_assist(movement_direction)
     move_and_slide()
 
     if not was_on_floor and is_on_floor() and impact_velocity < -1.5:
@@ -86,6 +100,7 @@ func _physics_process(delta: float) -> void:
 
 func _update_visual_animation(delta: float) -> void:
     _animation_clock += delta
+    _step_animation_remaining = maxf(_step_animation_remaining - delta, 0.0)
     _landing_strength = move_toward(
         _landing_strength,
         0.0,
@@ -99,6 +114,8 @@ func _update_visual_animation(delta: float) -> void:
 
     if _landing_strength > 0.05:
         _set_movement_state(STATE_LAND)
+    elif _step_animation_remaining > 0.0:
+        _set_movement_state(STATE_STEP_UP)
     elif not grounded:
         _set_movement_state(STATE_JUMP_RISE if velocity.y > 0.0 else STATE_FALL)
     elif sprinting:
@@ -134,7 +151,9 @@ func _update_visual_animation(delta: float) -> void:
     )
 
     var target_pitch: float = _visual_base_rotation.x
-    if not grounded:
+    if _step_animation_remaining > 0.0:
+        target_pitch -= 0.16
+    elif not grounded:
         target_pitch += -0.10 if velocity.y > 0.0 else 0.12
     elif _landing_strength > 0.05:
         target_pitch += 0.08
@@ -189,7 +208,7 @@ func _apply_vertical_movement(delta: float) -> void:
     if not is_on_floor():
         velocity.y -= _gravity * delta
 
-func _apply_horizontal_movement(delta: float) -> void:
+func _get_movement_direction() -> Vector3:
     var input_vector: Vector2 = Input.get_vector(
         "move_left",
         "move_right",
@@ -204,11 +223,12 @@ func _apply_horizontal_movement(delta: float) -> void:
     camera_right = camera_right.normalized()
     camera_forward = camera_forward.normalized()
 
-    var direction: Vector3 = (
+    return (
         camera_right * input_vector.x
         + camera_forward * -input_vector.y
     ).normalized()
 
+func _apply_horizontal_movement(delta: float, direction: Vector3) -> void:
     var speed_multiplier: float = (
         sprint_multiplier if Input.is_action_pressed("sprint") else 1.0
     )
@@ -229,3 +249,47 @@ func _apply_horizontal_movement(delta: float) -> void:
             target_angle,
             clampf(rotation_speed * delta, 0.0, 1.0)
         )
+
+func _try_step_assist(direction: Vector3) -> void:
+    if (
+        not is_on_floor()
+        or _step_cooldown_remaining > 0.0
+        or velocity.y > 0.05
+        or direction.length_squared() < 0.25
+        or Vector2(velocity.x, velocity.z).length() < 0.6
+    ):
+        return
+
+    var horizontal_motion: Vector3 = direction * step_probe_distance
+    var wall_collision: bool = test_move(
+        global_transform,
+        horizontal_motion,
+        _step_collision
+    )
+    if not wall_collision:
+        return
+    if _step_collision.get_normal().dot(Vector3.UP) > 0.25:
+        return
+
+    var raised_transform: Transform3D = global_transform
+    raised_transform.origin += Vector3.UP * step_assist_height
+    if test_move(raised_transform, horizontal_motion):
+        return
+
+    var advanced_transform: Transform3D = raised_transform
+    advanced_transform.origin += horizontal_motion
+    var has_landing: bool = test_move(
+        advanced_transform,
+        Vector3.DOWN * (step_assist_height + 0.15),
+        _step_collision
+    )
+    if not has_landing:
+        return
+    if _step_collision.get_normal().dot(Vector3.UP) < cos(floor_max_angle):
+        return
+
+    velocity.y = step_assist_velocity
+    _step_cooldown_remaining = step_assist_cooldown
+    _step_animation_remaining = 0.24
+    _step_assist_count += 1
+
