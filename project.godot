@@ -11,6 +11,7 @@ window/size/viewport_height=720
 window/size/window_width_override=960
 window/size/window_height_override=540
 window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
 
 [physics]
 common/physics_ticks_per_second=60

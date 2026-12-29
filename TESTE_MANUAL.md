@@ -285,3 +285,15 @@ Para exibir um nome específico quando o jogador mirar no objeto, adicione o met
 - `tests/parkour_sandbox_test.gd`: agora valida a câmera em primeira pessoa e os dois botões atuais, mantendo os cenários de parkour.
 
 **Estado da validação:** os testes foram atualizados e adicionados ao GitHub Actions, mas ainda precisam ser executados com Godot 4.4.1. Não considerar a versão aprovada nem o desempenho confirmado no Moto G53 5G antes de uma execução bem-sucedida e de teste no aparelho.
+
+
+## Revisão visual de primeira pessoa — mãos, pernas e alcance de interação
+
+- Confirmar que as mãos exibem palma, quatro dedos e polegar, sem aparência de esfera.
+- Conferir se braços e mãos permanecem dentro da área visível em telas móveis com proporções diferentes.
+- Durante Jump, Fall, Vault e Mantle, confirmar que as duas pernas e os calçados aparecem na parte inferior da câmera e acompanham a flexão dos joelhos.
+- Confirmar que as pernas desaparecem em Idle/Walk/Run para não ocupar a tela continuamente.
+- Conferir a nova área de expansão do viewport e o aumento proporcional dos controles touchscreen.
+- Repetir a aproximação de obstáculos andando para frente, para trás, para a esquerda, para a direita e em diagonais. A detecção deve usar o vetor real de movimento, não a direção fixa da câmera.
+- Repetir Vault/Mantle com aproximações pelas quatro laterais e verificar que a orientação acompanha a face abordada.
+- Medir FPS e verificar ausência de queda perceptível no Moto G53 5G. O modelo de primeira pessoa usa poucas malhas simples e não projeta sombras.

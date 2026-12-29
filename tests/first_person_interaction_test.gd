@@ -49,6 +49,32 @@ func _run_tests() -> void:
                 and viewmodel.get_node_or_null("RightArm") != null,
                 "Os dois braços devem estar disponíveis para animações de pulo, slide e travessia."
             )
+            var left_hand: Node3D = viewmodel.get_node_or_null("LeftArm/Hand") as Node3D
+            _expect(
+                left_hand != null
+                and left_hand.get_node_or_null("Palm") != null
+                and left_hand.get_node_or_null("Finger0") != null
+                and left_hand.get_node_or_null("Finger3") != null
+                and left_hand.get_node_or_null("Thumb") != null,
+                "As mãos devem ter palma, quatro dedos e polegar, sem formato esférico simples."
+            )
+            _expect(
+                viewmodel.get_node_or_null("LeftLeg") != null
+                and viewmodel.get_node_or_null("RightLeg") != null,
+                "O modelo de primeira pessoa deve possuir pernas para os movimentos aéreos."
+            )
+            viewmodel.call("_update_leg_pose", "jump", 1.0 / 60.0)
+            var left_leg: Node3D = viewmodel.get_node_or_null("LeftLeg") as Node3D
+            var right_leg: Node3D = viewmodel.get_node_or_null("RightLeg") as Node3D
+            _expect(
+                left_leg != null and right_leg != null and left_leg.visible and right_leg.visible,
+                "As pernas devem aparecer durante o salto."
+            )
+            viewmodel.call("_update_leg_pose", "idle", 1.0 / 60.0)
+            _expect(
+                left_leg != null and right_leg != null and not left_leg.visible and not right_leg.visible,
+                "As pernas devem sair da tela quando o personagem volta ao chão."
+            )
 
     _expect(InputMap.has_action("jump"), "A ação de pulo deve estar registrada.")
     _expect(InputMap.has_action("slide"), "A ação de slide deve estar registrada.")

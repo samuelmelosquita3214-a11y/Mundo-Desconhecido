@@ -5,8 +5,8 @@ signal action_button_changed(action: StringName, pressed: bool)
 signal movement_vector_changed(direction: Vector2)
 signal control_feedback(message: String)
 
-const JOYSTICK_RADIUS: float = 58.0
-const BUTTON_RADIUS: float = 34.0
+const JOYSTICK_RADIUS: float = 64.0
+const BUTTON_RADIUS: float = 38.0
 const BUTTON_TOUCH_RADIUS: float = BUTTON_RADIUS * 1.18
 
 var _joystick_index: int = -1
@@ -58,8 +58,8 @@ func _process(delta: float) -> void:
 func _update_button_layout() -> void:
     var size: Vector2 = get_viewport_rect().size
     _button_centers = {
-        &"jump": Vector2(size.x - 102.0, size.y - 112.0),
-        &"slide": Vector2(size.x - 102.0, size.y - 204.0)
+        &"jump": Vector2(size.x - 112.0, size.y - 122.0),
+        &"slide": Vector2(size.x - 112.0, size.y - 222.0)
     }
     queue_redraw()
 
@@ -219,7 +219,7 @@ func _draw() -> void:
     )
     var joystick_center: Vector2 = _joystick_origin
     if _joystick_index == -1:
-        joystick_center = Vector2(112.0, size.y - 112.0)
+        joystick_center = Vector2(122.0, size.y - 122.0)
 
     draw_circle(joystick_center, JOYSTICK_RADIUS, Color(0.08, 0.10, 0.14, 0.22))
     draw_arc(joystick_center, JOYSTICK_RADIUS, 0.0, TAU, 48, Color(0.85, 0.9, 1.0, 0.55), 3.0)
