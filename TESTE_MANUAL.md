@@ -76,7 +76,7 @@ O teste `tests/parkour_sandbox_test.gd` também verifica:
 
 Essas verificações foram adicionadas como regressões, mas ainda dependem de uma execução real no Godot 4.4.1 para serem consideradas aprovadas.
 
-O teste `tests/skeletal_parkour_rig_test.gd` verifica a criação do Skeleton3D, quantidade mínima de ossos, clipes essenciais, AnimationTree ativo e presença dos dois solvers IK. Execute com:
+O teste `tests/skeletal_parkour_rig_test.gd` verifica a criação do Skeleton3D, quantidade mínima de ossos, clipes essenciais, AnimationTree ativo, presença dos dois solvers IK e a transição da influência do IK: liberada durante RUN e reativada em IDLE. Execute com:
 
 ```bash
 godot --headless --path . --script res://tests/skeletal_parkour_rig_test.gd
@@ -102,6 +102,7 @@ Checklist:
 - [ ] Conferir inclinação frontal do tronco, balanço da pelve e oscilação vertical sem saltos abruptos.
 - [ ] Verificar SLIDE, JUMP/FALL, VAULT, MANTLE, WALL RUN e LANDING.
 - [ ] Conferir se os alvos IK acompanham o piso em rampas e pequenas irregularidades.
+- [ ] Confirmar que o IK assenta os pés em IDLE e libera as pernas durante WALK/RUN/SPRINT, sem travar os pés no mesmo ponto.
 - [ ] Repetir curvas e mudanças rápidas de estado sem torção ou estalos.
 - [ ] Testar por pelo menos 5 minutos no Moto G53 5G e observar FPS, travamentos e aquecimento.
 
