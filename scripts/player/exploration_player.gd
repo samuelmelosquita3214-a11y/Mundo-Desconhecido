@@ -8,7 +8,6 @@ enum MovementState {
 	RUN,
 	SPRINT,
 	JUMP,
-	COYOTE_JUMP,
 	FALL,
 	SLIDE,
 	VAULT,
@@ -29,14 +28,12 @@ enum MovementState {
 @onready var mobile_controls: MobileParkourControls = get_node_or_null("../MobileControls/Overlay") as MobileParkourControls
 
 var _state: MovementState = MovementState.IDLE
-var _coyote_remaining: float = 0.0
 var _slide_remaining: float = 0.0
 var _auto_parkour_probe_remaining: float = 0.0
 var _auto_parkour_cooldown: float = 0.0
 var _traversal_remaining: float = 0.0
 var _wall_run_remaining: float = 0.0
 var _landing_remaining: float = 0.0
-var _jump_cut_applied: bool = false
 var _slide_shape: CapsuleShape3D
 var _standing_shape: Shape3D
 var _standing_collision_position: Vector3
@@ -181,7 +178,6 @@ func _physics_process(delta: float) -> void:
 		_set_state(MovementState.LANDING)
 		_restore_standing_collision()
 	elif was_on_floor and not is_on_floor() and velocity.y <= 0.0:
-		_coyote_remaining = movement_config.coyote_time
 		var horizontal_velocity: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
 		if _last_floor_velocity.length_squared() > 0.01:
 			var inherited: Vector3 = _last_floor_velocity.slide(Vector3.UP)
@@ -208,7 +204,6 @@ func _update_input_timers(delta: float) -> void:
 	if is_on_floor():
 		_coyote_remaining = movement_config.coyote_time
 	else:
-		_coyote_remaining = maxf(_coyote_remaining - delta, 0.0)
 
 	_slide_remaining = maxf(_slide_remaining - delta, 0.0)
 	_traversal_remaining = maxf(_traversal_remaining - delta, 0.0)
@@ -313,8 +308,6 @@ func _try_automatic_parkour() -> bool:
 
 		if traversal_detector.has_gap_ahead(direction) and horizontal_speed >= movement_config.auto_gap_jump_min_speed:
 			velocity.y = movement_config.jump_velocity
-			_jump_cut_applied = true
-			_coyote_remaining = 0.0
 			_auto_parkour_cooldown = 0.48
 			_set_state(MovementState.JUMP)
 			return true
@@ -623,8 +616,6 @@ func _state_name(state: MovementState) -> StringName:
 			return &"sprint"
 		MovementState.JUMP:
 			return &"jump"
-		MovementState.COYOTE_JUMP:
-			return &"coyote_jump"
 		MovementState.FALL:
 			return &"fall"
 		MovementState.SLIDE:
@@ -677,7 +668,6 @@ func reset_test_position() -> void:
 	global_position = _spawn_position
 	velocity = Vector3.ZERO
 	_pending_camera_look = Vector2.ZERO
-	_coyote_remaining = 0.0
 	_slide_remaining = 0.0
 	_auto_parkour_probe_remaining = 0.0
 	_auto_parkour_cooldown = 0.0
