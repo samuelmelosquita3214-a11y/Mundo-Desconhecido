@@ -299,7 +299,7 @@ class OutputAndArchiveTests(unittest.TestCase):
             digest = hashlib.sha256(source.read_bytes()).hexdigest()
             destination = Path(folder) / "existing.zip"
             destination.write_bytes(b"preserve")
-            for unsafe in ("../escape.txt", "/absolute.txt", "folder\\\\file.txt", "C:/drive.txt", "HANDOFF_MANIFEST.json"):
+            for unsafe in ("../escape.txt", "/absolute.txt", "folder\\file.txt", "C:/drive.txt", "HANDOFF_MANIFEST.json"):
                 item = handoff.ProjectFile(source, unsafe, stat_result.st_size, digest)
                 with self.subTest(path=unsafe):
                     with self.assertRaises(RuntimeError):
