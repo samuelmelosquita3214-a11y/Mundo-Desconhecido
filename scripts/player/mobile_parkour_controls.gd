@@ -52,11 +52,8 @@ func _process(delta: float) -> void:
 func _update_button_layout() -> void:
 	var size: Vector2 = get_viewport_rect().size
 	_button_centers = {
-		&"jump": Vector2(size.x - 82.0, size.y - 108.0),
-		&"sprint": Vector2(size.x - 174.0, size.y - 82.0),
-		&"slide": Vector2(size.x - 174.0, size.y - 166.0),
-		&"parkour": Vector2(size.x - 82.0, size.y - 198.0),
-		&"reset_test": Vector2(size.x - 82.0, 78.0)
+		&"sprint": Vector2(size.x - 104.0, size.y - 112.0),
+		&"slide": Vector2(size.x - 104.0, size.y - 204.0)
 	}
 	queue_redraw()
 
@@ -209,15 +206,9 @@ func _draw() -> void:
 
 func _get_action_label(action: StringName) -> String:
 	match action:
-		&"jump":
-			return "PULO"
 		&"sprint":
 			return "CORRER"
 		&"slide":
 			return "SLIDE"
-		&"parkour":
-			return "AÇÃO"
-		&"reset_test":
-			return "RESET"
 		_:
 			return "?"
