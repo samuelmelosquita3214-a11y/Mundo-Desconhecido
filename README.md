@@ -32,7 +32,7 @@ Projeto 3D de exploração com movimentação e parkour contextual, desenvolvido
 - Controlador CharacterBody3D com estados explícitos.
 - Aceleração e desaceleração suavizadas.
 - Slide com cápsula reduzida e restauração condicionada ao espaço livre.
-- Vault e Mantle com trajetória interpolada, ajuste adaptativo da altura do arco e verificações de espaço pela cápsula real.
+- Vault e Mantle com trajetória interpolada, altura inicial proporcional ao obstáculo, ajuste adaptativo do arco e verificações de espaço pela cápsula real.
 - Detecção de passagens baixas separada da detecção de obstáculos escaláveis, preservando o uso explícito do Slide.
 - Detecção de obstáculos baseada na distância real da primeira colisão, evitando falhas de Vault/Mantle quando o obstáculo está mais próximo.
 - Salto automático de vãos condicionado à existência de piso próximo, superfície de aterrissagem válida e espaço livre para a cápsula inteira.
