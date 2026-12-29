@@ -14,6 +14,7 @@ class_name PlayerMovementConfig
 @export_group("Salto")
 @export_range(3.0, 12.0, 0.1) var jump_velocity: float = 7.2
 @export_range(5.0, 35.0, 0.5) var gravity: float = 20.0
+@export_range(0.2, 1.0, 0.02) var landing_recovery_duration: float = 0.54
 
 @export_group("Slide")
 @export_range(0.2, 2.0, 0.05) var slide_duration: float = 0.85
