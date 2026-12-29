@@ -12,7 +12,7 @@ enum ObstacleType {
 @export_range(0.5, 3.0, 0.1) var forward_distance: float = 2.4
 @export_range(0.05, 0.5, 0.05) var fan_spacing: float = 0.34
 @export_flags_3d_physics var collision_mask: int = 1
-@export_range(0.1, 0.5, 0.05) var landing_margin: float = 0.2
+@export_range(0.02, 0.3, 0.02) var landing_margin: float = 0.06
 
 var _owner_body: CharacterBody3D
 var _owner_collision: CollisionShape3D
