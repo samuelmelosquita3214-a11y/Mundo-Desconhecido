@@ -1,8 +1,9 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world_manager.gd" id="1_world"]
 [ext_resource type="Script" path="res://scripts/player/exploration_player.gd" id="2_player"]
 [ext_resource type="Script" path="res://scripts/player/traversal_detector.gd" id="3_traversal"]
+[ext_resource type="Script" path="res://scripts/player/mobile_parkour_controls.gd" id="4_mobile_controls"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_player"]
 radius = 0.42
@@ -64,3 +65,14 @@ margin = 0.2
 [node name="Camera3D" type="Camera3D" parent="Player/CameraPivot/SpringArm3D"]
 current = true
 fov = 75.0
+
+[node name="MobileControls" type="CanvasLayer" parent="."]
+
+[node name="Overlay" type="Control" parent="MobileControls"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("4_mobile_controls")
