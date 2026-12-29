@@ -323,6 +323,63 @@ func _run_tests() -> void:
         "O personagem deve conseguir atravessar o obstáculo baixo."
     )
 
+    var ledge_platform := StaticBody3D.new()
+    ledge_platform.name = "LedgeTraversalTestPlatform"
+    ledge_platform.position = Vector3(100.0, 1.5, -2.75)
+    var ledge_collision := CollisionShape3D.new()
+    var ledge_shape := BoxShape3D.new()
+    ledge_shape.size = Vector3(4.0, 3.0, 2.0)
+    ledge_collision.shape = ledge_shape
+    ledge_platform.add_child(ledge_collision)
+    root.add_child(ledge_platform)
+
+    player.position = Vector3(100.0, 2.0, -0.7)
+    player.velocity = Vector3(0.0, -1.0, 0.0)
+    camera_pivot.rotation = Vector3.ZERO
+    for _frame in range(3):
+        await physics_frame
+    var grabbed_ledge: bool = bool(
+        player.call("_try_grab_ledge", Vector3.FORWARD)
+    )
+    _expect(grabbed_ledge, "O personagem deve detectar e agarrar uma borda alcançável.")
+    _expect(
+        bool(player.get("_is_hanging")),
+        "Agarrar uma borda deve ativar o estado de suspensão."
+    )
+
+    var ledge_ceiling := StaticBody3D.new()
+    ledge_ceiling.name = "LedgeTraversalTestCeiling"
+    ledge_ceiling.position = Vector3(100.0, 4.9, -2.75)
+    var ceiling_collision := CollisionShape3D.new()
+    var ceiling_shape := BoxShape3D.new()
+    ceiling_shape.size = Vector3(4.0, 0.5, 4.0)
+    ceiling_collision.shape = ceiling_shape
+    ledge_ceiling.add_child(ceiling_collision)
+    root.add_child(ledge_ceiling)
+    await physics_frame
+    Input.action_press("jump")
+    await physics_frame
+    Input.action_release("jump")
+    _expect(
+        bool(player.get("_is_hanging")) and not bool(player.get("_pull_up_active")),
+        "A subida deve ser bloqueada quando houver teto impedindo a passagem."
+    )
+
+    ledge_ceiling.queue_free()
+    await physics_frame
+    Input.action_press("jump")
+    for _frame in range(90):
+        await physics_frame
+    Input.action_release("jump")
+    _expect(
+        not bool(player.get("_is_hanging")) and not bool(player.get("_pull_up_active")),
+        "A subida deve concluir e sair do estado de suspensão quando houver espaço livre."
+    )
+    _expect(
+        player.global_position.y > 3.7 and player.global_position.z < -1.8,
+        "A subida deve posicionar o personagem sobre a plataforma."
+    )
+
     Input.action_release("move_left")
     Input.action_release("move_right")
     Input.action_release("move_forward")
