@@ -5,6 +5,7 @@ class_name SkeletalParkourRig
 @export_range(0.1, 1.0, 0.05) var foot_probe_height: float = 0.32
 @export_range(0.2, 1.0, 0.05) var foot_probe_distance: float = 0.72
 @export_flags_3d_physics var foot_collision_mask: int = 1
+@export_range(0.03, 0.3, 0.01) var foot_ik_smoothing: float = 0.08
 @export_group("Locomoção")
 @export_range(0.5, 5.0, 0.1) var walk_speed: float = 3.0
 @export_range(3.0, 9.0, 0.1) var run_speed: float = 6.5
@@ -33,7 +34,9 @@ func _physics_process(_delta: float) -> void:
     var player_body: CharacterBody3D = get_parent() as CharacterBody3D
     if player_body == null:
         return
-    _update_foot_targets(player_body.is_on_floor())
+    if _left_ik != null and _right_ik != null:
+        if _left_ik.influence > 0.01 or _right_ik.influence > 0.01:
+            _update_foot_targets(player_body.is_on_floor())
 
 
 func update_animation(
@@ -53,6 +56,7 @@ func update_animation(
     _animation_tree.set("parameters/Air/blend_position", clampf(-world_velocity.y / 7.0, -1.0, 1.0))
 
     var next_state: StringName = _resolve_animation_state(state, on_floor, world_velocity.y)
+    _update_leg_ik_influence(delta, next_state, horizontal_speed, on_floor)
     if next_state != _last_state and _playback != null:
         _playback.travel(String(next_state))
         _last_state = next_state
@@ -79,6 +83,30 @@ func _get_locomotion_blend_speed(horizontal_speed: float) -> float:
             1.0
         )
     )
+
+
+func _update_leg_ik_influence(
+    delta: float,
+    animation_state: StringName,
+    horizontal_speed: float,
+    on_floor: bool
+) -> void:
+    if _left_ik == null or _right_ik == null:
+        return
+
+    # O IK serve para assentar os pés quando o personagem está parado.
+    # Durante a locomoção, as animações controlam o balanço e a flexão das pernas;
+    # manter alvos fixos ativos nessa fase anularia parte do ciclo de caminhada/corrida.
+    var should_plant_feet: bool = (
+        on_floor
+        and animation_state == &"Locomotion"
+        and horizontal_speed <= 0.18
+    )
+    var target_influence: float = 0.75 if should_plant_feet else 0.0
+    var smoothing: float = maxf(foot_ik_smoothing, 0.01)
+    var blend_alpha: float = 1.0 - exp(-maxf(delta, 0.0) / smoothing)
+    _left_ik.influence = lerpf(_left_ik.influence, target_influence, blend_alpha)
+    _right_ik.influence = lerpf(_right_ik.influence, target_influence, blend_alpha)
 
 
 func _resolve_animation_state(state: StringName, on_floor: bool, vertical_speed: float) -> StringName:
