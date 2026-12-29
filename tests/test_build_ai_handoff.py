@@ -114,6 +114,53 @@ class FilesystemTests(unittest.TestCase):
         self.assertTrue(sections[1].startswith("diff --git a/b.gd"))
 
 
+class CommandIntegrationTests(unittest.TestCase):
+    def test_main_creates_report_and_safe_archive(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            root = base / "godot-project"
+            root.mkdir()
+            (root / "project.godot").write_text("config_version=5\\n", encoding="utf-8")
+            (root / ".env").write_text("API_KEY=should-not-ship", encoding="utf-8")
+            (root / "settings.json").write_text('{"api_key":"secret-value"}', encoding="utf-8")
+            report = base / "handoff.md"
+            archive_path = base / "handoff.zip"
+            exit_code = handoff.main([
+                "--project", str(root),
+                "--out", str(report),
+                "--zip-out", str(archive_path),
+            ])
+            self.assertEqual(exit_code, 0)
+            self.assertTrue(report.is_file())
+            self.assertTrue(archive_path.is_file())
+            report_text = report.read_text(encoding="utf-8")
+            self.assertIn("Relatório de repasse", report_text)
+            with zipfile.ZipFile(archive_path) as archive:
+                names = set(archive.namelist())
+                self.assertIn("project.godot", names)
+                self.assertIn("settings.json", names)
+                self.assertNotIn(".env", names)
+                self.assertNotIn("secret-value", archive.read("settings.json").decode("utf-8"))
+                self.assertIsNone(archive.testzip())
+
+    def test_main_rejects_invalid_limits_without_creating_outputs(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            root = base / "project"
+            root.mkdir()
+            report = base / "report.md"
+            archive_path = base / "archive.zip"
+            exit_code = handoff.main([
+                "--project", str(root),
+                "--out", str(report),
+                "--zip-out", str(archive_path),
+                "--markdown-limit", "10",
+            ])
+            self.assertEqual(exit_code, 2)
+            self.assertFalse(report.exists())
+            self.assertFalse(archive_path.exists())
+
+
 class OutputAndArchiveTests(unittest.TestCase):
     def test_rejects_output_inside_project(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
