@@ -79,6 +79,59 @@ func _run_tests() -> void:
             _expect(automatic_jump_started, "O parkour deve iniciar o salto automaticamente diante do vão.")
             _expect(player.velocity.y > 0.0, "O salto automático deve aplicar impulso vertical.")
             Input.action_release("move_forward")
+
+            player.velocity = Vector3.ZERO
+            player.global_position = Vector3(0.0, 0.95, -1.9)
+            await physics_frame
+            var vault_candidate: Dictionary = detector.get_traversal_candidate(Vector3(0.0, 0.0, -1.0))
+            _expect(
+                int(vault_candidate.get("type", TraversalDetector.ObstacleType.NONE)) == TraversalDetector.ObstacleType.VAULT,
+                "O obstáculo baixo deve ser reconhecido como Vault."
+            )
+            if int(vault_candidate.get("type", TraversalDetector.ObstacleType.NONE)) == TraversalDetector.ObstacleType.VAULT:
+                player.call(
+                    "_begin_traversal",
+                    ExplorationPlayer.MovementState.VAULT,
+                    Vector3(vault_candidate.get("target", Vector3.ZERO)),
+                    float(vault_candidate.get("duration", 0.42)),
+                    float(vault_candidate.get("height", 0.0))
+                )
+                _expect(
+                    player.get_debug_state_name() == "vault",
+                    "A trajetória do Vault deve encontrar altura livre para a cápsula."
+                )
+            player.reset_test_position()
+
+            player.velocity = Vector3.ZERO
+            player.global_position = Vector3(0.0, 0.95, -5.7)
+            await physics_frame
+            var mantle_candidate: Dictionary = detector.get_traversal_candidate(Vector3(0.0, 0.0, -1.0))
+            _expect(
+                int(mantle_candidate.get("type", TraversalDetector.ObstacleType.NONE)) == TraversalDetector.ObstacleType.MANTLE,
+                "A plataforma elevada deve ser reconhecida como Mantle."
+            )
+            if int(mantle_candidate.get("type", TraversalDetector.ObstacleType.NONE)) == TraversalDetector.ObstacleType.MANTLE:
+                player.call(
+                    "_begin_traversal",
+                    ExplorationPlayer.MovementState.MANTLE,
+                    Vector3(mantle_candidate.get("target", Vector3.ZERO)),
+                    float(mantle_candidate.get("duration", 0.62)),
+                    float(mantle_candidate.get("height", 0.0))
+                )
+                _expect(
+                    player.get_debug_state_name() == "mantle",
+                    "A trajetória do Mantle deve alcançar o topo sem atravessar a plataforma."
+                )
+            player.reset_test_position()
+
+            player.velocity = Vector3.ZERO
+            player.global_position = Vector3(-7.0, 0.95, -3.5)
+            await physics_frame
+            var slide_candidate: Dictionary = detector.get_traversal_candidate(Vector3(0.0, 0.0, -1.0))
+            _expect(
+                int(slide_candidate.get("type", TraversalDetector.ObstacleType.NONE)) == TraversalDetector.ObstacleType.SLIDE,
+                "A passagem baixa deve ser classificada como Slide, não Mantle."
+            )
         player.reset_test_position()
 
     var mobile_overlay: Control = main.get_node_or_null("MobileControls/Overlay") as Control
