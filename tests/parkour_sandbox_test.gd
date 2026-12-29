@@ -150,6 +150,11 @@ func _run_tests() -> void:
                 int(mantle_candidate.get("type", TraversalDetector.ObstacleType.NONE)) == TraversalDetector.ObstacleType.MANTLE,
                 "A plataforma elevada deve ser reconhecida como Mantle."
             )
+            var mantle_target: Vector3 = Vector3(mantle_candidate.get("target", Vector3.ZERO))
+            _expect(
+                mantle_target.y > 2.6,
+                "O destino do Mantle deve ficar sobre a plataforma, não no chão depois dela."
+            )
             if int(mantle_candidate.get("type", TraversalDetector.ObstacleType.NONE)) == TraversalDetector.ObstacleType.MANTLE:
                 player.call(
                     "_begin_traversal",
@@ -184,6 +189,13 @@ func _run_tests() -> void:
                         and left_hand_ik.influence > 0.5 and right_hand_ik.influence > 0.5,
                         "As duas mãos devem permanecer apoiadas na borda durante a puxada."
                     )
+                for _finish_frame: int in range(33):
+                    await physics_frame
+                _expect(
+                    player.get_debug_state_name() == "landing"
+                    and player.global_position.distance_to(mantle_target) < 0.12,
+                    "O personagem deve concluir a subida apoiado sobre o objeto, sem teleportar."
+                )
             player.reset_test_position()
 
             # Regressão: o estado LANDING não pode bloquear a detecção do
