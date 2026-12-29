@@ -38,12 +38,7 @@ func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventMouseMotion and camera_pivot != null:
         if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
             var motion: InputEventMouseMotion = event as InputEventMouseMotion
-            camera_pivot.rotate_y(-motion.screen_relative.x * mouse_sensitivity)
-            camera_pivot.rotation.x = clampf(
-                camera_pivot.rotation.x - motion.screen_relative.y * mouse_sensitivity,
-                minimum_camera_pitch,
-                maximum_camera_pitch
-            )
+            _apply_camera_look(motion.screen_relative)
 
     if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
         Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -53,6 +48,17 @@ func _physics_process(delta: float) -> void:
     _apply_vertical_movement(delta)
     _apply_horizontal_movement(delta)
     move_and_slide()
+
+func _apply_camera_look(relative_motion: Vector2) -> void:
+    if camera_pivot == null:
+        return
+
+    camera_pivot.rotate_y(-relative_motion.x * mouse_sensitivity)
+    camera_pivot.rotation.x = clampf(
+        camera_pivot.rotation.x - relative_motion.y * mouse_sensitivity,
+        minimum_camera_pitch,
+        maximum_camera_pitch
+    )
 
 func _update_jump_timers(delta: float) -> void:
     if Input.is_action_just_pressed("jump"):
