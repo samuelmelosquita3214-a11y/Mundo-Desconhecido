@@ -205,3 +205,7 @@ A última execução do GitHub Actions falhou muito rapidamente, sem disponibili
 - A detecção automática agora pode ser tentada durante a recuperação de aterrissagem, desde que a velocidade e a distância sejam suficientes.
 
 A validação do Godot ainda é necessária. Os workflows anteriores falharam antes de expor etapas ou logs úteis; a execução local também não está disponível neste ambiente. Não marcar a mecânica como aprovada até o teste headless e o teste no jogo confirmarem o resultado.
+
+
+- Durante um salto, o personagem também pode marcar uma travessia à frente. Ao aterrissar, a detecção é refeita com a posição atual, evitando usar um alvo antigo.
+- A influência do IK das mãos agora entra e sai gradualmente, evitando que os braços sejam puxados instantaneamente para a borda.
