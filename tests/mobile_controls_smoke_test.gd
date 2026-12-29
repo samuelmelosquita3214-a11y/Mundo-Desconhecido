@@ -34,9 +34,25 @@ func _run_tests() -> void:
     _expect(controls_root != null, "A interface de toque deve ser criada.")
     if controls_root != null:
         _expect(
-            controls_root.get_child_count() == 6,
-            "A interface deve criar quatro direções, salto e corrida."
+            controls_root.get_child_count() == 3,
+            "A interface deve criar um joystick analógico, salto e corrida."
         )
+
+    var joystick: Control = controls.get("_joystick") as Control
+    _expect(joystick != null, "O joystick analógico deve estar conectado à interface.")
+    if joystick != null:
+        joystick.call("_set_stick_position", Vector2(160.0, 80.0))
+        _expect(
+            Input.is_action_pressed("move_right"),
+            "Mover o joystick para a direita deve ativar o comando de movimento correspondente."
+        )
+        joystick.call("_reset_stick")
+        joystick.call("_set_stick_position", Vector2(80.0, 0.0))
+        _expect(
+            Input.is_action_pressed("move_forward"),
+            "Mover o joystick para cima deve ativar o comando de avanço."
+        )
+        joystick.call("_reset_stick")
 
     controls.call("_press_action", &"jump")
     controls.call("_press_action", &"move_forward")
@@ -53,6 +69,8 @@ func _run_tests() -> void:
     )
 
     controls.call("_press_action", &"sprint")
+    if joystick != null:
+        joystick.call("_set_stick_position", Vector2(160.0, 80.0))
     controls.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
     _expect(
         not Input.is_action_pressed("move_forward")
