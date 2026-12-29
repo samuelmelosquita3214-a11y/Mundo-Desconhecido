@@ -27,8 +27,10 @@ func _run_tests() -> void:
     _expect(skeleton != null and skeleton.get_bone_count() >= 17, "A hierarquia deve conter os ossos do tronco, braços e pernas.")
     _expect(rig.has_node("Skeleton3D/LeftShoulder/LeftDeltoid"), "O ombro esquerdo deve conectar o tronco ao braço.")
     _expect(rig.has_node("Skeleton3D/RightShoulder/RightDeltoid"), "O ombro direito deve conectar o tronco ao braço.")
-    _expect(rig.has_node("Skeleton3D/LeftForearm/LeftHand"), "A mão esquerda deve existir para poses de contato.")
-    _expect(rig.has_node("Skeleton3D/RightForearm/RightHand"), "A mão direita deve existir para poses de contato.")
+    _expect(rig.has_node("Skeleton3D/LeftHand/LeftHandMesh"), "A mão esquerda deve existir para poses de contato.")
+    _expect(rig.has_node("Skeleton3D/RightHand/RightHandMesh"), "A mão direita deve existir para poses de contato.")
+    _expect(rig.has_node("Skeleton3D/LeftHandIK"), "A mão esquerda deve possuir solver de IK.")
+    _expect(rig.has_node("Skeleton3D/RightHandIK"), "A mão direita deve possuir solver de IK.")
     _expect(player != null, "O rig deve construir um AnimationPlayer.")
     var required_animations: Array[StringName] = [
         &"parkour/idle",
