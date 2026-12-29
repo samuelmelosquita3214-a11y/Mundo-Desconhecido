@@ -366,6 +366,8 @@ func _make_action_animation(animation_name: String) -> Animation:
     var left_arm: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]
     var right_arm: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]
     var forearm: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]
+    var left_shoulder: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]
+    var right_shoulder: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]
     var hip_height: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
     var loop_animation: bool = false
 
@@ -377,8 +379,8 @@ func _make_action_animation(animation_name: String) -> Animation:
             right_leg = [0.0, -0.18, -0.30, -0.12, 0.0]
             left_knee = [0.0, -0.72, -1.05, -0.66, 0.0]
             right_knee = [0.0, -0.30, -0.18, -0.42, 0.0]
-            left_arm = [0.0, -0.30, -0.42, -0.18, 0.0]
-            right_arm = [0.0, -0.20, -0.32, -0.12, 0.0]
+            left_arm = [0.0, 0.20, 0.32, 0.12, 0.0]
+            right_arm = [0.0, 0.20, 0.32, 0.12, 0.0]
             forearm = [0.0, -0.35, -0.42, -0.22, 0.0]
             hip_height = [Vector3.ZERO, Vector3(0.0, -0.10, 0.0), Vector3(0.0, -0.16, 0.0), Vector3(0.0, -0.12, 0.0), Vector3.ZERO]
         "jump":
@@ -388,7 +390,7 @@ func _make_action_animation(animation_name: String) -> Animation:
             right_leg = [0.0, 0.16, 0.30, 0.12, 0.0]
             left_knee = [0.0, -0.62, -0.88, -0.34, 0.0]
             right_knee = [0.0, -0.54, -0.78, -0.28, 0.0]
-            left_arm = [0.0, -0.62, -0.92, -0.34, 0.0]
+            left_arm = [0.0, 0.62, 0.92, 0.34, 0.0]
             right_arm = [0.0, 0.62, 0.92, 0.34, 0.0]
             forearm = [0.0, -0.48, -0.58, -0.28, 0.0]
             hip_height = [Vector3.ZERO, Vector3(0.0, -0.05, 0.0), Vector3(0.0, 0.08, 0.0), Vector3(0.0, 0.04, 0.0), Vector3.ZERO]
@@ -400,8 +402,10 @@ func _make_action_animation(animation_name: String) -> Animation:
             right_leg = [-0.08, -0.16, -0.08, 0.02, -0.08]
             left_knee = [-0.22, -0.34, -0.26, -0.18, -0.22]
             right_knee = [-0.18, -0.28, -0.22, -0.16, -0.18]
-            left_arm = [-0.48, -0.62, -0.52, -0.42, -0.48]
-            right_arm = [0.48, 0.62, 0.52, 0.42, 0.48]
+            left_arm = [-0.18, -0.24, -0.20, -0.14, -0.18]
+            right_arm = [0.18, 0.24, 0.20, 0.14, 0.18]
+            left_shoulder = [-0.42, -0.58, -0.62, -0.48, -0.42]
+            right_shoulder = [0.42, 0.58, 0.62, 0.48, 0.42]
             forearm = [-0.34, -0.42, -0.36, -0.30, -0.34]
         "vault":
             animation.length = 0.68
@@ -410,7 +414,7 @@ func _make_action_animation(animation_name: String) -> Animation:
             right_leg = [0.0, 0.12, -0.18, 0.30, 0.0]
             left_knee = [0.0, -0.62, -0.92, -0.30, 0.0]
             right_knee = [0.0, -0.48, -0.28, -0.72, 0.0]
-            left_arm = [0.0, -0.82, -1.02, -0.38, 0.0]
+            left_arm = [0.0, 0.82, 1.02, 0.38, 0.0]
             right_arm = [0.0, 0.82, 1.02, 0.38, 0.0]
             forearm = [0.0, -0.58, -0.70, -0.30, 0.0]
             hip_height = [Vector3.ZERO, Vector3(0.0, -0.06, 0.0), Vector3(0.0, 0.10, 0.0), Vector3(0.0, 0.02, 0.0), Vector3.ZERO]
@@ -421,7 +425,7 @@ func _make_action_animation(animation_name: String) -> Animation:
             right_leg = [0.0, 0.18, 0.36, 0.20, 0.0]
             left_knee = [0.0, -0.70, -1.02, -0.78, 0.0]
             right_knee = [0.0, -0.42, -0.62, -0.48, 0.0]
-            left_arm = [0.0, -1.02, -1.18, -0.62, 0.0]
+            left_arm = [0.0, 1.02, 1.18, 0.62, 0.0]
             right_arm = [0.0, 1.02, 1.18, 0.62, 0.0]
             forearm = [0.0, -0.72, -0.82, -0.42, 0.0]
             hip_height = [Vector3.ZERO, Vector3(0.0, -0.08, 0.0), Vector3(0.0, 0.12, 0.0), Vector3(0.0, 0.18, 0.0), Vector3.ZERO]
@@ -435,6 +439,8 @@ func _make_action_animation(animation_name: String) -> Animation:
             right_knee = [-0.18, -0.62, -0.72, -0.30, -0.18]
             left_arm = [-0.62, -0.28, 0.18, 0.58, -0.62]
             right_arm = [0.28, 0.62, 0.58, 0.18, 0.28]
+            left_shoulder = [-0.18, -0.30, -0.24, -0.12, -0.18]
+            right_shoulder = [0.18, 0.30, 0.24, 0.12, 0.18]
             forearm = [-0.52, -0.36, -0.30, -0.46, -0.52]
         "rail_run":
             animation.length = 0.82
@@ -446,6 +452,8 @@ func _make_action_animation(animation_name: String) -> Animation:
             right_knee = [-0.18, -0.42, -0.48, -0.22, -0.18]
             left_arm = [-0.72, -0.48, -0.28, -0.56, -0.72]
             right_arm = [0.72, 0.48, 0.28, 0.56, 0.72]
+            left_shoulder = [-0.24, -0.32, -0.28, -0.20, -0.24]
+            right_shoulder = [0.24, 0.32, 0.28, 0.20, 0.24]
             forearm = [-0.38, -0.30, -0.26, -0.34, -0.38]
         "landing":
             animation.length = 0.54
@@ -454,7 +462,7 @@ func _make_action_animation(animation_name: String) -> Animation:
             right_leg = [0.0, 0.22, 0.34, 0.10, 0.0]
             left_knee = [0.0, -0.72, -0.92, -0.42, 0.0]
             right_knee = [0.0, -0.68, -0.88, -0.38, 0.0]
-            left_arm = [0.0, -0.28, -0.36, -0.12, 0.0]
+            left_arm = [0.0, 0.28, 0.36, 0.12, 0.0]
             right_arm = [0.0, 0.28, 0.36, 0.12, 0.0]
             forearm = [0.0, -0.24, -0.30, -0.10, 0.0]
         _:
@@ -470,6 +478,8 @@ func _make_action_animation(animation_name: String) -> Animation:
     _add_rotation_track(animation, &"RightUpperArm", right_arm)
     _add_rotation_track(animation, &"LeftForearm", forearm)
     _add_rotation_track(animation, &"RightForearm", forearm)
+    _add_axis_rotation_track(animation, &"LeftShoulder", Vector3.FORWARD, left_shoulder)
+    _add_axis_rotation_track(animation, &"RightShoulder", Vector3.FORWARD, right_shoulder)
     _add_position_track(animation, &"Hips", hip_height)
     return animation
 
