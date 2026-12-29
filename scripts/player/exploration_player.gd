@@ -90,7 +90,6 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	var was_on_floor: bool = is_on_floor()
-	var impact_speed: float = velocity.y
 
 	_update_input_timers(delta)
 	_update_state_logic(delta)
