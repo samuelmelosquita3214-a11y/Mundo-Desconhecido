@@ -6,7 +6,9 @@ class_name ArticulatedCharacter
 @export var run_speed_threshold: float = 5.0
 @export var walk_swing: float = 0.48
 @export var run_swing: float = 0.72
-@export var joint_smoothing: float = 12.0
+@export var joint_smoothing: float = 15.0
+@export var stride_cycles_per_meter: float = 1.22
+@export var landing_response: float = 0.24
 @export var enable_finger_segments: bool = true
 
 @onready var _body: CharacterBody3D = get_parent() as CharacterBody3D
@@ -15,6 +17,7 @@ var _phase: float = 0.0
 var _idle_phase: float = 0.0
 var _was_on_floor: bool = true
 var _landing_time: float = 0.0
+var _last_landing_impact: float = 0.0
 var _base_chest_height: float = 0.25
 var _base_pelvis_height: float = -0.13
 var _skin_material: StandardMaterial3D
@@ -195,8 +198,9 @@ func _animate_character(delta: float) -> void:
     var on_floor: bool = _body.is_on_floor()
     var moving: bool = horizontal_speed > 0.15 and on_floor
     var running: bool = horizontal_speed > run_speed_threshold
-    var frequency: float = run_cycle_speed if running else walk_cycle_speed
-    var swing: float = run_swing if running else walk_swing
+    var frequency: float = maxf(0.0, horizontal_speed * stride_cycles_per_meter)
+    var speed_ratio: float = clampf(horizontal_speed / maxf(run_speed_threshold, 0.1), 0.0, 1.0)
+    var swing: float = lerpf(walk_swing, run_swing, speed_ratio)
     var left_leg: float = 0.0
     var right_leg: float = 0.0
     var left_arm: float = 0.0
@@ -211,9 +215,10 @@ func _animate_character(delta: float) -> void:
     var chest_bob: float = 0.0
     var pelvis_bob: float = 0.0
 
-    _idle_phase += delta * (2.0 if moving else 1.7)
-    if not _was_on_floor and on_floor:
-        _landing_time = 0.18
+    _idle_phase += delta * 1.7
+    if _body.landing_impact > _last_landing_impact:
+        _landing_time = landing_response
+    _last_landing_impact = _body.landing_impact
     _was_on_floor = on_floor
     _landing_time = maxf(0.0, _landing_time - delta)
 
@@ -248,14 +253,14 @@ func _animate_character(delta: float) -> void:
         pelvis_pitch = sin(_idle_phase * 0.5) * 0.006
         chest_bob = sin(_idle_phase) * 0.006
 
-    if _landing_time > 0.0:
-        var landing_strength: float = _landing_time / 0.18
-        chest_pitch += 0.12 * landing_strength
-        left_knee += 0.22 * landing_strength
-        right_knee += 0.22 * landing_strength
-        left_ankle -= 0.12 * landing_strength
-        right_ankle -= 0.12 * landing_strength
-        pelvis_bob -= 0.035 * landing_strength
+    if _body.landing_impact > 0.01:
+        var landing_strength: float = _body.landing_impact
+        chest_pitch += 0.16 * landing_strength
+        left_knee += 0.32 * landing_strength
+        right_knee += 0.32 * landing_strength
+        left_ankle -= 0.18 * landing_strength
+        right_ankle -= 0.18 * landing_strength
+        pelvis_bob -= 0.055 * landing_strength
 
     _chest.position.y = lerpf(_chest.position.y, _base_chest_height + chest_bob, _blend(delta))
     _pelvis.position.y = lerpf(_pelvis.position.y, _base_pelvis_height + pelvis_bob, _blend(delta))
@@ -274,6 +279,15 @@ func _animate_character(delta: float) -> void:
     _rotate_x(_pelvis, pelvis_pitch, delta)
     _rotate_x(_left_ankle, left_ankle, delta)
     _rotate_x(_right_ankle, right_ankle, delta)
+    var local_velocity: Vector3 = _body.global_basis.inverse() * _body.velocity
+    var lateral_lean: float = clampf(-local_velocity.x * 0.035, -0.16, 0.16)
+    _rotate_z(_chest, lateral_lean, delta)
+    _rotate_z(_pelvis, lateral_lean * -0.35, delta)
+
+func _rotate_z(node: Node3D, target_angle: float, delta: float) -> void:
+    if node == null:
+        return
+    node.rotation.z = lerpf(node.rotation.z, target_angle, _blend(delta))
 
 func _blend(delta: float) -> float:
     return 1.0 - exp(-joint_smoothing * delta)
