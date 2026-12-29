@@ -26,6 +26,7 @@ enum MovementState {
 @onready var visual: Node3D = get_node_or_null("Visual") as Node3D
 @onready var collision_shape: CollisionShape3D = get_node_or_null("CollisionShape3D") as CollisionShape3D
 @onready var traversal_detector: TraversalDetector = get_node_or_null("TraversalDetector") as TraversalDetector
+@onready var mobile_controls: MobileParkourControls = get_node_or_null("../MobileControls/Overlay") as MobileParkourControls
 
 var _state: MovementState = MovementState.IDLE
 var _coyote_remaining: float = 0.0
@@ -83,6 +84,52 @@ func _ready() -> void:
 				(_standing_shape as CapsuleShape3D).height * 0.58
 			)
 	_ensure_input_actions()
+	_connect_mobile_controls()
+
+
+func _connect_mobile_controls() -> void:
+	if mobile_controls == null:
+		push_warning("ExplorationPlayer: controles mobile não encontrados em ../MobileControls/Overlay.")
+		return
+	if not mobile_controls.action_button_changed.is_connected(_on_mobile_action_button_changed):
+		mobile_controls.action_button_changed.connect(_on_mobile_action_button_changed)
+	if not mobile_controls.movement_vector_changed.is_connected(_on_mobile_movement_vector_changed):
+		mobile_controls.movement_vector_changed.connect(_on_mobile_movement_vector_changed)
+	if not mobile_controls.control_feedback.is_connected(_on_mobile_control_feedback):
+		mobile_controls.control_feedback.connect(_on_mobile_control_feedback)
+	print("ExplorationPlayer: controles touchscreen conectados.")
+
+
+func _on_mobile_action_button_changed(action: StringName, pressed: bool) -> void:
+	if not InputMap.has_action(action):
+		push_warning("ExplorationPlayer: ação mobile inexistente no InputMap: %s" % action)
+		return
+	if pressed:
+		Input.action_press(action)
+	else:
+		Input.action_release(action)
+	print("Mobile input: %s %s" % [action, "pressionado" if pressed else "liberado"])
+
+
+func _on_mobile_movement_vector_changed(direction: Vector2) -> void:
+	_set_mobile_axis(&"move_left", maxf(-direction.x, 0.0))
+	_set_mobile_axis(&"move_right", maxf(direction.x, 0.0))
+	_set_mobile_axis(&"move_forward", maxf(-direction.y, 0.0))
+	_set_mobile_axis(&"move_back", maxf(direction.y, 0.0))
+
+
+func _set_mobile_axis(action: StringName, strength: float) -> void:
+	if not InputMap.has_action(action):
+		push_warning("ExplorationPlayer: eixo mobile não registrado: %s" % action)
+		return
+	if strength > 0.08:
+		Input.action_press(action, strength)
+	else:
+		Input.action_release(action)
+
+
+func _on_mobile_control_feedback(message: String) -> void:
+	print("[CONTROLE] %s" % message)
 
 
 func _unhandled_input(event: InputEvent) -> void:
