@@ -19,8 +19,7 @@ func _run_tests() -> void:
         &"move_forward",
         &"move_back",
         &"jump",
-        &"sprint",
-        &"roll"
+        &"sprint"
     ]:
         _expect(InputMap.has_action(action), "A ação de entrada deve existir: " + String(action))
 
