@@ -9,7 +9,7 @@ signal interaction_completed(target: WorldInteractable)
 @export_range(0.04, 0.3, 0.02) var scan_interval: float = 0.10
 
 @onready var view_camera: Camera3D = get_parent() as Camera3D
-@onready var actor: Node3D = get_node_or_null("../..") as Node3D
+@onready var actor: Node3D = get_node_or_null("../../..") as Node3D
 
 var _current_target: WorldInteractable
 var _scan_remaining: float = 0.0
