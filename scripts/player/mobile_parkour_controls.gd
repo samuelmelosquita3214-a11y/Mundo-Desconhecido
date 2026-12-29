@@ -15,6 +15,7 @@ var _button_touches: Dictionary[int, StringName] = {}
 var _button_centers: Dictionary[StringName, Vector2] = {}
 var _font: Font
 var _player: Node3D
+var _debug_refresh: float = 0.0
 
 
 func _notification(what: int) -> void:
@@ -37,6 +38,14 @@ func _ready() -> void:
 	_update_button_layout()
 	get_viewport().size_changed.connect(_update_button_layout)
 	queue_redraw()
+
+
+func _process(delta: float) -> void:
+	_debug_refresh += delta
+	if _debug_refresh >= 0.25:
+		_debug_refresh = 0.0
+		if OS.has_feature("mobile"):
+			queue_redraw()
 
 
 func _update_button_layout() -> void:
