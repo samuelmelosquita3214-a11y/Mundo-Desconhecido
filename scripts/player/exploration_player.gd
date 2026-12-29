@@ -179,7 +179,7 @@ func _physics_process(delta: float) -> void:
     move_and_slide()
 
     if not was_on_floor and is_on_floor():
-        _landing_remaining = 0.16
+        _landing_remaining = movement_config.landing_recovery_duration
         _set_state(MovementState.LANDING)
         _restore_standing_collision()
     elif was_on_floor and not is_on_floor() and velocity.y <= 0.0:
