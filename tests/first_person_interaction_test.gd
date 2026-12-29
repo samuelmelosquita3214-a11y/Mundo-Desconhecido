@@ -1,0 +1,89 @@
+extends SceneTree
+
+var _failures: int = 0
+
+
+func _initialize() -> void:
+    call_deferred("_run_tests")
+
+
+func _run_tests() -> void:
+    var main_scene: PackedScene = load("res://scenes/main.tscn") as PackedScene
+    _expect(main_scene != null, "A cena principal deve carregar.")
+    if main_scene == null:
+        quit(1)
+        return
+
+    var main: Node3D = main_scene.instantiate() as Node3D
+    root.add_child(main)
+    await physics_frame
+
+    var player: ExplorationPlayer = main.get_node_or_null("Player") as ExplorationPlayer
+    _expect(player != null, "O controlador do jogador deve existir.")
+    if player == null:
+        quit(1)
+        return
+
+    var camera: Camera3D = player.get_node_or_null("CameraPivot/Camera3D") as Camera3D
+    _expect(camera != null and camera.current, "A câmera deve estar ativa diretamente no pivô de primeira pessoa.")
+    _expect(
+        player.get_node_or_null("CameraPivot/SpringArm3D") == null,
+        "A câmera não deve depender de SpringArm de terceira pessoa."
+    )
+    _expect(
+        player.get_node_or_null("Visual") == null,
+        "O rig esquelético de terceira pessoa não deve ser instanciado na cena principal."
+    )
+    if camera != null:
+        _expect(
+            camera.global_position.y > 1.45 and camera.global_position.y < 1.8,
+            "A câmera deve ficar na altura aproximada dos olhos do personagem."
+        )
+
+    _expect(InputMap.has_action("jump"), "A ação de pulo deve estar registrada.")
+    _expect(InputMap.has_action("slide"), "A ação de slide deve estar registrada.")
+
+    var detector: TraversalDetector = player.get_node_or_null("TraversalDetector") as TraversalDetector
+    _expect(detector != null, "O detector de travessia deve existir.")
+    if detector != null:
+        var climbable_parent: Node3D = Node3D.new()
+        climbable_parent.add_to_group("parkour_climbable")
+        var collision_child: Node3D = Node3D.new()
+        collision_child.name = "CollisionOwner"
+        climbable_parent.add_child(collision_child)
+        root.add_child(climbable_parent)
+        _expect(
+            String(detector.call("_get_parkour_profile", collision_child)) == "climbable",
+            "O perfil escalável deve ser herdado pelo nó de colisão filho."
+        )
+
+        var slide_object: Node3D = Node3D.new()
+        slide_object.add_to_group("parkour_slide")
+        root.add_child(slide_object)
+        _expect(
+            String(detector.call("_get_parkour_profile", slide_object)) == "slide",
+            "O perfil de passagem baixa deve ser reconhecido pelo grupo."
+        )
+
+        var custom_object: Node3D = Node3D.new()
+        custom_object.set_meta("parkour_type", "vaultable")
+        root.add_child(custom_object)
+        _expect(
+            String(detector.call("_get_parkour_profile", custom_object)) == "vaultable",
+            "O perfil de parkour também deve aceitar metadados."
+        )
+
+    main.queue_free()
+    await process_frame
+    if _failures == 0:
+        print("FIRST PERSON INTERACTION TESTS: PASS")
+        quit(0)
+    else:
+        push_error("FIRST PERSON INTERACTION TESTS: %d falha(s)." % _failures)
+        quit(1)
+
+
+func _expect(condition: bool, message: String) -> void:
+    if not condition:
+        _failures += 1
+        push_error(message)
