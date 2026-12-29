@@ -1,80 +1,66 @@
 extends Node3D
 class_name ParkourTestSandbox
 
-const FLOOR_Y: float = 24.5
-const PLAYER_SPAWN: Vector3 = Vector3(0.0, FLOOR_Y + 0.95, 5.0)
+const FLOOR_Y: float = 0.0
+const PLAYER_SPAWN: Vector3 = Vector3(0.0, FLOOR_Y + 0.95, 2.5)
+const ARENA_SIZE: Vector3 = Vector3(24.0, 1.0, 34.0)
+const ARENA_CENTER: Vector3 = Vector3(0.0, FLOOR_Y - 0.5, -13.0)
 
 @onready var _player: ExplorationPlayer = get_parent().get_node_or_null("Player") as ExplorationPlayer
 
 
 func _ready() -> void:
     _build_test_platform()
+    _build_boundaries()
     _build_vault_obstacle()
     _build_mantle_platform()
     _build_wall_run_lane()
     _build_rail()
+    _build_slide_lane()
+    _build_jump_lane()
     if _player != null:
         _player.set_test_spawn(PLAYER_SPAWN)
 
 
 func _build_test_platform() -> void:
-    _create_box(
-        "TestFloor",
-        Vector3(0.0, FLOOR_Y - 0.5, -11.0),
-        Vector3(54.0, 1.0, 52.0),
-        Color(0.24, 0.30, 0.27),
-        true
-    )
-    _create_label("SANDBOX DE PARKOUR", Vector3(0.0, FLOOR_Y + 0.15, 10.0))
+    _create_box("TestFloor", ARENA_CENTER, ARENA_SIZE, Color(0.24, 0.30, 0.27), true)
+    _create_label("ARENA DE TESTE  |  24 x 34 m", Vector3(0.0, FLOOR_Y + 0.12, 3.45))
+
+
+func _build_boundaries() -> void:
+    var boundary_color: Color = Color(0.16, 0.20, 0.22)
+    _create_box("NorthBoundary", Vector3(0.0, 0.55, 3.72), Vector3(24.0, 1.1, 0.45), boundary_color, true)
+    _create_box("SouthBoundary", Vector3(0.0, 0.55, -29.72), Vector3(24.0, 1.1, 0.45), boundary_color, true)
+    _create_box("WestBoundary", Vector3(-11.72, 0.55, -13.0), Vector3(0.45, 1.1, 33.0), boundary_color, true)
+    _create_box("EastBoundary", Vector3(11.72, 0.55, -13.0), Vector3(0.45, 1.1, 33.0), boundary_color, true)
 
 
 func _build_vault_obstacle() -> void:
-    # Base alinhada ao topo do piso (FLOOR_Y); altura útil de 0,96 m.
-    _create_box(
-        "VaultObstacle",
-        Vector3(0.0, FLOOR_Y + 0.48, -5.0),
-        Vector3(3.2, 0.96, 0.65),
-        Color(0.78, 0.52, 0.22),
-        true
-    )
-    _create_label("VAULT  |  AÇÃO (E)", Vector3(0.0, FLOOR_Y + 1.55, -5.0))
+    _create_box("VaultObstacle", Vector3(0.0, FLOOR_Y + 0.48, -3.5), Vector3(3.2, 0.96, 0.65), Color(0.78, 0.52, 0.22), true)
+    _create_label("VAULT  |  AÇÃO (E)", Vector3(0.0, FLOOR_Y + 1.55, -3.5))
 
 
 func _build_mantle_platform() -> void:
-    # Plataforma de 1,8 m de altura, apoiada no piso e profunda o bastante
-    # para o detector encontrar uma superfície de aterrissagem no topo.
-    _create_box(
-        "MantlePlatform",
-        Vector3(0.0, FLOOR_Y + 0.9, -12.0),
-        Vector3(4.0, 1.8, 4.5),
-        Color(0.30, 0.53, 0.72),
-        true
-    )
-    _create_label("MANTLE  |  AÇÃO (E)", Vector3(0.0, FLOOR_Y + 2.05, -12.0))
+    _create_box("MantlePlatform", Vector3(0.0, FLOOR_Y + 0.9, -8.5), Vector3(4.0, 1.8, 3.2), Color(0.30, 0.53, 0.72), true)
+    _create_label("MANTLE  |  AÇÃO (E)", Vector3(0.0, FLOOR_Y + 2.05, -8.5))
 
 
 func _build_wall_run_lane() -> void:
-    _create_box(
-        "WallRunWall",
-        Vector3(1.05, FLOOR_Y + 1.8, -22.0),
-        Vector3(0.45, 3.6, 10.0),
-        Color(0.52, 0.34, 0.62),
-        true
-    )
-    _create_label("WALL RUN  |  SALTE + SPRINT", Vector3(0.0, FLOOR_Y + 2.8, -22.0))
+    _create_box("WallRunWall", Vector3(1.05, FLOOR_Y + 1.8, -15.5), Vector3(0.45, 3.6, 6.0), Color(0.52, 0.34, 0.62), true)
+    _create_label("WALL RUN  |  SALTE + CORRA", Vector3(0.0, FLOOR_Y + 2.8, -15.5))
 
 
 func _build_rail() -> void:
     var rail_area: Area3D = Area3D.new()
     rail_area.name = "ParkourRail"
-    rail_area.position = Vector3(0.0, FLOOR_Y + 1.6, -32.0)
+    rail_area.position = Vector3(0.0, FLOOR_Y + 1.6, -23.5)
     rail_area.collision_layer = 1
     rail_area.collision_mask = 0
     rail_area.add_to_group("parkour_rail")
 
     var rail_collision: CollisionShape3D = CollisionShape3D.new()
     var rail_shape: BoxShape3D = BoxShape3D.new()
-    rail_shape.size = Vector3(0.45, 0.55, 8.0)
+    rail_shape.size = Vector3(0.45, 0.55, 5.0)
     rail_collision.shape = rail_shape
     rail_area.add_child(rail_collision)
     add_child(rail_area)
@@ -86,10 +72,25 @@ func _build_rail() -> void:
     rail_visual.mesh = rail_mesh
     var rail_material: StandardMaterial3D = StandardMaterial3D.new()
     rail_material.albedo_color = Color(0.92, 0.72, 0.24)
-    rail_material.metallic = 0.35
+    rail_material.metallic = 0.25
     rail_visual.material_override = rail_material
     rail_area.add_child(rail_visual)
-    _create_label("RAIL RUN  |  AÇÃO (E)", Vector3(0.0, FLOOR_Y + 2.7, -32.0))
+    _create_label("RAIL RUN  |  AÇÃO (E)", Vector3(0.0, FLOOR_Y + 2.7, -23.5))
+
+
+func _build_slide_lane() -> void:
+    var lane_x: float = -7.0
+    _create_box("SlideGateLeft", Vector3(lane_x - 0.95, 0.65, -5.0), Vector3(0.3, 1.3, 0.35), Color(0.30, 0.55, 0.46), true)
+    _create_box("SlideGateRight", Vector3(lane_x + 0.95, 0.65, -5.0), Vector3(0.3, 1.3, 0.35), Color(0.30, 0.55, 0.46), true)
+    _create_box("SlideGateTop", Vector3(lane_x, 1.28, -5.0), Vector3(2.2, 0.22, 0.45), Color(0.38, 0.68, 0.54), true)
+    _create_label("SLIDE", Vector3(lane_x, 1.8, -5.0))
+
+
+func _build_jump_lane() -> void:
+    _create_box("JumpStepOne", Vector3(7.0, 0.28, -4.5), Vector3(2.4, 0.56, 2.2), Color(0.62, 0.48, 0.30), true)
+    _create_box("JumpStepTwo", Vector3(7.0, 0.48, -9.0), Vector3(2.4, 0.96, 2.2), Color(0.68, 0.54, 0.34), true)
+    _create_box("JumpStepThree", Vector3(7.0, 0.36, -13.5), Vector3(2.4, 0.72, 2.2), Color(0.74, 0.60, 0.38), true)
+    _create_label("SALTO  |  PLATAFORMAS", Vector3(7.0, 1.55, -9.0))
 
 
 func _create_box(
@@ -117,6 +118,8 @@ func _create_box(
     if with_collision:
         var body: StaticBody3D = StaticBody3D.new()
         body.name = "CollisionBody"
+        body.collision_layer = 1
+        body.collision_mask = 1
         var collision: CollisionShape3D = CollisionShape3D.new()
         var shape: BoxShape3D = BoxShape3D.new()
         shape.size = box_size
@@ -129,7 +132,7 @@ func _create_label(label_text: String, label_position: Vector3) -> void:
     var label: Label3D = Label3D.new()
     label.text = label_text
     label.position = label_position
-    label.font_size = 30
-    label.outline_size = 6
+    label.font_size = 28
+    label.outline_size = 5
     label.modulate = Color(1.0, 0.94, 0.72)
     add_child(label)
