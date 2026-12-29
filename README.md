@@ -6,6 +6,7 @@ Projeto 3D de exploração com movimentação e parkour contextual, desenvolvido
 
 ### PC
 - **WASD:** movimentar.
+- **Alt:** caminhar; **Shift:** sprint.
 - **Mouse:** controlar a câmera.
 - **Shift:** correr.
 - **Ctrl:** slide.
@@ -14,6 +15,7 @@ Projeto 3D de exploração com movimentação e parkour contextual, desenvolvido
 
 ### Touchscreen
 - **Analógico virtual esquerdo:** movimentação.
+- Inclinação leve do analógico: caminhada; inclinação maior: corrida; **CORRER:** sprint.
 - **CORRER:** aceleração gradual enquanto pressionado.
 - **SLIDE:** deslizar e conservar embalo.
 - **Arrastar no lado direito:** controlar a câmera.
