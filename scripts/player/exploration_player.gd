@@ -153,7 +153,7 @@ func _update_state_logic(_delta: float) -> void:
 
 	if Input.is_action_just_pressed("parkour") and traversal_detector != null:
 		var direction: Vector3 = _get_movement_direction()
-		var obstacle_type: TraversalDetector.ObstacleType = (
+		var obstacle_type: int = (
 			traversal_detector.classify_forward(direction)
 		)
 		if obstacle_type == TraversalDetector.ObstacleType.MANTLE:
@@ -260,14 +260,6 @@ func _apply_horizontal_physics(delta: float) -> void:
 			Vector3.ZERO,
 			movement_config.ground_friction * delta
 		)
-
-	if is_on_floor() and get_floor_normal().dot(Vector3.UP) > 0.5:
-		var floor_normal: Vector3 = get_floor_normal()
-		if direction.length_squared() > 0.001:
-			var slope_direction: Vector3 = direction.slide(floor_normal).normalized()
-			if slope_direction.length_squared() > 0.001:
-				var along_slope_speed: float = horizontal.dot(slope_direction)
-				horizontal += slope_direction * maxf(along_slope_speed, 0.0) * 0.12
 
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
