@@ -101,11 +101,11 @@ func _build_skeleton() -> void:
     _add_bone(&"RightUpperArm", _bone(&"RightShoulder"), Vector3(0.12, -0.04, 0.0))
     _add_bone(&"RightForearm", _bone(&"RightUpperArm"), Vector3(0.02, -0.30, 0.0))
     _add_bone(&"LeftUpperLeg", _bone(&"Hips"), Vector3(-0.12, -0.06, 0.0))
-    _add_bone(&"LeftLowerLeg", _bone(&"LeftUpperLeg"), Vector3(0.0, -0.38, 0.0))
-    _add_bone(&"LeftFoot", _bone(&"LeftLowerLeg"), Vector3(0.0, -0.34, -0.02))
+    _add_bone(&"LeftLowerLeg", _bone(&"LeftUpperLeg"), Vector3(0.0, -0.42, 0.0))
+    _add_bone(&"LeftFoot", _bone(&"LeftLowerLeg"), Vector3(0.0, -0.12, -0.02))
     _add_bone(&"RightUpperLeg", _bone(&"Hips"), Vector3(0.12, -0.06, 0.0))
-    _add_bone(&"RightLowerLeg", _bone(&"RightUpperLeg"), Vector3(0.0, -0.38, 0.0))
-    _add_bone(&"RightFoot", _bone(&"RightLowerLeg"), Vector3(0.0, -0.34, -0.02))
+    _add_bone(&"RightLowerLeg", _bone(&"RightUpperLeg"), Vector3(0.0, -0.42, 0.0))
+    _add_bone(&"RightFoot", _bone(&"RightLowerLeg"), Vector3(0.0, -0.12, -0.02))
 
     _attach_capsule(&"Hips", "Pelvis", Vector3(0.0, 0.0, 0.0), 0.22, 0.30, Color(0.12, 0.25, 0.36))
     _attach_capsule(&"Spine", "Abdomen", Vector3(0.0, 0.10, 0.0), 0.16, 0.30, Color(0.12, 0.25, 0.36))
@@ -359,6 +359,7 @@ func _make_leg_solver(
     solver.root_bone = String(root_bone)
     solver.tip_bone = String(tip_bone)
     solver.magnet = pole
+    solver.use_magnet = true
     solver.max_iterations = 8
     solver.min_distance = 0.01
     _skeleton.add_child(solver)
