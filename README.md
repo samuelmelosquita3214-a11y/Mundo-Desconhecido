@@ -87,8 +87,8 @@ Os sistemas de mundo procedural permanecem no projeto, mas não são instanciado
 - A mira só seleciona o primeiro objeto atingido; paredes e outros obstáculos bloqueiam a interação.
 - Uma interação concluída aciona uma animação curta de alcance da mão direita no viewmodel, com movimento de apoio da mão esquerda.
 - O prompt contextual aparece na HUD e o jogador pode usar E no PC ou USAR no touchscreen.
-- A arena inclui interruptor, porta e terminal de ativação para validar os três comportamentos.
-- Os testes automatizados verificam seleção, alcance, bloqueio por obstáculos, alternância, abertura/fechamento e ativação única.
+- A arena inclui interruptor, porta, caixa transportável e terminal de ativação para validar alternância, abertura/fechamento, pegar/soltar e ativação única.
+- Os testes automatizados verificam seleção, alcance, bloqueio por obstáculos, alternância, abertura/fechamento, ativação única, transporte e restauração de colisão.
 
 ## Validação automatizada
 O workflow do GitHub Actions executa importação/análise dos recursos, smoke test do mundo procedural, testes de colisão e transições do parkour, testes da arena e do rig, testes de controles touchscreen/multitouch, consistência física em 30/60/120 Hz e inicialização breve da cena principal.
