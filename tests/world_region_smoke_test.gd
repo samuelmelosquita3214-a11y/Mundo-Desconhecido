@@ -191,8 +191,47 @@ func _run_tests() -> void:
                 if persistent_label != null:
                     _expect(persistent_label.visible, "O gerenciador deve restaurar o estado de descoberta.")
 
+    var player_script: Script = load("res://scripts/player/exploration_player.gd") as Script
+    var config_script: Script = load("res://scripts/player/player_movement_config.gd") as Script
+    var detector_script: Script = load("res://scripts/player/traversal_detector.gd") as Script
+    _expect(player_script != null, "O controlador de movimentação deve carregar.")
+    _expect(config_script != null, "A configuração de movimentação deve carregar.")
+    _expect(detector_script != null, "O detector de obstáculos deve carregar.")
+
+    if player_script != null and config_script != null and detector_script != null:
+        var parkour_player := CharacterBody3D.new()
+        parkour_player.name = "ParkourPlayerSmokeTest"
+        parkour_player.set_script(player_script)
+        var player_collision := CollisionShape3D.new()
+        var player_capsule := CapsuleShape3D.new()
+        player_capsule.radius = 0.42
+        player_capsule.height = 1.8
+        player_collision.shape = player_capsule
+        parkour_player.add_child(player_collision)
+        var player_visual := Node3D.new()
+        player_visual.name = "Visual"
+        parkour_player.add_child(player_visual)
+        var detector_node := Node3D.new()
+        detector_node.name = "TraversalDetector"
+        detector_node.set_script(detector_script)
+        parkour_player.add_child(detector_node)
+        root.add_child(parkour_player)
+        await process_frame
+
+        _expect(parkour_player.get("movement_config") != null, "O controlador deve criar a configuração padrão.")
+        _expect(InputMap.has_action("sprint"), "A ação sprint deve ser registrada.")
+        _expect(InputMap.has_action("slide"), "A ação slide deve ser registrada.")
+        _expect(InputMap.has_action("parkour"), "A ação parkour deve ser registrada.")
+        var movement_config: Resource = parkour_player.get("movement_config") as Resource
+        if movement_config != null:
+            _expect(
+                float(movement_config.get("coyote_time")) > 0.0,
+                "Coyote Time deve possuir uma janela positiva."
+            )
+        parkour_player.queue_free()
+
     if _failures == 0:
-        print("WORLD REGION TESTS: PASS")
+        print("WORLD AND PARKOUR TESTS: PASS")
         quit(0)
     else:
         push_error("WORLD REGION TESTS: %d falha(s)." % _failures)
