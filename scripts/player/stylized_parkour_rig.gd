@@ -51,7 +51,7 @@ func update_animation(
     elif on_floor:
         bob = sin(_animation_clock * 2.0) * 0.012
 
-    var torso_pitch: float = 0.06 * movement_weight
+    var torso_pitch: float = -0.06 * movement_weight
     var arm_spread: float = 0.0
     var knee_fold: float = 0.0
     var crouch: float = 0.0
@@ -61,7 +61,7 @@ func update_animation(
 
     match state:
         &"sprint":
-            torso_pitch = 0.22
+            torso_pitch = -0.22
         &"jump", &"coyote_jump":
             arm_spread = 0.32
             knee_fold = 0.72
@@ -72,7 +72,7 @@ func update_animation(
             torso_pitch = 0.10
         &"slide":
             crouch = 0.48
-            torso_pitch = 0.72
+            torso_pitch = -0.72
             knee_fold = 0.95
         &"vault", &"mantle":
             torso_pitch = -0.38
@@ -89,31 +89,73 @@ func update_animation(
             knee_fold = 0.25
         &"landing":
             crouch = 0.24
-            torso_pitch = 0.28
+            torso_pitch = -0.28
             knee_fold = 0.58
         _:
             pass
 
-    _hips.position.y = -0.12 + bob - crouch * 0.22
-    _hips.rotation.y = hip_counter
-    _hips.rotation.z = body_roll
-    _torso.rotation.x = torso_pitch
-    _torso.rotation.y = torso_counter
-    _torso.rotation.z = -body_roll * 0.55
+    var pose_alpha: float = 1.0 - exp(-12.0 * maxf(delta, 0.0))
+    var target_hips_y: float = -0.12 + bob - crouch * 0.22
+    _hips.position.y = lerpf(_hips.position.y, target_hips_y, pose_alpha)
+    _smooth_node_rotation(_hips, Vector3(0.0, hip_counter, body_roll), pose_alpha)
+    _smooth_node_rotation(
+        _torso,
+        Vector3(torso_pitch, torso_counter, -body_roll * 0.55),
+        pose_alpha
+    )
 
     var left_leg_swing: float = gait * leg_swing_amount
     var right_leg_swing: float = opposite_gait * leg_swing_amount
-    _left_thigh.rotation.x = left_leg_swing - crouch * 0.28
-    _right_thigh.rotation.x = right_leg_swing - crouch * 0.28
-    _left_knee.rotation.x = 0.08 + maxf(0.0, -gait) * 0.82 + knee_fold
-    _right_knee.rotation.x = 0.08 + maxf(0.0, -opposite_gait) * 0.82 + knee_fold
+    _smooth_node_rotation(
+        _left_thigh,
+        Vector3(left_leg_swing - crouch * 0.28, 0.0, 0.0),
+        pose_alpha
+    )
+    _smooth_node_rotation(
+        _right_thigh,
+        Vector3(right_leg_swing - crouch * 0.28, 0.0, 0.0),
+        pose_alpha
+    )
 
-    _left_shoulder.rotation.x = -opposite_gait * arm_swing_amount - arm_spread
-    _right_shoulder.rotation.x = -gait * arm_swing_amount - arm_spread
-    _left_shoulder.rotation.z = 0.06 + arm_spread * 0.55
-    _right_shoulder.rotation.z = -0.06 - arm_spread * 0.55
-    _left_elbow.rotation.x = -0.16 - maxf(0.0, gait) * 0.42 - arm_spread * 0.35
-    _right_elbow.rotation.x = -0.16 - maxf(0.0, opposite_gait) * 0.42 - arm_spread * 0.35
+    # O personagem olha para -Z; flexão negativa em X dobra o joelho para a frente.
+    var left_knee_flex: float = clampf(
+        0.08 + maxf(0.0, -gait) * 0.82 + knee_fold,
+        0.0,
+        deg_to_rad(135.0)
+    )
+    var right_knee_flex: float = clampf(
+        0.08 + maxf(0.0, -opposite_gait) * 0.82 + knee_fold,
+        0.0,
+        deg_to_rad(135.0)
+    )
+    _smooth_node_rotation(_left_knee, Vector3(-left_knee_flex, 0.0, 0.0), pose_alpha)
+    _smooth_node_rotation(_right_knee, Vector3(-right_knee_flex, 0.0, 0.0), pose_alpha)
+
+    _smooth_node_rotation(
+        _left_shoulder,
+        Vector3(-opposite_gait * arm_swing_amount - arm_spread, 0.0, 0.06 + arm_spread * 0.55),
+        pose_alpha
+    )
+    _smooth_node_rotation(
+        _right_shoulder,
+        Vector3(-gait * arm_swing_amount - arm_spread, 0.0, -0.06 - arm_spread * 0.55),
+        pose_alpha
+    )
+    _smooth_node_rotation(
+        _left_elbow,
+        Vector3(-0.16 - maxf(0.0, gait) * 0.42 - arm_spread * 0.35, 0.0, 0.0),
+        pose_alpha
+    )
+    _smooth_node_rotation(
+        _right_elbow,
+        Vector3(-0.16 - maxf(0.0, opposite_gait) * 0.42 - arm_spread * 0.35, 0.0, 0.0),
+        pose_alpha
+    )
+
+
+func _smooth_node_rotation(node: Node3D, target_euler: Vector3, weight: float) -> void:
+    var target_rotation: Quaternion = Basis.from_euler(target_euler).get_rotation_quaternion()
+    node.quaternion = node.quaternion.slerp(target_rotation, weight).normalized()
 
 
 func _build_rig() -> void:
