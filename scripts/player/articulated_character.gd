@@ -12,6 +12,11 @@ class_name ArticulatedCharacter
 @onready var _body: CharacterBody3D = get_parent() as CharacterBody3D
 
 var _phase: float = 0.0
+var _idle_phase: float = 0.0
+var _was_on_floor: bool = true
+var _landing_time: float = 0.0
+var _base_chest_height: float = 0.25
+var _base_pelvis_height: float = -0.13
 var _skin_material: StandardMaterial3D
 var _hair_material: StandardMaterial3D
 var _cloth_material: StandardMaterial3D
@@ -20,6 +25,8 @@ var _accent_material: StandardMaterial3D
 var _shoe_material: StandardMaterial3D
 
 var _chest: Node3D
+var _abdomen: Node3D
+var _pelvis: Node3D
 var _head: Node3D
 var _left_shoulder: Node3D
 var _right_shoulder: Node3D
@@ -58,15 +65,15 @@ func _make_material(color: Color) -> StandardMaterial3D:
     return material
 
 func _build_character() -> void:
-    _chest = _make_pivot(self, "ChestPivot", Vector3(0.0, 0.25, 0.0))
+    _chest = _make_pivot(self, "ChestPivot", Vector3(0.0, _base_chest_height, 0.0))
     _add_box(_chest, "Chest", Vector3.ZERO, Vector3(0.42, 0.42, 0.23), _cloth_material)
     _add_box(_chest, "ChestStripe", Vector3(0.0, -0.04, -0.121), Vector3(0.34, 0.055, 0.018), _accent_material)
 
-    var abdomen: Node3D = _make_pivot(_chest, "AbdomenPivot", Vector3(0.0, -0.25, 0.0))
-    _add_box(abdomen, "Abdomen", Vector3(0.0, -0.015, 0.0), Vector3(0.31, 0.22, 0.19), _dark_material)
+    _abdomen = _make_pivot(_chest, "AbdomenPivot", Vector3(0.0, -0.25, 0.0))
+    _add_box(_abdomen, "Abdomen", Vector3(0.0, -0.015, 0.0), Vector3(0.31, 0.22, 0.19), _dark_material)
 
-    var pelvis: Node3D = _make_pivot(abdomen, "PelvisPivot", Vector3(0.0, -0.13, 0.0))
-    _add_box(pelvis, "Pelvis", Vector3(0.0, -0.015, 0.0), Vector3(0.34, 0.19, 0.22), _cloth_material)
+    _pelvis = _make_pivot(_abdomen, "PelvisPivot", Vector3(0.0, _base_pelvis_height, 0.0))
+    _add_box(_pelvis, "Pelvis", Vector3(0.0, -0.015, 0.0), Vector3(0.34, 0.19, 0.22), _cloth_material)
 
     var neck: Node3D = _make_pivot(_chest, "NeckPivot", Vector3(0.0, 0.23, 0.0))
     _add_capsule(neck, "Neck", Vector3(0.0, 0.055, 0.0), 0.075, 0.15, _skin_material)
@@ -185,52 +192,94 @@ func _add_sphere(parent: Node3D, node_name: String, local_position: Vector3, rad
 
 func _animate_character(delta: float) -> void:
     var horizontal_speed: float = Vector2(_body.velocity.x, _body.velocity.z).length()
-    var moving: bool = horizontal_speed > 0.15 and _body.is_on_floor()
+    var on_floor: bool = _body.is_on_floor()
+    var moving: bool = horizontal_speed > 0.15 and on_floor
     var running: bool = horizontal_speed > run_speed_threshold
     var frequency: float = run_cycle_speed if running else walk_cycle_speed
     var swing: float = run_swing if running else walk_swing
-    var target_chest: Vector3 = Vector3.ZERO
-    var target_head: Vector3 = Vector3.ZERO
     var left_leg: float = 0.0
     var right_leg: float = 0.0
     var left_arm: float = 0.0
     var right_arm: float = 0.0
     var left_knee: float = 0.0
     var right_knee: float = 0.0
+    var left_ankle: float = 0.0
+    var right_ankle: float = 0.0
+    var chest_pitch: float = 0.0
+    var pelvis_pitch: float = 0.0
+    var elbow_bend: float = 0.12
+    var chest_bob: float = 0.0
+    var pelvis_bob: float = 0.0
+
+    _idle_phase += delta * (2.0 if moving else 1.7)
+    if not _was_on_floor and on_floor:
+        _landing_time = 0.18
+    _was_on_floor = on_floor
+    _landing_time = maxf(0.0, _landing_time - delta)
 
     if moving:
         _phase += delta * frequency
-        left_leg = sin(_phase) * swing
-        right_leg = sin(_phase + PI) * swing
-        left_arm = sin(_phase + PI) * swing * 0.82
-        right_arm = sin(_phase) * swing * 0.82
-        left_knee = maxf(0.0, sin(_phase + PI)) * 0.72
-        right_knee = maxf(0.0, sin(_phase)) * 0.72
-        target_chest.x = 0.035
-    elif not _body.is_on_floor():
-        target_chest.x = -0.12 if _body.velocity.y > 0.0 else 0.18
-        left_arm = -0.28
-        right_arm = -0.28
-        left_knee = 0.22
-        right_knee = 0.22
+        var stride: float = sin(_phase)
+        var opposite_stride: float = sin(_phase + PI)
+        left_leg = stride * swing
+        right_leg = opposite_stride * swing
+        left_arm = opposite_stride * swing * 0.78
+        right_arm = stride * swing * 0.78
+        left_knee = maxf(0.0, opposite_stride) * (0.58 if running else 0.38)
+        right_knee = maxf(0.0, stride) * (0.58 if running else 0.38)
+        left_ankle = -left_leg * 0.28 - left_knee * 0.18
+        right_ankle = -right_leg * 0.28 - right_knee * 0.18
+        chest_pitch = 0.035 if not running else 0.075
+        pelvis_pitch = -chest_pitch * 0.35
+        chest_bob = absf(sin(_phase * 2.0)) * (0.025 if running else 0.012)
+        pelvis_bob = absf(sin(_phase * 2.0)) * 0.018
+        elbow_bend = 0.28 if running else 0.18
+    elif not on_floor:
+        chest_pitch = -0.12 if _body.velocity.y > 0.0 else 0.16
+        left_arm = -0.38
+        right_arm = -0.38
+        left_knee = 0.28
+        right_knee = 0.28
+        left_ankle = -0.12
+        right_ankle = -0.12
+        elbow_bend = 0.34
+    else:
+        chest_pitch = sin(_idle_phase) * 0.008
+        pelvis_pitch = sin(_idle_phase * 0.5) * 0.006
+        chest_bob = sin(_idle_phase) * 0.006
 
+    if _landing_time > 0.0:
+        var landing_strength: float = _landing_time / 0.18
+        chest_pitch += 0.12 * landing_strength
+        left_knee += 0.22 * landing_strength
+        right_knee += 0.22 * landing_strength
+        left_ankle -= 0.12 * landing_strength
+        right_ankle -= 0.12 * landing_strength
+        pelvis_bob -= 0.035 * landing_strength
+
+    _chest.position.y = lerpf(_chest.position.y, _base_chest_height + chest_bob, _blend(delta))
+    _pelvis.position.y = lerpf(_pelvis.position.y, _base_pelvis_height + pelvis_bob, _blend(delta))
     _rotate_x(_left_hip, left_leg, delta)
     _rotate_x(_right_hip, right_leg, delta)
     _rotate_x(_left_knee, left_knee, delta)
     _rotate_x(_right_knee, right_knee, delta)
     _rotate_x(_left_shoulder, left_arm, delta)
     _rotate_x(_right_shoulder, right_arm, delta)
-    _rotate_x(_left_elbow, -0.12 - left_knee * 0.18, delta)
-    _rotate_x(_right_elbow, -0.12 - right_knee * 0.18, delta)
-    _rotate_x(_left_wrist, 0.0, delta)
-    _rotate_x(_right_wrist, 0.0, delta)
-    _rotate_x(_chest, target_chest.x, delta)
-    _rotate_x(_head, target_head.x, delta)
-    _rotate_x(_left_ankle, -left_knee * 0.25, delta)
-    _rotate_x(_right_ankle, -right_knee * 0.25, delta)
+    _rotate_x(_left_elbow, -elbow_bend, delta)
+    _rotate_x(_right_elbow, -elbow_bend, delta)
+    _rotate_x(_left_wrist, left_arm * 0.12, delta)
+    _rotate_x(_right_wrist, right_arm * 0.12, delta)
+    _rotate_x(_chest, chest_pitch, delta)
+    _rotate_x(_head, -chest_pitch * 0.35, delta)
+    _rotate_x(_pelvis, pelvis_pitch, delta)
+    _rotate_x(_left_ankle, left_ankle, delta)
+    _rotate_x(_right_ankle, right_ankle, delta)
+
+func _blend(delta: float) -> float:
+    return 1.0 - exp(-joint_smoothing * delta)
 
 func _rotate_x(node: Node3D, target_angle: float, delta: float) -> void:
     if node == null:
         return
-    var blend: float = clampf(joint_smoothing * delta, 0.0, 1.0)
+    var blend: float = _blend(delta)
     node.rotation.x = lerpf(node.rotation.x, target_angle, blend)
