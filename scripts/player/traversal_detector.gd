@@ -241,6 +241,23 @@ func find_rail(direction: Vector3) -> Dictionary:
     return {"rail": rail, "tangent": tangent}
 
 
+func get_rail_run_height(rail: Node3D) -> float:
+    if not is_instance_valid(rail):
+        return _owner_body.global_position.y if _owner_body != null else 0.0
+
+    var rail_shape: CollisionShape3D = rail.get_node_or_null("CollisionShape3D") as CollisionShape3D
+    if rail_shape == null or not rail_shape.shape is BoxShape3D:
+        return rail.global_position.y + 1.0
+
+    var box: BoxShape3D = rail_shape.shape as BoxShape3D
+    var vertical_scale: float = rail_shape.global_basis.get_scale().y
+    var rail_top: float = rail_shape.global_position.y + box.size.y * vertical_scale * 0.5
+    var player_height: float = 1.8
+    if _owner_collision != null and _owner_collision.shape is CapsuleShape3D:
+        player_height = (_owner_collision.shape as CapsuleShape3D).height
+    return rail_top + player_height * 0.5 - 0.06
+
+
 func is_over_rail(expected_rail: Node3D = null) -> bool:
     var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
     var origin: Vector3 = global_position + Vector3.UP * 1.25
