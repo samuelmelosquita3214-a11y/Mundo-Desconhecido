@@ -130,7 +130,9 @@ func get_traversal_candidate(direction: Vector3) -> Dictionary:
             "type": ObstacleType.MANTLE,
             "target": target_position,
             "height": obstacle_height,
-            "duration": traversal_duration * 1.38
+            "duration": traversal_duration * 1.9,
+            "contact_point": top_position,
+            "surface_normal": -flat_direction
         }
 
     return {"type": ObstacleType.BLOCKED}
