@@ -3,8 +3,6 @@ class_name ParkourTestSandbox
 
 const FLOOR_Y: float = 0.0
 const PLAYER_SPAWN: Vector3 = Vector3(0.0, FLOOR_Y + 0.95, 2.5)
-const ARENA_SIZE: Vector3 = Vector3(24.0, 1.0, 34.0)
-const ARENA_CENTER: Vector3 = Vector3(0.0, FLOOR_Y - 0.5, -13.0)
 
 @onready var _player: ExplorationPlayer = get_parent().get_node_or_null("Player") as ExplorationPlayer
 
@@ -23,7 +21,12 @@ func _ready() -> void:
 
 
 func _build_test_platform() -> void:
-    _create_box("TestFloor", ARENA_CENTER, ARENA_SIZE, Color(0.24, 0.30, 0.27), true)
+    var floor_color: Color = Color(0.24, 0.30, 0.27)
+    # Piso dividido para criar um vão real na faixa de salto automático.
+    _create_box("FloorLeft", Vector3(-3.2, FLOOR_Y - 0.5, -13.0), Vector3(17.6, 1.0, 34.0), floor_color, true)
+    _create_box("FloorRight", Vector3(10.4, FLOOR_Y - 0.5, -13.0), Vector3(3.2, 1.0, 34.0), floor_color, true)
+    _create_box("FloorFront", Vector3(0.0, FLOOR_Y - 0.5, 0.25), Vector3(24.0, 1.0, 7.5), floor_color, true)
+    _create_box("FloorBack", Vector3(0.0, FLOOR_Y - 0.5, -22.75), Vector3(24.0, 1.0, 14.5), floor_color, true)
     _create_label("ARENA DE TESTE  |  24 x 34 m", Vector3(0.0, FLOOR_Y + 0.12, 3.45))
 
 
