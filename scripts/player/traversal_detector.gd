@@ -217,7 +217,7 @@ func _find_obstacle_top(
 	origin.y += 2.6
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
 		origin,
-		origin + Vector3.DOWN * 3.2,
+		origin + Vector3.DOWN * 4.0,
 		collision_mask,
 		excluded
 	)
@@ -239,7 +239,7 @@ func _find_landing_position(
 	origin.y += 2.6
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
 		origin,
-		origin + Vector3.DOWN * 3.2,
+		origin + Vector3.DOWN * 4.0,
 		collision_mask,
 		excluded
 	)
