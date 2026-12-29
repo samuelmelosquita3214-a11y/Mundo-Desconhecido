@@ -32,7 +32,7 @@ func _run_tests() -> void:
 
 	var player: CharacterBody3D = CharacterBody3D.new()
 	player.name = "Player"
-	player.position = Vector3(0.0, 1.0, 0.0)
+	player.position = Vector3(0.0, 0.9, 0.0)
 	player.set_script(player_script)
 
 	var capsule: CapsuleShape3D = CapsuleShape3D.new()
@@ -58,7 +58,7 @@ func _run_tests() -> void:
 
 	world.add_child(player)
 	await process_frame
-	player.movement_state_changed.connect(_on_state_changed)
+	player.connect("movement_state_changed", Callable(self, "_on_state_changed"))
 
 	for _frame: int in range(4):
 		await physics_frame
