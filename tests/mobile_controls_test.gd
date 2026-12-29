@@ -32,6 +32,8 @@ func _run_tests() -> void:
     _expect(button_centers.size() == 2, "A interface deve exibir apenas PULAR e SLIDE.")
     _expect(button_centers.has(&"jump"), "O botão PULAR deve existir.")
     _expect(button_centers.has(&"slide"), "O botão SLIDE deve existir.")
+    _expect(float(controls.get("BUTTON_RADIUS")) >= 38.0, "Os botões touchscreen devem ter área visual ampliada.")
+    _expect(float(controls.get("JOYSTICK_RADIUS")) >= 64.0, "O analógico touchscreen deve ter área visual ampliada.")
     _expect(not button_centers.has(&"sprint"), "O botão CORRER não deve existir.")
     _expect(not button_centers.has(&"reset_test"), "O botão RESET não deve ocupar a interface.")
     _expect(
@@ -58,7 +60,7 @@ func _run_tests() -> void:
         _last_direction.x > 0.45 and _last_direction.x < 0.55,
         "O analógico deve preservar a inclinação parcial para controlar a velocidade de caminhada."
     )
-    controls.call("_update_joystick", joystick_origin + Vector2(58.0, 0.0))
+    controls.call("_update_joystick", joystick_origin + Vector2(64.0, 0.0))
     _expect(_last_direction.x > 0.95, "O analógico deve emitir direção horizontal positiva em inclinação máxima.")
     controls.call("_handle_touch_release", 3)
     _expect(_last_direction == Vector2.ZERO, "Soltar o analógico deve zerar a direção.")
