@@ -57,8 +57,8 @@ func _run_tests() -> void:
                 var track_path: NodePath = animation.track_get_path(track_index)
                 var track_names: PackedStringArray = track_path.get_concatenated_names()
                 _expect(
-                    track_names.size() >= 2 and track_names[0] == ".." and track_names[1] == "Skeleton3D",
-                    "A trilha %s deve apontar para ../Skeleton3D." % String(track_path)
+                    track_names.size() >= 1 and track_names[0] == "Skeleton3D",
+                    "A trilha %s deve apontar para Skeleton3D a partir da raiz do AnimationPlayer." % String(track_path)
                 )
                 var track_subnames: PackedStringArray = track_path.get_concatenated_subnames()
                 _expect(
