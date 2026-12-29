@@ -150,11 +150,11 @@ func _build_skeleton() -> void:
     _add_bone(&"RightUpperArm", _bone(&"RightShoulder"), Vector3(0.12, -0.04, 0.0))
     _add_bone(&"RightForearm", _bone(&"RightUpperArm"), Vector3(0.02, -0.30, 0.0))
     _add_bone(&"LeftUpperLeg", _bone(&"Hips"), Vector3(-0.12, -0.06, 0.0))
-    _add_bone(&"LeftLowerLeg", _bone(&"LeftUpperLeg"), Vector3(0.0, -0.42, 0.0))
-    _add_bone(&"LeftFoot", _bone(&"LeftLowerLeg"), Vector3(0.0, -0.12, -0.02))
+    _add_bone(&"LeftLowerLeg", _bone(&"LeftUpperLeg"), Vector3(0.0, -0.48, 0.0))
+    _add_bone(&"LeftFoot", _bone(&"LeftLowerLeg"), Vector3(0.0, -0.34, -0.02))
     _add_bone(&"RightUpperLeg", _bone(&"Hips"), Vector3(0.12, -0.06, 0.0))
-    _add_bone(&"RightLowerLeg", _bone(&"RightUpperLeg"), Vector3(0.0, -0.42, 0.0))
-    _add_bone(&"RightFoot", _bone(&"RightLowerLeg"), Vector3(0.0, -0.12, -0.02))
+    _add_bone(&"RightLowerLeg", _bone(&"RightUpperLeg"), Vector3(0.0, -0.48, 0.0))
+    _add_bone(&"RightFoot", _bone(&"RightLowerLeg"), Vector3(0.0, -0.34, -0.02))
 
     _attach_capsule(&"Hips", "Pelvis", Vector3(0.0, 0.0, 0.0), 0.22, 0.30, Color(0.12, 0.25, 0.36))
     _attach_capsule(&"Spine", "Abdomen", Vector3(0.0, 0.10, 0.0), 0.16, 0.30, Color(0.12, 0.25, 0.36))
@@ -165,11 +165,11 @@ func _build_skeleton() -> void:
     _attach_capsule(&"LeftForearm", "LeftForearmMesh", Vector3(0.0, -0.14, 0.0), 0.065, 0.30, Color(0.82, 0.58, 0.34))
     _attach_capsule(&"RightUpperArm", "RightUpperArmMesh", Vector3(0.0, -0.15, 0.0), 0.075, 0.32, Color(0.82, 0.58, 0.34))
     _attach_capsule(&"RightForearm", "RightForearmMesh", Vector3(0.0, -0.14, 0.0), 0.065, 0.30, Color(0.82, 0.58, 0.34))
-    _attach_capsule(&"LeftUpperLeg", "LeftThighMesh", Vector3(0.0, -0.18, 0.0), 0.105, 0.40, Color(0.12, 0.25, 0.36))
-    _attach_capsule(&"LeftLowerLeg", "LeftShinMesh", Vector3(0.0, -0.16, 0.0), 0.08, 0.36, Color(0.82, 0.58, 0.34))
+    _attach_capsule(&"LeftUpperLeg", "LeftThighMesh", Vector3(0.0, -0.24, 0.0), 0.105, 0.50, Color(0.12, 0.25, 0.36))
+    _attach_capsule(&"LeftLowerLeg", "LeftShinMesh", Vector3(0.0, -0.17, 0.0), 0.08, 0.38, Color(0.82, 0.58, 0.34))
     _attach_box(&"LeftFoot", "LeftBoot", Vector3(0.0, -0.035, -0.08), Vector3(0.17, 0.12, 0.28), Color(0.10, 0.12, 0.14))
-    _attach_capsule(&"RightUpperLeg", "RightThighMesh", Vector3(0.0, -0.18, 0.0), 0.105, 0.40, Color(0.12, 0.25, 0.36))
-    _attach_capsule(&"RightLowerLeg", "RightShinMesh", Vector3(0.0, -0.16, 0.0), 0.08, 0.36, Color(0.82, 0.58, 0.34))
+    _attach_capsule(&"RightUpperLeg", "RightThighMesh", Vector3(0.0, -0.24, 0.0), 0.105, 0.50, Color(0.12, 0.25, 0.36))
+    _attach_capsule(&"RightLowerLeg", "RightShinMesh", Vector3(0.0, -0.17, 0.0), 0.08, 0.38, Color(0.82, 0.58, 0.34))
     _attach_box(&"RightFoot", "RightBoot", Vector3(0.0, -0.035, -0.08), Vector3(0.17, 0.12, 0.28), Color(0.10, 0.12, 0.14))
 
 
@@ -470,8 +470,8 @@ func _build_leg_ik() -> void:
     _left_foot_target = _make_foot_target(targets, "LeftFootTarget", Vector3(-0.12, -0.92, -0.02))
     _right_foot_target = _make_foot_target(targets, "RightFootTarget", Vector3(0.12, -0.92, -0.02))
 
-    _left_ik = _make_leg_solver("LeftLegIK", &"LeftUpperLeg", &"LeftFoot", _left_foot_target, Vector3(-0.22, 0.0, 0.35))
-    _right_ik = _make_leg_solver("RightLegIK", &"RightUpperLeg", &"RightFoot", _right_foot_target, Vector3(0.22, 0.0, 0.35))
+    _left_ik = _make_leg_solver("LeftLegIK", &"LeftUpperLeg", &"LeftFoot", _left_foot_target, Vector3(-0.22, -0.45, 0.35))
+    _right_ik = _make_leg_solver("RightLegIK", &"RightUpperLeg", &"RightFoot", _right_foot_target, Vector3(0.22, -0.45, 0.35))
 
 
 func _make_foot_target(parent: Node3D, target_name: String, local_position: Vector3) -> Node3D:
@@ -531,6 +531,6 @@ func _probe_foot(target: Node3D, local_origin: Vector3) -> void:
         return
     var hit_position: Vector3 = Vector3(hit["position"])
     var local_hit: Vector3 = global_transform.affine_inverse() * hit_position
-    target.position.y = clampf(local_hit.y, -1.02, -0.72)
+    target.position.y = clampf(local_hit.y + 0.10, -0.90, -0.72)
     target.position.x = local_origin.x
     target.position.z = local_origin.z
