@@ -94,6 +94,13 @@ func _run_tests() -> void:
             Input.action_release("move_forward")
 
             player.velocity = Vector3.ZERO
+            player.global_position = Vector3(0.0, 0.95, -2.7)
+            await physics_frame
+            var near_vault_candidate: Dictionary = detector.get_traversal_candidate(Vector3(0.0, 0.0, -1.0))
+            _expect(
+                int(near_vault_candidate.get("type", TraversalDetector.ObstacleType.NONE)) == TraversalDetector.ObstacleType.VAULT,
+                "A sondagem do topo deve funcionar mesmo quando o obstáculo está mais próximo do jogador."
+            )
             player.global_position = Vector3(0.0, 0.95, -1.9)
             await physics_frame
             var vault_candidate: Dictionary = detector.get_traversal_candidate(Vector3(0.0, 0.0, -1.0))
