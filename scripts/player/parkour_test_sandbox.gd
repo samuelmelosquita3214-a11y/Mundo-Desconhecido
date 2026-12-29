@@ -29,25 +29,28 @@ func _build_test_platform() -> void:
 
 
 func _build_vault_obstacle() -> void:
+    # Base alinhada ao topo do piso (FLOOR_Y); altura útil de 0,96 m.
     _create_box(
         "VaultObstacle",
-        Vector3(0.0, FLOOR_Y + 1.43, -5.0),
+        Vector3(0.0, FLOOR_Y + 0.48, -5.0),
         Vector3(3.2, 0.96, 0.65),
         Color(0.78, 0.52, 0.22),
         true
     )
-    _create_label("VAULT  |  AÇÃO (E)", Vector3(0.0, FLOOR_Y + 2.35, -5.0))
+    _create_label("VAULT  |  AÇÃO (E)", Vector3(0.0, FLOOR_Y + 1.55, -5.0))
 
 
 func _build_mantle_platform() -> void:
+    # Plataforma de 1,8 m de altura, apoiada no piso e profunda o bastante
+    # para o detector encontrar uma superfície de aterrissagem no topo.
     _create_box(
         "MantlePlatform",
-        Vector3(0.0, FLOOR_Y + 1.7, -12.0),
-        Vector3(4.0, 1.8, 1.2),
+        Vector3(0.0, FLOOR_Y + 0.9, -12.0),
+        Vector3(4.0, 1.8, 4.5),
         Color(0.30, 0.53, 0.72),
         true
     )
-    _create_label("MANTLE  |  AÇÃO (E)", Vector3(0.0, FLOOR_Y + 2.55, -12.0))
+    _create_label("MANTLE  |  AÇÃO (E)", Vector3(0.0, FLOOR_Y + 2.05, -12.0))
 
 
 func _build_wall_run_lane() -> void:
