@@ -72,10 +72,11 @@ func get_traversal_candidate(direction: Vector3) -> Dictionary:
 
 	var landing_position: Vector3 = Vector3(landing.get("position", Vector3.ZERO))
 	var top_position: Vector3 = Vector3(obstacle_top.get("position", Vector3.ZERO))
-	var obstacle_height: float = top_position.y - global_position.y
 	var player_height: float = 1.8
 	if _owner_collision != null and _owner_collision.shape is CapsuleShape3D:
 		player_height = (_owner_collision.shape as CapsuleShape3D).height
+	var player_feet_y: float = _owner_body.global_position.y - player_height * 0.5
+	var obstacle_height: float = top_position.y - player_feet_y
 
 	var target_position: Vector3 = landing_position + Vector3.UP * (player_height * 0.5 + landing_margin)
 	if not _has_capsule_clearance(space_state, target_position, excluded):
