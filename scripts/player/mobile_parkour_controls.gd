@@ -14,6 +14,7 @@ var _joystick_vector: Vector2 = Vector2.ZERO
 var _button_touches: Dictionary[int, StringName] = {}
 var _button_centers: Dictionary[StringName, Vector2] = {}
 var _font: Font
+var _player: Node3D
 
 
 func _notification(what: int) -> void:
@@ -32,6 +33,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_font = ThemeDB.fallback_font
+	_player = get_node_or_null("../../Player") as Node3D
 	_update_button_layout()
 	get_viewport().size_changed.connect(_update_button_layout)
 	queue_redraw()
@@ -143,6 +145,29 @@ func _draw() -> void:
 		return
 
 	var size: Vector2 = get_viewport_rect().size
+	var camera_zone: Rect2 = Rect2(size.x * 0.43, 12.0, size.x * 0.55, size.y * 0.42)
+	draw_rect(camera_zone, Color(0.18, 0.24, 0.32, 0.12), false, 2.0)
+	draw_string(
+		_font,
+		Vector2(size.x * 0.49, 38.0),
+		"ARRASTE AQUI PARA OLHAR",
+		HORIZONTAL_ALIGNMENT_LEFT,
+		-1.0,
+		14,
+		Color(1.0, 1.0, 1.0, 0.72)
+	)
+	var state_text: String = "--"
+	if _player != null and _player.has_method("get_debug_state_name"):
+		state_text = String(_player.call("get_debug_state_name"))
+	draw_string(
+		_font,
+		Vector2(16.0, 26.0),
+		"FPS %d  |  ESTADO %s" % [Engine.get_frames_per_second(), state_text.to_upper()],
+		HORIZONTAL_ALIGNMENT_LEFT,
+		-1.0,
+		16,
+		Color(1.0, 1.0, 1.0, 0.9)
+	)
 	var joystick_center: Vector2 = _joystick_origin
 	if _joystick_index == -1:
 		joystick_center = Vector2(112.0, size.y - 112.0)
