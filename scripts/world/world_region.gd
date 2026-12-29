@@ -252,6 +252,7 @@ func _build_terrain() -> void:
     var body := StaticBody3D.new()
     body.name = "TerrainCollision"
     var collision := CollisionShape3D.new()
+    collision.name = "TerrainShape"
     var shape := ConcavePolygonShape3D.new()
     shape.set_faces(_build_collision_faces(vertices, indices))
     collision.shape = shape
