@@ -353,7 +353,13 @@ def create_archive(destination: Path, files: list[ProjectFile], root: Path, file
                 "entries": entries,
                 "hash_scope": "SHA-256 do conteúdo descompactado de cada entrada.",
             }
-            archive.writestr("HANDOFF_MANIFEST.json", json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
+            manifest_data = (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+            total_uncompressed_bytes += len(manifest_data)
+            if total_uncompressed_bytes > MAX_ARCHIVE_BYTES:
+                raise RuntimeError(
+                    f"Conteúdo do ZIP excede o limite total de {MAX_ARCHIVE_BYTES} bytes."
+                )
+            archive.writestr("HANDOFF_MANIFEST.json", manifest_data)
         with zipfile.ZipFile(temporary, "r") as verification:
             bad_entry = verification.testzip()
             if bad_entry is not None:
