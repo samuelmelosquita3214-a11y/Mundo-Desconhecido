@@ -21,10 +21,12 @@ Projeto 3D de exploração com movimentação e parkour contextual, desenvolvido
 
 ## Personagem e animação
 - Rig procedural articulado de baixo custo, construído com primitivas 3D.
-- Pernas e braços em oposição durante a corrida.
-- Flexão de joelhos limitada ao eixo de dobra configurado no rig.
-- Pés com fases de apoio e balanço aproximadas.
-- Pelve e tronco com contrabalanço suavizado.
+- Ciclos de caminhada (1,05 s) e corrida (0,68 s) com cadências distintas; sprint usa ciclo de 0,56 s.
+- BlendSpace mapeado às velocidades de caminhada (3,0), corrida (6,5) e sprint (9,5), evitando que o clipe de corrida fique fora da faixa normal de movimento.
+- Joelhos flexionam para trás no eixo local validado, com limite de 0° a 135°.
+- Braços em contra-movimento às pernas e cotovelos flexionados na corrida.
+- Pés com fases de contato, apoio, propulsão e balanço aproximadas.
+- Pelve e tórax com contra-rotação, inclinação lateral e oscilação vertical suavizada.
 - Poses específicas para slide, salto, queda, aterrissagem e travessias.
 - A cápsula física é independente do rig visual.
 
