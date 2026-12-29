@@ -116,3 +116,14 @@ Checklist:
 - A arena de teste mede 24 × 34 m e contém faixas para Vault, Mantle, Wall Run, Rail Run, Slide e saltos.
 - Foram adicionados testes automatizados para estrutura da arena, movimentação básica, câmera, reset, articulações e animação. Eles ainda precisam ser executados em uma instalação funcional do Godot 4.4.1.
 - O funcionamento final de Vault, Mantle, Wall Run, Rail Run, câmera e multitouch precisa ser confirmado no Godot e no aparelho real.
+
+
+## Regressões adicionais de movimentação
+
+- Obstáculo próximo: a sondagem do topo usa a distância real da primeira colisão, não uma distância fixa à frente.
+- Salto de vão: só é aceito quando existe piso na chegada e a cápsula inteira tem espaço livre.
+- Configuração: os limites de Vault/Mantle e a duração de travessia vêm do recurso PlayerMovementConfig.
+- Animação: Rail Run possui estado próprio, separado de Wall Run.
+- Direção: a rotação do personagem usa velocidade de resposta configurável e inclinação visual sutil em curvas.
+
+Esses cenários estão cobertos por testes de regressão, ainda pendentes de execução real no Godot 4.4.1.
