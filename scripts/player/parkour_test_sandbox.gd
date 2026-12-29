@@ -18,6 +18,7 @@ func _ready() -> void:
     _build_slide_lane()
     _build_jump_lane()
     _build_directional_obstacle_field()
+    _build_interactable_objects()
 
     _build_urban_skyline()
     if _player != null:
@@ -405,3 +406,83 @@ func _create_rooftop_dressing() -> void:
         stripe.mesh = stripe_box
         stripe.material_override = accent_material
         add_child(stripe)
+
+
+func _build_interactable_objects() -> void:
+    _create_interactable_prop(
+        "DemoSwitch",
+        Vector3(-12.0, 1.05, -2.0),
+        Vector3(0.8, 1.2, 0.22),
+        Color(0.18, 0.62, 0.48),
+        "Painel de energia",
+        "toggle",
+        false
+    )
+    _create_interactable_prop(
+        "DemoDoor",
+        Vector3(12.0, 1.15, -2.0),
+        Vector3(1.0, 2.2, 0.18),
+        Color(0.42, 0.48, 0.58),
+        "Porta de teste",
+        "open",
+        true
+    )
+    _create_interactable_prop(
+        "DemoTerminal",
+        Vector3(-12.0, 1.0, -18.0),
+        Vector3(0.9, 1.0, 0.22),
+        Color(0.68, 0.48, 0.18),
+        "Terminal de ativação",
+        "activate",
+        false
+    )
+
+
+func _create_interactable_prop(
+    node_name: String,
+    prop_position: Vector3,
+    prop_size: Vector3,
+    color: Color,
+    label_text: String,
+    interaction_mode: String,
+    use_hinge: bool
+) -> void:
+    var prop: Node3D = Node3D.new()
+    prop.name = node_name
+    prop.position = prop_position
+    prop.set_script(load("res://scripts/player/world_interactable.gd"))
+    prop.set("interaction_label", label_text)
+    prop.set("interaction_mode", interaction_mode)
+    add_child(prop)
+
+    var visual: MeshInstance3D = MeshInstance3D.new()
+    visual.name = "Visual"
+    var mesh: BoxMesh = BoxMesh.new()
+    mesh.size = prop_size
+    visual.mesh = mesh
+    visual.position.x = prop_size.x * 0.5 if use_hinge else 0.0
+    var material: StandardMaterial3D = StandardMaterial3D.new()
+    material.albedo_color = color
+    material.roughness = 0.72
+    visual.material_override = material
+    prop.add_child(visual)
+
+    var body: StaticBody3D = StaticBody3D.new()
+    body.name = "CollisionBody"
+    body.collision_layer = 1
+    body.collision_mask = 1
+    var collision: CollisionShape3D = CollisionShape3D.new()
+    var shape: BoxShape3D = BoxShape3D.new()
+    shape.size = prop_size
+    collision.shape = shape
+    collision.position.x = prop_size.x * 0.5 if use_hinge else 0.0
+    body.add_child(collision)
+    prop.add_child(body)
+
+    var label: Label3D = Label3D.new()
+    label.text = label_text.to_upper() + "  |  E / USAR"
+    label.position = Vector3(0.0, prop_size.y * 0.5 + 0.35, 0.0)
+    label.font_size = 20
+    label.outline_size = 4
+    label.modulate = Color(1.0, 0.94, 0.72)
+    prop.add_child(label)
