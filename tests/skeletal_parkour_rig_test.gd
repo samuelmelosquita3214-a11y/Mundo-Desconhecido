@@ -111,6 +111,47 @@ func _run_tests() -> void:
                 and absf(vault_pose.dot(mantle_pose)) < 0.995,
                 "Slide, Vault e Mantle não podem reutilizar a mesma pose central."
             )
+        var mantle_left_arm_track: int = -1
+        var mantle_right_arm_track: int = -1
+        for track_index: int in range(mantle_animation.get_track_count()):
+            var track_path: String = String(mantle_animation.track_get_path(track_index))
+            if track_path == "Skeleton3D:LeftUpperArm":
+                mantle_left_arm_track = track_index
+            elif track_path == "Skeleton3D:RightUpperArm":
+                mantle_right_arm_track = track_index
+        _expect(
+            mantle_left_arm_track >= 0 and mantle_right_arm_track >= 0,
+            "Mantle deve animar os dois braços para apoiar a subida."
+        )
+        if mantle_left_arm_track >= 0 and mantle_right_arm_track >= 0:
+            var mantle_left_reach: Quaternion = mantle_animation.track_get_key_value(mantle_left_arm_track, 2)
+            var mantle_right_reach: Quaternion = mantle_animation.track_get_key_value(mantle_right_arm_track, 2)
+            _expect(
+                absf(mantle_left_reach.dot(mantle_right_reach)) > 0.999,
+                "Os dois braços devem alcançar a borda juntos durante o Mantle."
+            )
+        var fall_animation: Animation = player.get_animation(&"parkour/fall")
+        var fall_left_shoulder_track: int = -1
+        var fall_right_shoulder_track: int = -1
+        for track_index: int in range(fall_animation.get_track_count()):
+            var track_path: String = String(fall_animation.track_get_path(track_index))
+            if track_path == "Skeleton3D:LeftShoulder":
+                fall_left_shoulder_track = track_index
+            elif track_path == "Skeleton3D:RightShoulder":
+                fall_right_shoulder_track = track_index
+        _expect(
+            fall_left_shoulder_track >= 0 and fall_right_shoulder_track >= 0,
+            "Fall deve abrir os ombros para estabilizar a pose aérea."
+        )
+        if fall_left_shoulder_track >= 0 and fall_right_shoulder_track >= 0:
+            var fall_left_rotation: Quaternion = fall_animation.track_get_key_value(fall_left_shoulder_track, 2)
+            var fall_right_rotation: Quaternion = fall_animation.track_get_key_value(fall_right_shoulder_track, 2)
+            var fall_left_direction: Vector3 = fall_left_rotation * Vector3.DOWN
+            var fall_right_direction: Vector3 = fall_right_rotation * Vector3.DOWN
+            _expect(
+                fall_left_direction.x < 0.0 and fall_right_direction.x > 0.0,
+                "Fall deve abrir os braços para fora, não deixá-los cruzados à frente do corpo."
+            )
     var skeleton_node: Node3D = player.get_node_or_null("../Skeleton3D") as Node3D if player != null else null
     _expect(skeleton_node != null, "O Skeleton3D deve ser acessível a partir do AnimationPlayer.")
 
