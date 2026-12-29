@@ -95,7 +95,7 @@ def sanitize_bytes(data: bytes) -> bytes:
         source = data.decode("utf-8")
     except UnicodeDecodeError:
         return data
-    if "\\x00" in source:
+    if "\x00" in source:
         return data
     return redact(source).encode("utf-8")
 
