@@ -113,7 +113,7 @@ func _is_action_still_pressed(action: StringName) -> bool:
 
 
 func _draw() -> void:
-	if not OS.has_feature("mobile") and not DisplayServer.is_touchscreen_available():
+	if not OS.has_feature("mobile"):
 		return
 
 	var size: Vector2 = get_viewport_rect().size
