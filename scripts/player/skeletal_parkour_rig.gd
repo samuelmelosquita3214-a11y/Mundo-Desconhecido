@@ -157,9 +157,11 @@ func _build_skeleton() -> void:
     _add_bone(&"LeftShoulder", _bone(&"Chest"), Vector3(-0.22, 0.16, 0.0))
     _add_bone(&"LeftUpperArm", _bone(&"LeftShoulder"), Vector3(-0.12, -0.04, 0.0))
     _add_bone(&"LeftForearm", _bone(&"LeftUpperArm"), Vector3(-0.02, -0.30, 0.0))
+    _add_bone(&"LeftHand", _bone(&"LeftForearm"), Vector3(0.0, -0.30, -0.01))
     _add_bone(&"RightShoulder", _bone(&"Chest"), Vector3(0.22, 0.16, 0.0))
     _add_bone(&"RightUpperArm", _bone(&"RightShoulder"), Vector3(0.12, -0.04, 0.0))
     _add_bone(&"RightForearm", _bone(&"RightUpperArm"), Vector3(0.02, -0.30, 0.0))
+    _add_bone(&"RightHand", _bone(&"RightForearm"), Vector3(0.0, -0.30, -0.01))
     _add_bone(&"LeftUpperLeg", _bone(&"Hips"), Vector3(-0.12, -0.06, 0.0))
     _add_bone(&"LeftLowerLeg", _bone(&"LeftUpperLeg"), Vector3(0.0, -0.48, 0.0))
     _add_bone(&"LeftFoot", _bone(&"LeftLowerLeg"), Vector3(0.0, -0.34, -0.02))
@@ -186,8 +188,8 @@ func _build_skeleton() -> void:
     # Ombros e mãos simples completam a silhueta funcional sem detalhes cosméticos.
     _attach_capsule(&"LeftShoulder", "LeftDeltoid", Vector3(-0.045, -0.025, 0.0), 0.085, 0.20, Color(0.82, 0.58, 0.34))
     _attach_capsule(&"RightShoulder", "RightDeltoid", Vector3(0.045, -0.025, 0.0), 0.085, 0.20, Color(0.82, 0.58, 0.34))
-    _attach_sphere(&"LeftForearm", "LeftHand", Vector3(0.0, -0.30, -0.01), 0.065, Color(0.82, 0.58, 0.34))
-    _attach_sphere(&"RightForearm", "RightHand", Vector3(0.0, -0.30, -0.01), 0.065, Color(0.82, 0.58, 0.34))
+    _attach_sphere(&"LeftHand", "LeftHandMesh", Vector3.ZERO, 0.065, Color(0.82, 0.58, 0.34))
+    _attach_sphere(&"RightHand", "RightHandMesh", Vector3.ZERO, 0.065, Color(0.82, 0.58, 0.34))
 
 
 func _add_bone(bone_name: StringName, parent_index: int, rest_position: Vector3) -> void:
@@ -698,14 +700,14 @@ func _build_hand_ik() -> void:
     _left_hand_ik = _make_leg_solver(
         "LeftHandIK",
         &"LeftUpperArm",
-        &"LeftForearm",
+        &"LeftHand",
         _left_hand_target,
         Vector3(-0.35, 0.0, 0.25)
     )
     _right_hand_ik = _make_leg_solver(
         "RightHandIK",
         &"RightUpperArm",
-        &"RightForearm",
+        &"RightHand",
         _right_hand_target,
         Vector3(0.35, 0.0, 0.25)
     )
