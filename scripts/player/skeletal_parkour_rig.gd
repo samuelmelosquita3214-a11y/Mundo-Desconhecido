@@ -478,8 +478,8 @@ func _make_action_animation(animation_name: String) -> Animation:
     _add_rotation_track(animation, &"RightUpperArm", right_arm)
     _add_rotation_track(animation, &"LeftForearm", forearm)
     _add_rotation_track(animation, &"RightForearm", forearm)
-    _add_axis_rotation_track(animation, &"LeftShoulder", Vector3.FORWARD, left_shoulder)
-    _add_axis_rotation_track(animation, &"RightShoulder", Vector3.FORWARD, right_shoulder)
+    _add_axis_rotation_track(animation, &"LeftShoulder", Vector3.BACK, left_shoulder)
+    _add_axis_rotation_track(animation, &"RightShoulder", Vector3.BACK, right_shoulder)
     _add_position_track(animation, &"Hips", hip_height)
     return animation
 
