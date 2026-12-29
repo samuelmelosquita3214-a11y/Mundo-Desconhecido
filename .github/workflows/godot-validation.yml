@@ -32,5 +32,8 @@ jobs:
       - name: Run procedural world and parkour smoke tests
         run: godot --headless --path . --script res://tests/world_region_smoke_test.gd
 
+      - name: Run parkour collision and transition tests
+        run: godot --headless --path . --script res://tests/parkour_physics_test.gd
+
       - name: Launch main scene briefly
         run: godot --headless --path . --quit-after 120
