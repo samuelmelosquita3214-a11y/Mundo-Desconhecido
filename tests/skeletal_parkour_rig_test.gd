@@ -319,6 +319,23 @@ func _run_tests() -> void:
             left_solver.influence < 0.02 and right_solver.influence < 0.02,
             "O IK deve permanecer desligado durante a queda."
         )
+        var action_states: Array[StringName] = [
+            &"slide", &"jump", &"vault", &"mantle",
+            &"wall_run", &"rail_run", &"landing", &"blocked"
+        ]
+        for action_state: StringName in action_states:
+            for _action_iteration: int in range(24):
+                rig.call(
+                    "update_animation",
+                    1.0 / 60.0,
+                    action_state,
+                    Vector3(0.0, 0.0, -5.0),
+                    action_state == &"slide" or action_state == &"landing" or action_state == &"blocked"
+                )
+            _expect(
+                left_solver.influence < 0.02 and right_solver.influence < 0.02,
+                "O IK não pode sobrescrever a pose da ação %s." % String(action_state)
+            )
         for _idle_iteration: int in range(24):
             rig.call("update_animation", 1.0 / 60.0, &"idle", Vector3.ZERO, true)
         _expect(
