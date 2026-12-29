@@ -249,6 +249,7 @@ func _run_tests() -> void:
     player.set("_coyote_remaining", 0.0)
     player.set("_jump_buffer_remaining", 0.0)
     player.set("_air_jump_available", true)
+    player.set("_ground_jump_performed", true)
     for _frame in range(2):
         await physics_frame
     Input.action_press("jump")
