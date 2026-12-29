@@ -151,6 +151,38 @@ func _run_tests() -> void:
     Input.action_release("sprint")
     Input.action_release("slide")
 
+    # Testa a mesma subida aproximando-se de cada face cardinal da caixa.
+    # A rotação do obstáculo mantém a face abordada perpendicular à direção.
+    var typed_detector: TraversalDetector = detector as TraversalDetector
+    var approach_directions: Array[Vector3] = [
+        Vector3.FORWARD,
+        Vector3.BACK,
+        Vector3.LEFT,
+        Vector3.RIGHT
+    ]
+    for approach_direction: Vector3 in approach_directions:
+        player.global_position = Vector3(0.0, 0.9, 0.0)
+        player.velocity = Vector3.ZERO
+        var test_obstacle: StaticBody3D = StaticBody3D.new()
+        test_obstacle.position = approach_direction * 1.5 + Vector3.UP * 0.45
+        test_obstacle.rotation.y = atan2(-approach_direction.x, -approach_direction.z)
+        var test_collision: CollisionShape3D = CollisionShape3D.new()
+        var test_shape: BoxShape3D = BoxShape3D.new()
+        test_shape.size = Vector3(2.8, 0.9, 0.55)
+        test_collision.shape = test_shape
+        test_obstacle.add_child(test_collision)
+        world.add_child(test_obstacle)
+        await physics_frame
+        var side_candidate: Dictionary = typed_detector.get_traversal_candidate(approach_direction)
+        var side_type: int = int(side_candidate.get("type", TraversalDetector.ObstacleType.NONE))
+        _expect(
+            side_type == TraversalDetector.ObstacleType.VAULT
+                or side_type == TraversalDetector.ObstacleType.MANTLE,
+            "A detecção e subida devem funcionar pela direção %s." % str(approach_direction)
+        )
+        test_obstacle.queue_free()
+        await physics_frame
+
     if _failures == 0:
         print("PARKOUR PHYSICS TESTS: PASS")
         quit(0)
