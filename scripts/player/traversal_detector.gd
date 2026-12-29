@@ -26,7 +26,7 @@ func _ready() -> void:
 
 func classify_forward(direction: Vector3) -> ObstacleType:
 	var candidate: Dictionary = get_traversal_candidate(direction)
-	return int(candidate.get("type", ObstacleType.NONE)) as ObstacleType
+	return int(candidate.get("type", ObstacleType.NONE))
 
 
 func get_traversal_candidate(direction: Vector3) -> Dictionary:
@@ -39,7 +39,6 @@ func get_traversal_candidate(direction: Vector3) -> Dictionary:
 	var excluded: Array[RID] = [_owner_body.get_rid()]
 	var heights: Array[float] = [0.45, 0.9, 1.3, 1.65]
 	var lateral_offsets: Array[float] = [-fan_spacing, 0.0, fan_spacing]
-	var hit_positions: Array[Vector3] = []
 	var hit_found: Array[bool] = [false, false, false, false]
 
 	for height_index: int in range(heights.size()):
@@ -55,7 +54,6 @@ func get_traversal_candidate(direction: Vector3) -> Dictionary:
 			var hit: Dictionary = space_state.intersect_ray(query)
 			if not hit.is_empty():
 				hit_found[height_index] = true
-				hit_positions.append(hit.get("position", Vector3.ZERO) as Vector3)
 				break
 
 	if not hit_found[0] and not hit_found[1] and not hit_found[2] and not hit_found[3]:
@@ -67,12 +65,14 @@ func get_traversal_candidate(direction: Vector3) -> Dictionary:
 	if hit_found[1] and not hit_found[0] and not hit_found[2]:
 		return {"type": ObstacleType.SLIDE}
 
+	var obstacle_top: Dictionary = _find_obstacle_top(space_state, flat_direction, excluded)
 	var landing: Dictionary = _find_landing_position(space_state, flat_direction, excluded)
-	if landing.is_empty():
+	if obstacle_top.is_empty() or landing.is_empty():
 		return {"type": ObstacleType.BLOCKED}
 
 	var landing_position: Vector3 = landing.get("position", Vector3.ZERO) as Vector3
-	var obstacle_height: float = landing_position.y - global_position.y
+	var top_position: Vector3 = obstacle_top.get("position", Vector3.ZERO) as Vector3
+	var obstacle_height: float = top_position.y - global_position.y
 	var player_height: float = 1.8
 	if _owner_collision != null and _owner_collision.shape is CapsuleShape3D:
 		player_height = (_owner_collision.shape as CapsuleShape3D).height
@@ -172,6 +172,28 @@ func has_wall_on_side(side: float) -> bool:
 		excluded
 	)
 	return not space_state.intersect_ray(query).is_empty()
+
+
+func _find_obstacle_top(
+	space_state: PhysicsDirectSpaceState3D,
+	direction: Vector3,
+	excluded: Array[RID]
+) -> Dictionary:
+	var origin: Vector3 = global_position + direction * (forward_distance * 0.65)
+	origin.y += 2.6
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+		origin,
+		origin + Vector3.DOWN * 3.2,
+		collision_mask,
+		excluded
+	)
+	var hit: Dictionary = space_state.intersect_ray(query)
+	if hit.is_empty():
+		return {}
+	var normal: Vector3 = hit.get("normal", Vector3.UP) as Vector3
+	if normal.dot(Vector3.UP) < 0.7:
+		return {}
+	return hit
 
 
 func _find_landing_position(
