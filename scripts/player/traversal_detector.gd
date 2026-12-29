@@ -59,6 +59,7 @@ func get_traversal_candidate(direction: Vector3) -> Dictionary:
     var lateral_offsets: Array[float] = [-fan_spacing * 2.0, -fan_spacing, 0.0, fan_spacing, fan_spacing * 2.0]
     var hit_found: Array[bool] = [false, false, false, false]
     var nearest_hit_distance: float = INF
+    var nearest_collider: Object = null
 
     for height_index: int in range(heights.size()):
         for lateral_offset: float in lateral_offsets:
@@ -78,13 +79,22 @@ func get_traversal_candidate(direction: Vector3) -> Dictionary:
             if not hit.is_empty():
                 hit_found[height_index] = true
                 var hit_position: Vector3 = Vector3(hit.get("position", origin))
-                nearest_hit_distance = minf(nearest_hit_distance, origin.distance_to(hit_position))
+                var hit_distance: float = origin.distance_to(hit_position)
+                if hit_distance < nearest_hit_distance:
+                    nearest_hit_distance = hit_distance
+                    nearest_collider = hit.get("collider") as Object
 
     if not hit_found[0] and not hit_found[1] and not hit_found[2] and not hit_found[3]:
         return {"type": ObstacleType.NONE}
 
+    var parkour_profile: String = _get_parkour_profile(nearest_collider)
+    if parkour_profile == "blocked":
+        return {"type": ObstacleType.BLOCKED, "object": nearest_collider}
+    if parkour_profile == "slide":
+        return {"type": ObstacleType.SLIDE, "object": nearest_collider}
+
     if hit_found[3]:
-        return {"type": ObstacleType.BLOCKED}
+        return {"type": ObstacleType.BLOCKED, "object": nearest_collider}
 
     # Uma colisão apenas na faixa superior indica uma passagem baixa:
     # o jogador precisa agachar/deslizar, não tentar escalar o obstáculo.
@@ -105,7 +115,12 @@ func get_traversal_candidate(direction: Vector3) -> Dictionary:
     if obstacle_height <= 0.0:
         return {"type": ObstacleType.BLOCKED}
 
-    var needs_mantle: bool = obstacle_height > vault_max_height or hit_found[2]
+    var needs_mantle: bool = (
+        obstacle_height > vault_max_height
+        or hit_found[2]
+        or parkour_profile == "climbable"
+        or parkour_profile == "mantle"
+    )
     var landing: Dictionary = _find_landing_position(
         space_state,
         flat_direction,
@@ -122,12 +137,13 @@ func get_traversal_candidate(direction: Vector3) -> Dictionary:
     if not _has_capsule_clearance(space_state, target_position, excluded):
         return {"type": ObstacleType.BLOCKED}
 
-    if obstacle_height <= vault_max_height and not hit_found[2]:
+    if obstacle_height <= vault_max_height and not hit_found[2] and not needs_mantle:
         return {
             "type": ObstacleType.VAULT,
             "target": target_position,
             "height": obstacle_height,
-            "duration": traversal_duration
+            "duration": traversal_duration,
+            "object": nearest_collider
         }
 
     if obstacle_height <= mantle_max_height:
@@ -137,10 +153,73 @@ func get_traversal_candidate(direction: Vector3) -> Dictionary:
             "height": obstacle_height,
             "duration": traversal_duration * 1.9,
             "contact_point": top_position,
-            "surface_normal": -flat_direction
+            "surface_normal": -flat_direction,
+            "object": nearest_collider
         }
 
     return {"type": ObstacleType.BLOCKED}
+
+
+func get_view_interaction_hint(view_camera: Camera3D) -> String:
+    if view_camera == null:
+        return ""
+    var ray_origin: Vector3 = view_camera.global_position
+    var ray_end: Vector3 = ray_origin + (-view_camera.global_basis.z) * 3.2
+    var excluded: Array[RID] = []
+    if _owner_body != null:
+        excluded.append(_owner_body.get_rid())
+    var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+        ray_origin,
+        ray_end,
+        collision_mask,
+        excluded
+    )
+    query.collide_with_areas = true
+    var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
+    if hit.is_empty():
+        return ""
+    var collider: Object = hit.get("collider") as Object
+    var profile: String = _get_parkour_profile(collider)
+    var target_name: String = ""
+    if collider is Node:
+        var collider_node: Node = collider as Node
+        target_name = String(collider_node.get_meta("interaction_name", ""))
+    if target_name.is_empty():
+        match profile:
+            "climbable", "mantle":
+                target_name = "Escalável"
+            "vaultable":
+                target_name = "Transponível"
+            "slide":
+                target_name = "Passagem baixa"
+            "blocked":
+                target_name = "Superfície sólida"
+            _:
+                target_name = "Superfície"
+    return target_name
+
+
+func _get_parkour_profile(collider: Object) -> String:
+    if collider == null or not collider is Node:
+        return ""
+    var current_node: Node = collider as Node
+    for _depth: int in range(5):
+        if current_node.is_in_group("parkour_blocked"):
+            return "blocked"
+        if current_node.is_in_group("parkour_slide"):
+            return "slide"
+        if current_node.is_in_group("parkour_climbable"):
+            return "climbable"
+        if current_node.is_in_group("parkour_mantle"):
+            return "mantle"
+        if current_node.is_in_group("parkour_vaultable"):
+            return "vaultable"
+        if current_node.has_meta("parkour_type"):
+            return String(current_node.get_meta("parkour_type")).to_lower()
+        if current_node.get_parent() == null:
+            break
+        current_node = current_node.get_parent()
+    return ""
 
 
 func is_traversal_path_clear(
