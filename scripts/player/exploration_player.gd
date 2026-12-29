@@ -52,6 +52,11 @@ var _traversal_control: Vector3 = Vector3.ZERO
 var _traversal_target: Vector3 = Vector3.ZERO
 var _traversal_elapsed: float = 0.0
 var _traversal_duration: float = 0.0
+var _mantle_hang_position: Vector3 = Vector3.ZERO
+var _mantle_pull_position: Vector3 = Vector3.ZERO
+var _mantle_contact_point: Vector3 = Vector3.ZERO
+var _mantle_surface_normal: Vector3 = Vector3.ZERO
+var _mantle_hand_support_active: bool = false
 var _rail_direction: Vector3 = Vector3.ZERO
 var _wall_run_direction: Vector3 = Vector3.ZERO
 var _wall_run_normal: Vector3 = Vector3.ZERO
@@ -175,6 +180,9 @@ func _physics_process(delta: float) -> void:
         return
 
     _update_state_logic(delta)
+    if _state == MovementState.VAULT or _state == MovementState.MANTLE:
+        _physics_traversal(delta)
+        return
     _apply_vertical_physics(delta)
     _apply_horizontal_physics(delta)
     move_and_slide()
@@ -232,10 +240,6 @@ func _update_state_logic(_delta: float) -> void:
     if _slide_just_pressed and is_on_floor():
         _begin_slide(_get_movement_direction())
         return
-
-    if _try_automatic_parkour():
-        return
-
 
     if _state == MovementState.SLIDE:
         if _slide_remaining <= 0.0 or not is_on_floor():
@@ -315,8 +319,10 @@ func _try_automatic_parkour() -> bool:
             _begin_traversal(
                 MovementState.MANTLE,
                 Vector3(candidate.get("target", global_position)),
-                float(candidate.get("duration", 0.62)),
-                float(candidate.get("height", 0.0))
+                float(candidate.get("duration", 0.95)),
+                float(candidate.get("height", 0.0)),
+                Vector3(candidate.get("contact_point", Vector3.ZERO)),
+                Vector3(candidate.get("surface_normal", -direction))
             )
             _auto_parkour_cooldown = 0.35
             return true
@@ -469,7 +475,9 @@ func _begin_traversal(
     next_state: MovementState,
     target_position: Vector3,
     duration: float,
-    obstacle_height: float = 0.0
+    obstacle_height: float = 0.0,
+    contact_point: Vector3 = Vector3.ZERO,
+    surface_normal: Vector3 = Vector3.ZERO
 ) -> void:
     _traversal_start = global_position
     _traversal_target = target_position
@@ -484,6 +492,30 @@ func _begin_traversal(
     # nas quatro laterais e também em aproximações diagonais.
     if horizontal_direction.length_squared() > 0.001:
         _desired_visual_yaw = atan2(-horizontal_direction.x, -horizontal_direction.z)
+
+    if next_state == MovementState.MANTLE:
+        _mantle_contact_point = contact_point
+        _mantle_surface_normal = Vector3(surface_normal.x, 0.0, surface_normal.z).normalized()
+        if _mantle_surface_normal.length_squared() < 0.001:
+            _mantle_surface_normal = -horizontal_direction
+        var capsule_radius: float = 0.42
+        var capsule_height: float = 1.8
+        if collision_shape != null and collision_shape.shape is CapsuleShape3D:
+            var mantle_capsule: CapsuleShape3D = collision_shape.shape as CapsuleShape3D
+            capsule_radius = mantle_capsule.radius
+            capsule_height = mantle_capsule.height
+        var outside_distance: float = capsule_radius + 0.12
+        _mantle_hang_position = contact_point + _mantle_surface_normal * outside_distance
+        _mantle_hang_position.y = _traversal_start.y
+        _mantle_pull_position = contact_point + _mantle_surface_normal * outside_distance
+        _mantle_pull_position.y = contact_point.y + capsule_height * 0.5 + 0.04
+        _traversal_duration = maxf(_traversal_duration, 0.95)
+        _mantle_hand_support_active = true
+        _update_mantle_hand_support(true)
+    else:
+        _mantle_hand_support_active = false
+        _update_mantle_hand_support(false)
+
     # A curva sobe antes de cruzar a face do obstáculo, evitando que a cápsula
     # colida com a lateral durante Vault ou Mantle.
     _traversal_control = (
@@ -492,21 +524,30 @@ func _begin_traversal(
         - horizontal_direction * 0.22
     )
     var path_clear: bool = false
-    # Ajusta a altura da curva apenas no início da travessia. A consulta usa a
-    # cápsula real do jogador e evita depender de uma altura fixa para todo obstáculo.
-    for attempt: int in range(9):
-        if (
-            traversal_detector != null
-            and traversal_detector.is_traversal_path_clear(
-                _traversal_start,
-                _traversal_control,
-                _traversal_target
-            )
-        ):
-            path_clear = true
-            break
-        if attempt < 8:
-            _traversal_control.y += 0.25
+    if traversal_detector != null and next_state == MovementState.MANTLE:
+        var first_control: Vector3 = (_traversal_start + _mantle_hang_position) * 0.5
+        var second_control: Vector3 = (_mantle_hang_position + _mantle_pull_position) * 0.5
+        var third_control: Vector3 = (_mantle_pull_position + _traversal_target) * 0.5
+        path_clear = (
+            traversal_detector.is_traversal_path_clear(_traversal_start, first_control, _mantle_hang_position)
+            and traversal_detector.is_traversal_path_clear(_mantle_hang_position, second_control, _mantle_pull_position)
+            and traversal_detector.is_traversal_path_clear(_mantle_pull_position, third_control, _traversal_target)
+        )
+    else:
+        # Vault mantém o arco parabólico, com validação de espaço livre para a cápsula.
+        for attempt: int in range(9):
+            if (
+                traversal_detector != null
+                and traversal_detector.is_traversal_path_clear(
+                    _traversal_start,
+                    _traversal_control,
+                    _traversal_target
+                )
+            ):
+                path_clear = true
+                break
+            if attempt < 8:
+                _traversal_control.y += 0.25
     if not path_clear:
         _blocked_remaining = movement_config.blocked_reaction_duration
         velocity.x = 0.0
@@ -520,22 +561,66 @@ func _begin_traversal(
 func _physics_traversal(delta: float) -> void:
     _traversal_elapsed = minf(_traversal_elapsed + delta, _traversal_duration)
     var weight: float = _traversal_elapsed / _traversal_duration
-    var inverse_weight: float = 1.0 - weight
-    var desired_position: Vector3 = (
-        _traversal_start * inverse_weight * inverse_weight
-        + _traversal_control * 2.0 * inverse_weight * weight
-        + _traversal_target * weight * weight
-    )
+    var desired_position: Vector3 = Vector3.ZERO
+
+    if _state == MovementState.MANTLE:
+        # Três fases: alcançar a borda, puxar o corpo com as mãos apoiadas
+        # e transferir o peso para a plataforma.
+        var phase_weight: float = 0.0
+        if weight < 0.22:
+            phase_weight = _ease_in_out(weight / 0.22)
+            desired_position = _traversal_start.lerp(_mantle_hang_position, phase_weight)
+        elif weight < 0.76:
+            phase_weight = _ease_in_out((weight - 0.22) / 0.54)
+            desired_position = _mantle_hang_position.lerp(_mantle_pull_position, phase_weight)
+        else:
+            phase_weight = _ease_in_out((weight - 0.76) / 0.24)
+            desired_position = _mantle_pull_position.lerp(_traversal_target, phase_weight)
+            if weight >= 0.82 and _mantle_hand_support_active:
+                _mantle_hand_support_active = false
+                _update_mantle_hand_support(false)
+    else:
+        var inverse_weight: float = 1.0 - weight
+        desired_position = (
+            _traversal_start * inverse_weight * inverse_weight
+            + _traversal_control * 2.0 * inverse_weight * weight
+            + _traversal_target * weight * weight
+        )
+
     var motion: Vector3 = desired_position - global_position
     var collision: KinematicCollision3D = move_and_collide(motion)
     if collision != null:
-        velocity = motion / maxf(delta, 0.001)
+        velocity = Vector3.ZERO
+        _mantle_hand_support_active = false
+        _update_mantle_hand_support(false)
         _set_state(MovementState.FALL)
         return
+
     if weight >= 1.0:
         velocity = (_traversal_target - _traversal_start) / _traversal_duration
         velocity.y = 0.0
+        _mantle_hand_support_active = false
+        _update_mantle_hand_support(false)
         _set_state(MovementState.LANDING)
+
+
+func _ease_in_out(value: float) -> float:
+    var clamped_value: float = clampf(value, 0.0, 1.0)
+    return clamped_value * clamped_value * (3.0 - 2.0 * clamped_value)
+
+
+func _update_mantle_hand_support(active: bool) -> void:
+    if visual == null:
+        return
+    if not active:
+        visual.set_mantle_hand_targets(Vector3.ZERO, Vector3.ZERO, false)
+        return
+    var right: Vector3 = _mantle_surface_normal.cross(Vector3.UP).normalized()
+    if right.length_squared() < 0.001:
+        right = Vector3.RIGHT
+    var left_hand: Vector3 = _mantle_contact_point - right * 0.22 + Vector3.UP * 0.025
+    var right_hand: Vector3 = _mantle_contact_point + right * 0.22 + Vector3.UP * 0.025
+    visual.set_mantle_hand_targets(left_hand, right_hand, true)
 
 
 func _begin_rail_run(candidate: Dictionary, input_direction: Vector3) -> void:
@@ -782,6 +867,8 @@ func reset_test_position() -> void:
     _active_rail = null
     _wall_run_direction = Vector3.ZERO
     _wall_run_normal = Vector3.ZERO
+    _mantle_hand_support_active = false
+    _update_mantle_hand_support(false)
     _restore_standing_collision()
     if camera_pivot != null:
         camera_pivot.rotation = Vector3.ZERO
