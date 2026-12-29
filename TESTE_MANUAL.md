@@ -40,6 +40,7 @@
 - **Analógico inferior esquerdo:** movimentação.
 - **CORRER:** aceleração gradual enquanto o botão estiver pressionado.
 - **SLIDE:** deslizar sob obstáculos baixos ou conservar/ganhar embalo.
+- **RESET:** retornar imediatamente ao ponto inicial da área de teste.
 - **Parkour automático:** Vault, Mantle, saltos de buracos, Wall Run e Rail Run são acionados pela leitura do ambiente; não exigem botão de ação.
 - **Arrastar no lado direito:** controlar a câmera.
 - **Tecla R (no computador):** voltar ao ponto inicial.
@@ -70,6 +71,10 @@ Checklist adicional:
 - [ ] VAULT e MANTLE: pés terminam sobre a superfície, sem afundar ou permanecer suspensos.
 - [ ] JUMP -> FALL -> LANDING: flexão dos joelhos permanece no sentido correto, os pés não continuam uma passada de corrida no ar e a aterrissagem absorve o impacto visualmente.
 - [ ] Android/Moto G53 5G: testar por pelo menos 5 minutos, observar FPS no overlay e procurar quedas persistentes, travamentos ou aquecimento anormal.
+
+## Estado da migração para AnimationTree e IK
+
+A migração solicitada para `AnimationTree` + `AnimationNodeStateMachine`, BlendSpaces e IK esquelético não pode ser considerada concluída nesta revisão. A cena atual gera o personagem por primitivas `MeshInstance3D` parentadas em pivôs `Node3D`; não há malha com skinning, hierarquia de ossos importada nem clipes de animação para alimentar os BlendSpaces. Criar um `AnimationTree` vazio ou nós IK sem uma malha vinculada produziria uma implementação apenas nominal, sem animação ou correção biomecânica visível. Para concluir essa etapa corretamente, a cena precisa receber um personagem com `Skeleton3D` e animações compatíveis (Idle, Walk, Run, Sprint, Slide, Jump/Fall, Vault, Mantle e WallRun). A automação contextual já existente permanece independente e não deve ser substituída por animações.
 
 ## Roteiro curto de teste
 
