@@ -37,7 +37,11 @@ Projeto de exploração 3D em Godot 4. A fase atual está dedicada exclusivament
 - Aceleração no chão, controle aéreo e preservação parcial do momento ao sair de uma borda.
 - Detecção de obstáculos em leque, em quatro alturas, com consultas sob demanda.
 - Slide com cápsula de colisão reduzida; Vault e Mantle com impulsos temporizados iniciais.
-- WallRun lateral com duração limitada e gravidade reduzida.
+- Rail Run contextual: trilhos são objetos no grupo `parkour_rail`, com eixo local -Z indicando o sentido principal.
+- Vault e Mantle usam trajetória quadrática validada por consulta de espaço livre e deslocamento com colisão.
+- Slide só recupera a cápsula em pé quando há espaço livre acima do jogador.
+- Controles touchscreen multitouch: analógico virtual, pulo, corrida, slide e ação contextual; arrasto no lado direito controla a câmera.
+- Interpolação física habilitada com simulação a 60 Hz; o visual do personagem usa ramo sem interpolação para suavização independente.
 - Configurações exportadas em PlayerMovementConfig.
 - Câmera, FOV e movimento visual atualizados separadamente em _process-equivalente (apresentação), sem alterar a velocidade física.
 
@@ -54,7 +58,7 @@ Os controles mobile e as animações finais ainda precisam ser integrados e vali
 
 ## Validação
 - Teste automatizado `tests/world_region_smoke_test.gd`: verifica criação da malha, colisão, orientação da superfície do rio, vegetação agrupada, continuidade de altura entre regiões, restauração de descoberta, carregamento incremental e descarregamento de regiões distantes.
-- O workflow do GitHub Actions executa o teste após importar o projeto.
+- O workflow do GitHub Actions executa importação headless, smoke test do mundo, teste físico de salto/aterrissagem/slide/colisão e inicialização da cena principal.
 - O código também é revisado estaticamente e os arquivos são conferidos após o envio. O ambiente de trabalho não possui Godot instalado; portanto, ainda é necessário importar e executar o projeto no Godot 4.4.1 ou compatível, conferir colisões e testar no Moto G53 5G.
 
 ## Escopo atual
