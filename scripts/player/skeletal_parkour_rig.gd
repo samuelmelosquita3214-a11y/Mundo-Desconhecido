@@ -497,7 +497,14 @@ func _make_action_animation(animation_name: String) -> Animation:
             animation.length = 0.8
 
     animation.loop_mode = Animation.LOOP_LINEAR if loop_animation else Animation.LOOP_NONE
+    var chest_angles: Array[float] = []
+    var head_angles: Array[float] = []
+    for spine_angle: float in spine:
+        chest_angles.append(-spine_angle * 0.18)
+        head_angles.append(-spine_angle * 0.28)
     _add_rotation_track(animation, &"Spine", spine)
+    _add_rotation_track(animation, &"Chest", chest_angles)
+    _add_rotation_track(animation, &"Head", head_angles)
     _add_rotation_track(animation, &"LeftUpperLeg", left_leg)
     _add_rotation_track(animation, &"RightUpperLeg", right_leg)
     _add_rotation_track(animation, &"LeftLowerLeg", left_knee)
@@ -524,6 +531,12 @@ func _add_axis_rotation_track(
 ) -> void:
     var track_index: int = animation.add_track(Animation.TYPE_ROTATION_3D)
     animation.track_set_path(track_index, NodePath("Skeleton3D:" + String(bone_name)))
+    animation.track_set_interpolation_type(
+        track_index,
+        Animation.INTERPOLATION_CUBIC
+        if animation.loop_mode == Animation.LOOP_NONE
+        else Animation.INTERPOLATION_LINEAR
+    )
     for key_index: int in range(angles.size()):
         var time: float = animation.length * float(key_index) / float(maxi(angles.size() - 1, 1))
         var rotation: Quaternion = Quaternion(axis.normalized(), angles[key_index])
@@ -537,6 +550,7 @@ func _add_euler_rotation_track(
 ) -> void:
     var track_index: int = animation.add_track(Animation.TYPE_ROTATION_3D)
     animation.track_set_path(track_index, NodePath("Skeleton3D:" + String(bone_name)))
+    animation.track_set_interpolation_type(track_index, Animation.INTERPOLATION_LINEAR)
     for key_index: int in range(rotations.size()):
         var time: float = animation.length * float(key_index) / float(maxi(rotations.size() - 1, 1))
         var rotation: Quaternion = Basis.from_euler(rotations[key_index]).get_rotation_quaternion()
@@ -546,6 +560,12 @@ func _add_euler_rotation_track(
 func _add_position_track(animation: Animation, bone_name: StringName, positions: Array[Vector3]) -> void:
     var track_index: int = animation.add_track(Animation.TYPE_POSITION_3D)
     animation.track_set_path(track_index, NodePath("Skeleton3D:" + String(bone_name)))
+    animation.track_set_interpolation_type(
+        track_index,
+        Animation.INTERPOLATION_CUBIC
+        if animation.loop_mode == Animation.LOOP_NONE
+        else Animation.INTERPOLATION_LINEAR
+    )
     for key_index: int in range(positions.size()):
         var time: float = animation.length * float(key_index) / float(maxi(positions.size() - 1, 1))
         animation.track_insert_key(track_index, time, positions[key_index])
