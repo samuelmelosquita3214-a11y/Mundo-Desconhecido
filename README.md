@@ -34,6 +34,9 @@ Projeto 3D de exploração com movimentação e parkour contextual, desenvolvido
 - Slide com cápsula reduzida e restauração condicionada ao espaço livre.
 - Vault e Mantle com trajetória interpolada, ajuste adaptativo da altura do arco e verificações de espaço pela cápsula real.
 - Detecção de passagens baixas separada da detecção de obstáculos escaláveis, preservando o uso explícito do Slide.
+- Detecção de obstáculos baseada na distância real da primeira colisão, evitando falhas de Vault/Mantle quando o obstáculo está mais próximo.
+- Salto automático de vãos condicionado à existência de piso próximo, superfície de aterrissagem válida e espaço livre para a cápsula inteira.
+- Animação própria de Rail Run e inclinação visual suave durante mudanças de direção.
 - Salto automático de vãos somente quando há superfície de aterrissagem detectada.
 - Wall Run e Rail Run com detecção ambiental e condições de entrada/saída.
 - Renderizador Compatibility e física configurada a 60 Hz.
