@@ -8,38 +8,46 @@ func _initialize() -> void:
 
 
 func _run_tests() -> void:
+	var original_physics_ticks: int = Engine.physics_ticks_per_second
 	var original_max_fps: int = Engine.max_fps
+
 	var distance_30: float = await _simulate_forward_distance(30)
 	var distance_60: float = await _simulate_forward_distance(60)
 	var distance_120: float = await _simulate_forward_distance(120)
-	Engine.max_fps = original_max_fps
 
-	_expect(distance_30 > 0.0, "A simulação a 30 FPS deve mover o jogador.")
-	_expect(distance_60 > 0.0, "A simulação a 60 FPS deve mover o jogador.")
-	_expect(distance_120 > 0.0, "A simulação a 120 FPS deve mover o jogador.")
+	Engine.physics_ticks_per_second = original_physics_ticks
+	Engine.max_fps = original_max_fps
+	Input.action_release("move_forward")
+
+	_expect(distance_30 > 0.0, "A simulação física a 30 Hz deve mover o jogador.")
+	_expect(distance_60 > 0.0, "A simulação física a 60 Hz deve mover o jogador.")
+	_expect(distance_120 > 0.0, "A simulação física a 120 Hz deve mover o jogador.")
 	_expect(
 		absf(distance_30 - distance_60) < 0.08,
-		"A distância física a 30 e 60 FPS deve permanecer equivalente."
+		"A distância em um segundo a 30 e 60 Hz físicos deve permanecer equivalente."
 	)
 	_expect(
 		absf(distance_60 - distance_120) < 0.08,
-		"A distância física a 60 e 120 FPS deve permanecer equivalente."
+		"A distância em um segundo a 60 e 120 Hz físicos deve permanecer equivalente."
 	)
 
 	if _failures == 0:
 		print(
-			"PARKOUR FRAME RATE TESTS: PASS | 30=", distance_30,
-			" | 60=", distance_60,
-			" | 120=", distance_120
+			"PARKOUR PHYSICS TICK TESTS: PASS | 30 Hz=", distance_30,
+			" | 60 Hz=", distance_60,
+			" | 120 Hz=", distance_120
 		)
 		quit(0)
 	else:
-		push_error("PARKOUR FRAME RATE TESTS: %d falha(s)." % _failures)
+		push_error("PARKOUR PHYSICS TICK TESTS: %d falha(s)." % _failures)
 		quit(1)
 
 
-func _simulate_forward_distance(render_cap: int) -> float:
-	Engine.max_fps = render_cap
+func _simulate_forward_distance(tick_rate: int) -> float:
+	Engine.physics_ticks_per_second = tick_rate
+	Engine.max_fps = maxi(Engine.max_fps, tick_rate)
+	Input.action_release("move_forward")
+
 	var world: Node3D = Node3D.new()
 	root.add_child(world)
 
@@ -76,7 +84,7 @@ func _simulate_forward_distance(render_cap: int) -> float:
 
 	var start_position: Vector3 = player.global_position
 	Input.action_press("move_forward")
-	for _frame: int in range(60):
+	for _frame: int in range(tick_rate):
 		await physics_frame
 	Input.action_release("move_forward")
 
