@@ -147,18 +147,24 @@ func _run_tests() -> void:
         player.global_position.z > wall.global_position.z,
         "O jogador não pode atravessar uma parede sólida."
     )
+    wall.queue_free()
+    await physics_frame
 
     Input.action_release("sprint")
     Input.action_release("slide")
 
-    # Testa a mesma subida aproximando-se de cada face cardinal da caixa.
-    # A rotação do obstáculo mantém a face abordada perpendicular à direção.
+    # Testa a mesma detecção aproximando-se pelas quatro faces e diagonais.
+    # A rotação mantém a face abordada perpendicular à direção.
     var typed_detector: TraversalDetector = detector as TraversalDetector
     var approach_directions: Array[Vector3] = [
         Vector3.FORWARD,
         Vector3.BACK,
         Vector3.LEFT,
-        Vector3.RIGHT
+        Vector3.RIGHT,
+        Vector3(1.0, 0.0, 1.0).normalized(),
+        Vector3(-1.0, 0.0, 1.0).normalized(),
+        Vector3(1.0, 0.0, -1.0).normalized(),
+        Vector3(-1.0, 0.0, -1.0).normalized()
     ]
     for approach_direction: Vector3 in approach_directions:
         player.global_position = Vector3(0.0, 0.9, 0.0)
