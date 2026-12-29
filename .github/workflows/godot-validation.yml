@@ -5,6 +5,9 @@ on:
     branches:
       - main
       - feature/parkour-movement-architecture
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 concurrency:
@@ -75,6 +78,12 @@ jobs:
         run: |
           set -o pipefail
           godot --headless --path . --script res://tests/first_person_interaction_test.gd 2>&1 | tee ci-logs/04b-first-person-interaction.log
+
+      - name: Run world object interaction tests
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --script res://tests/world_interactable_test.gd 2>&1 | tee ci-logs/04c-world-interactions.log
 
       - name: Run 30 60 and 120 Hz physics consistency tests
         shell: bash
