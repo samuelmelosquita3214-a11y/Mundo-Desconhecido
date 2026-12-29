@@ -206,6 +206,16 @@ func _run_tests() -> void:
         "O personagem deve conseguir saltar por um breve instante após sair da borda."
     )
 
+    player.velocity.y = 0.0
+    player.set("_coyote_remaining", 0.01)
+    player.set("_jump_buffer_remaining", 0.12)
+    player.call("_update_jump_timers", 0.02)
+    _expect(
+        is_zero_approx(player.velocity.y)
+        and is_zero_approx(float(player.get("_coyote_remaining"))),
+        "O salto não deve ser permitido depois que a janela de tolerância expirar."
+    )
+
     var slope_body := StaticBody3D.new()
     slope_body.name = "MovementTestSlope"
     slope_body.position = Vector3(50.0, 0.0, 0.0)
