@@ -3,6 +3,8 @@ class_name FirstPersonViewmodel
 
 @export_range(0.1, 20.0, 0.1) var animation_smoothing: float = 12.0
 
+const INTERACTION_ANIMATION_DURATION: float = 0.34
+
 @onready var player: ExplorationPlayer = get_node_or_null("../../..") as ExplorationPlayer
 
 var _left_arm: Node3D
@@ -14,6 +16,7 @@ var _sleeve_material: StandardMaterial3D
 var _skin_material: StandardMaterial3D
 var _pants_material: StandardMaterial3D
 var _shoe_material: StandardMaterial3D
+var _interaction_remaining: float = 0.0
 
 
 func _ready() -> void:
@@ -26,6 +29,9 @@ func _ready() -> void:
     _right_arm = _create_arm("RightArm", 1.0)
     _left_leg = _create_leg("LeftLeg", -1.0)
     _right_leg = _create_leg("RightLeg", 1.0)
+    var interactor: FirstPersonInteractor = get_parent().get_node_or_null("FirstPersonInteractor") as FirstPersonInteractor
+    if interactor != null and not interactor.interaction_completed.is_connected(_on_interaction_completed):
+        interactor.interaction_completed.connect(_on_interaction_completed)
     add_child(_left_arm)
     add_child(_right_arm)
     add_child(_left_leg)
@@ -38,6 +44,7 @@ func _process(delta: float) -> void:
     if player == null:
         return
 
+    _interaction_remaining = maxf(_interaction_remaining - delta, 0.0)
     var speed_ratio: float = clampf(player.get_camera_speed_ratio(), 0.0, 1.0)
     var movement_state: String = player.get_debug_state_name()
     _animation_time += delta * lerpf(4.5, 12.0, speed_ratio)
@@ -91,6 +98,15 @@ func _process(delta: float) -> void:
             right_position.y -= 0.08
             left_rotation.x = 0.18
             right_rotation.x = 0.18
+
+    if _interaction_remaining > 0.0:
+        var interaction_progress: float = 1.0 - _interaction_remaining / INTERACTION_ANIMATION_DURATION
+        var interaction_weight: float = sin(interaction_progress * PI)
+        right_position += Vector3(-0.06, 0.16, -0.30) * interaction_weight
+        right_rotation.x -= 0.72 * interaction_weight
+        right_rotation.z += 0.10 * interaction_weight
+        left_position += Vector3(0.03, 0.04, -0.08) * interaction_weight
+        left_rotation.x -= 0.16 * interaction_weight
 
     var blend: float = 1.0 - exp(-animation_smoothing * delta)
     _left_arm.position = _left_arm.position.lerp(left_position, blend)
@@ -256,3 +272,7 @@ func _make_material(color: Color) -> StandardMaterial3D:
     material.albedo_color = color
     material.roughness = 0.88
     return material
+
+
+func _on_interaction_completed(_target: WorldInteractable) -> void:
+    _interaction_remaining = INTERACTION_ANIMATION_DURATION
