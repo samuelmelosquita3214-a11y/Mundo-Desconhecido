@@ -115,7 +115,12 @@ func _release_movement_actions() -> void:
 
 
 func _release_all_controls() -> void:
-	for action: StringName in [&"jump", &"sprint", &"slide", &"parkour"]:
+	var active_actions: Array[StringName] = []
+	for action_value: Variant in _button_touches.values():
+		var action: StringName = StringName(action_value)
+		if not active_actions.has(action):
+			active_actions.append(action)
+	for action: StringName in active_actions:
 		action_button_changed.emit(action, false)
 	movement_vector_changed.emit(Vector2.ZERO)
 	_joystick_index = -1
