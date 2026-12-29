@@ -281,9 +281,18 @@ func _build_animation_library() -> void:
 
 
 func _make_animation(values: Dictionary, animation_name: String) -> Animation:
+    var is_locomotion: bool = (
+        animation_name == "idle"
+        or animation_name == "walk"
+        or animation_name == "run"
+        or animation_name == "sprint"
+    )
+    if not is_locomotion:
+        return _make_action_animation(animation_name)
+
     var animation: Animation = Animation.new()
     animation.length = 1.05 if animation_name == "walk" else (0.68 if animation_name == "run" else (0.56 if animation_name == "sprint" else 0.8))
-    animation.loop_mode = Animation.LOOP_LINEAR if bool(values["loop"]) else Animation.LOOP_NONE
+    animation.loop_mode = Animation.LOOP_LINEAR
     var leg_amount: float = float(values["leg"])
     var arm_amount: float = float(values["arm"])
     var knee_amount: float = float(values["knee"])
@@ -296,9 +305,6 @@ func _make_animation(values: Dictionary, animation_name: String) -> Animation:
     _add_rotation_track(animation, &"LeftUpperLeg", [0.0, leg_amount, 0.0, -leg_amount, 0.0])
     _add_rotation_track(animation, &"RightUpperLeg", [0.0, -leg_amount, 0.0, leg_amount, 0.0])
 
-    # O personagem olha para -Z. Com os segmentos apontando para -Y,
-    # rotação X negativa leva a canela para +Z (posterior), dobrando o joelho
-    # para trás. O valor é sempre limitado a 0..135 graus de flexão.
     var max_knee_flex: float = deg_to_rad(135.0)
     var knee_peak: float = clampf(knee_amount, 0.0, max_knee_flex)
     var left_knee: Array[float] = [
@@ -326,11 +332,10 @@ func _make_animation(values: Dictionary, animation_name: String) -> Animation:
     _add_rotation_track(animation, &"LeftForearm", [-elbow_flex, -elbow_flex * 0.92, -elbow_flex, -elbow_flex * 0.92, -elbow_flex])
     _add_rotation_track(animation, &"RightForearm", [-elbow_flex, -elbow_flex * 0.92, -elbow_flex, -elbow_flex * 0.92, -elbow_flex])
 
-    # Contra-rotação discreta entre pelve e tórax, com inclinação lateral alternada.
     var pelvis_twist: float = 0.055 if is_walk_or_run else 0.0
     var chest_twist: float = -pelvis_twist * 0.82
     _add_euler_rotation_track(animation, &"Hips", [
-        Vector3(0.0, 0.0, 0.0),
+        Vector3.ZERO,
         Vector3(0.0, pelvis_twist, 0.025),
         Vector3.ZERO,
         Vector3(0.0, -pelvis_twist, -0.025),
@@ -340,15 +345,134 @@ func _make_animation(values: Dictionary, animation_name: String) -> Animation:
 
     var pelvis_bob: float = 0.025 if animation_name == "walk" else (0.045 if is_run else 0.0)
     _add_position_track(animation, &"Hips", [
-        Vector3(0.0, 0.0, 0.0),
+        Vector3.ZERO,
         Vector3(0.0, pelvis_bob, 0.0),
-        Vector3(0.0, 0.0, 0.0),
+        Vector3.ZERO,
         Vector3(0.0, pelvis_bob * 0.65, 0.0),
-        Vector3(0.0, 0.0, 0.0)
+        Vector3.ZERO
     ])
     _add_rotation_track(animation, &"LeftFoot", [0.12, -0.08, -0.18, 0.10, 0.12])
     _add_rotation_track(animation, &"RightFoot", [-0.18, 0.10, 0.12, -0.08, -0.18])
     return animation
+
+
+func _make_action_animation(animation_name: String) -> Animation:
+    var animation: Animation = Animation.new()
+    var spine: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]
+    var left_leg: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]
+    var right_leg: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]
+    var left_knee: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]
+    var right_knee: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]
+    var left_arm: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]
+    var right_arm: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]
+    var forearm: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]
+    var hip_height: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
+    var loop_animation: bool = false
+
+    match animation_name:
+        "slide":
+            animation.length = 0.62
+            spine = [0.0, -0.42, -0.58, -0.38, -0.08]
+            left_leg = [0.0, 0.28, 0.46, 0.22, 0.0]
+            right_leg = [0.0, -0.18, -0.30, -0.12, 0.0]
+            left_knee = [0.0, -0.72, -1.05, -0.66, 0.0]
+            right_knee = [0.0, -0.30, -0.18, -0.42, 0.0]
+            left_arm = [0.0, -0.30, -0.42, -0.18, 0.0]
+            right_arm = [0.0, -0.20, -0.32, -0.12, 0.0]
+            forearm = [0.0, -0.35, -0.42, -0.22, 0.0]
+            hip_height = [Vector3.ZERO, Vector3(0.0, -0.10, 0.0), Vector3(0.0, -0.16, 0.0), Vector3(0.0, -0.12, 0.0), Vector3.ZERO]
+        "jump":
+            animation.length = 0.72
+            spine = [0.0, -0.12, -0.04, 0.10, 0.02]
+            left_leg = [0.0, 0.20, 0.34, 0.16, 0.0]
+            right_leg = [0.0, 0.16, 0.30, 0.12, 0.0]
+            left_knee = [0.0, -0.62, -0.88, -0.34, 0.0]
+            right_knee = [0.0, -0.54, -0.78, -0.28, 0.0]
+            left_arm = [0.0, -0.62, -0.92, -0.34, 0.0]
+            right_arm = [0.0, 0.62, 0.92, 0.34, 0.0]
+            forearm = [0.0, -0.48, -0.58, -0.28, 0.0]
+            hip_height = [Vector3.ZERO, Vector3(0.0, -0.05, 0.0), Vector3(0.0, 0.08, 0.0), Vector3(0.0, 0.04, 0.0), Vector3.ZERO]
+        "fall":
+            animation.length = 0.86
+            loop_animation = true
+            spine = [0.06, 0.12, 0.08, 0.02, 0.06]
+            left_leg = [0.12, 0.20, 0.12, 0.04, 0.12]
+            right_leg = [-0.08, -0.16, -0.08, 0.02, -0.08]
+            left_knee = [-0.22, -0.34, -0.26, -0.18, -0.22]
+            right_knee = [-0.18, -0.28, -0.22, -0.16, -0.18]
+            left_arm = [-0.48, -0.62, -0.52, -0.42, -0.48]
+            right_arm = [0.48, 0.62, 0.52, 0.42, 0.48]
+            forearm = [-0.34, -0.42, -0.36, -0.30, -0.34]
+        "vault":
+            animation.length = 0.68
+            spine = [0.0, -0.28, -0.52, -0.18, 0.0]
+            left_leg = [0.0, 0.22, 0.42, -0.12, 0.0]
+            right_leg = [0.0, 0.12, -0.18, 0.30, 0.0]
+            left_knee = [0.0, -0.62, -0.92, -0.30, 0.0]
+            right_knee = [0.0, -0.48, -0.28, -0.72, 0.0]
+            left_arm = [0.0, -0.82, -1.02, -0.38, 0.0]
+            right_arm = [0.0, 0.82, 1.02, 0.38, 0.0]
+            forearm = [0.0, -0.58, -0.70, -0.30, 0.0]
+            hip_height = [Vector3.ZERO, Vector3(0.0, -0.06, 0.0), Vector3(0.0, 0.10, 0.0), Vector3(0.0, 0.02, 0.0), Vector3.ZERO]
+        "mantle":
+            animation.length = 0.96
+            spine = [0.0, -0.48, -0.58, -0.30, 0.0]
+            left_leg = [0.0, 0.26, 0.52, 0.34, 0.0]
+            right_leg = [0.0, 0.18, 0.36, 0.20, 0.0]
+            left_knee = [0.0, -0.70, -1.02, -0.78, 0.0]
+            right_knee = [0.0, -0.42, -0.62, -0.48, 0.0]
+            left_arm = [0.0, -1.02, -1.18, -0.62, 0.0]
+            right_arm = [0.0, 1.02, 1.18, 0.62, 0.0]
+            forearm = [0.0, -0.72, -0.82, -0.42, 0.0]
+            hip_height = [Vector3.ZERO, Vector3(0.0, -0.08, 0.0), Vector3(0.0, 0.12, 0.0), Vector3(0.0, 0.18, 0.0), Vector3.ZERO]
+        "wall_run":
+            animation.length = 0.76
+            loop_animation = true
+            spine = [0.06, 0.12, 0.06, 0.0, 0.06]
+            left_leg = [0.28, -0.18, -0.28, 0.18, 0.28]
+            right_leg = [-0.28, 0.18, 0.28, -0.18, -0.28]
+            left_knee = [-0.72, -0.30, -0.18, -0.62, -0.72]
+            right_knee = [-0.18, -0.62, -0.72, -0.30, -0.18]
+            left_arm = [-0.62, -0.28, 0.18, 0.58, -0.62]
+            right_arm = [0.28, 0.62, 0.58, 0.18, 0.28]
+            forearm = [-0.52, -0.36, -0.30, -0.46, -0.52]
+        "rail_run":
+            animation.length = 0.82
+            loop_animation = true
+            spine = [0.04, 0.10, 0.06, -0.02, 0.04]
+            left_leg = [0.18, -0.12, -0.18, 0.12, 0.18]
+            right_leg = [-0.18, 0.12, 0.18, -0.12, -0.18]
+            left_knee = [-0.48, -0.22, -0.18, -0.42, -0.48]
+            right_knee = [-0.18, -0.42, -0.48, -0.22, -0.18]
+            left_arm = [-0.72, -0.48, -0.28, -0.56, -0.72]
+            right_arm = [0.72, 0.48, 0.28, 0.56, 0.72]
+            forearm = [-0.38, -0.30, -0.26, -0.34, -0.38]
+        "landing":
+            animation.length = 0.54
+            spine = [0.0, -0.32, -0.38, -0.14, 0.0]
+            left_leg = [0.0, 0.24, 0.36, 0.12, 0.0]
+            right_leg = [0.0, 0.22, 0.34, 0.10, 0.0]
+            left_knee = [0.0, -0.72, -0.92, -0.42, 0.0]
+            right_knee = [0.0, -0.68, -0.88, -0.38, 0.0]
+            left_arm = [0.0, -0.28, -0.36, -0.12, 0.0]
+            right_arm = [0.0, 0.28, 0.36, 0.12, 0.0]
+            forearm = [0.0, -0.24, -0.30, -0.10, 0.0]
+        _:
+            animation.length = 0.8
+
+    animation.loop_mode = Animation.LOOP_LINEAR if loop_animation else Animation.LOOP_NONE
+    _add_rotation_track(animation, &"Spine", spine)
+    _add_rotation_track(animation, &"LeftUpperLeg", left_leg)
+    _add_rotation_track(animation, &"RightUpperLeg", right_leg)
+    _add_rotation_track(animation, &"LeftLowerLeg", left_knee)
+    _add_rotation_track(animation, &"RightLowerLeg", right_knee)
+    _add_rotation_track(animation, &"LeftUpperArm", left_arm)
+    _add_rotation_track(animation, &"RightUpperArm", right_arm)
+    _add_rotation_track(animation, &"LeftForearm", forearm)
+    _add_rotation_track(animation, &"RightForearm", forearm)
+    _add_position_track(animation, &"Hips", hip_height)
+    return animation
+
 
 func _add_rotation_track(animation: Animation, bone_name: StringName, angles: Array[float]) -> void:
     _add_axis_rotation_track(animation, bone_name, Vector3.RIGHT, angles)
