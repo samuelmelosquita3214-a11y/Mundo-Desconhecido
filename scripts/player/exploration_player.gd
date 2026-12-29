@@ -26,14 +26,20 @@ var _jump_buffer_remaining: float = 0.0
 var _coyote_remaining: float = 0.0
 
 func _unhandled_input(event: InputEvent) -> void:
+    if event is InputEventMouseButton:
+        var mouse_button: InputEventMouseButton = event as InputEventMouseButton
+        if mouse_button.button_index == MOUSE_BUTTON_LEFT and mouse_button.pressed:
+            Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
     if event is InputEventMouseMotion and camera_pivot != null:
-        var motion: InputEventMouseMotion = event as InputEventMouseMotion
-        camera_pivot.rotate_y(-motion.relative.x * mouse_sensitivity)
-        camera_pivot.rotation.x = clampf(
-            camera_pivot.rotation.x - motion.relative.y * mouse_sensitivity,
-            minimum_camera_pitch,
-            maximum_camera_pitch
-        )
+        if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+            var motion: InputEventMouseMotion = event as InputEventMouseMotion
+            camera_pivot.rotate_y(-motion.screen_relative.x * mouse_sensitivity)
+            camera_pivot.rotation.x = clampf(
+                camera_pivot.rotation.x - motion.screen_relative.y * mouse_sensitivity,
+                minimum_camera_pitch,
+                maximum_camera_pitch
+            )
 
     if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
         Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
