@@ -265,6 +265,8 @@ func _build_animation_tree() -> void:
     state_machine.add_node("Locomotion", locomotion, Vector2(260.0, 160.0))
 
     var air: AnimationNodeBlendSpace1D = AnimationNodeBlendSpace1D.new()
+    air.min_space = -1.0
+    air.max_space = 1.0
     _add_animation_point(air, "parkour/jump", -1.0)
     _add_animation_point(air, "parkour/fall", 1.0)
     state_machine.add_node("Air", air, Vector2(500.0, 40.0))
