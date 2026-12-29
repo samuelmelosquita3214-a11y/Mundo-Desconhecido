@@ -19,7 +19,7 @@ func _run_tests() -> void:
     await process_frame
     await physics_frame
 
-    _expect(main.get_node_or_null("WorldManager") == null, "A arena de teste não deve iniciar o mundo procedural.")
+    _expect(main.get_script() == null, "A raiz da cena de teste não deve executar o WorldManager procedural.")
     var floor_root: Node3D = main.get_node_or_null("TestSandbox/TestFloor") as Node3D
     _expect(floor_root != null, "A arena deve criar o piso principal.")
     if floor_root != null:
