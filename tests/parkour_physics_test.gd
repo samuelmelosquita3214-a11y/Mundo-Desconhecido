@@ -5,137 +5,137 @@ var _observed_states: Array[StringName] = []
 
 
 func _initialize() -> void:
-	call_deferred("_run_tests")
+    call_deferred("_run_tests")
 
 
 func _run_tests() -> void:
-	var world: Node3D = Node3D.new()
-	world.name = "ParkourPhysicsTestWorld"
-	root.add_child(world)
+    var world: Node3D = Node3D.new()
+    world.name = "ParkourPhysicsTestWorld"
+    root.add_child(world)
 
-	var floor_body: StaticBody3D = StaticBody3D.new()
-	floor_body.position = Vector3(0.0, -0.5, 0.0)
-	var floor_collision: CollisionShape3D = CollisionShape3D.new()
-	var floor_shape: BoxShape3D = BoxShape3D.new()
-	floor_shape.size = Vector3(40.0, 1.0, 40.0)
-	floor_collision.shape = floor_shape
-	floor_body.add_child(floor_collision)
-	world.add_child(floor_body)
+    var floor_body: StaticBody3D = StaticBody3D.new()
+    floor_body.position = Vector3(0.0, -0.5, 0.0)
+    var floor_collision: CollisionShape3D = CollisionShape3D.new()
+    var floor_shape: BoxShape3D = BoxShape3D.new()
+    floor_shape.size = Vector3(40.0, 1.0, 40.0)
+    floor_collision.shape = floor_shape
+    floor_body.add_child(floor_collision)
+    world.add_child(floor_body)
 
-	var player_script: Script = load("res://scripts/player/exploration_player.gd") as Script
-	var detector_script: Script = load("res://scripts/player/traversal_detector.gd") as Script
-	_expect(player_script != null, "O script do jogador precisa carregar.")
-	_expect(detector_script != null, "O detector de parkour precisa carregar.")
-	if player_script == null or detector_script == null:
-		quit(1)
-		return
+    var player_script: Script = load("res://scripts/player/exploration_player.gd") as Script
+    var detector_script: Script = load("res://scripts/player/traversal_detector.gd") as Script
+    _expect(player_script != null, "O script do jogador precisa carregar.")
+    _expect(detector_script != null, "O detector de parkour precisa carregar.")
+    if player_script == null or detector_script == null:
+        quit(1)
+        return
 
-	var player: CharacterBody3D = CharacterBody3D.new()
-	player.name = "Player"
-	player.position = Vector3(0.0, 0.9, 0.0)
-	player.set_script(player_script)
+    var player: CharacterBody3D = CharacterBody3D.new()
+    player.name = "Player"
+    player.position = Vector3(0.0, 0.9, 0.0)
+    player.set_script(player_script)
 
-	var capsule: CapsuleShape3D = CapsuleShape3D.new()
-	capsule.radius = 0.42
-	capsule.height = 1.8
-	var player_collision: CollisionShape3D = CollisionShape3D.new()
-	player_collision.name = "CollisionShape3D"
-	player_collision.shape = capsule
-	player.add_child(player_collision)
+    var capsule: CapsuleShape3D = CapsuleShape3D.new()
+    capsule.radius = 0.42
+    capsule.height = 1.8
+    var player_collision: CollisionShape3D = CollisionShape3D.new()
+    player_collision.name = "CollisionShape3D"
+    player_collision.shape = capsule
+    player.add_child(player_collision)
 
-	var visual: Node3D = Node3D.new()
-	visual.name = "Visual"
-	player.add_child(visual)
+    var visual: Node3D = Node3D.new()
+    visual.name = "Visual"
+    player.add_child(visual)
 
-	var camera_pivot: Node3D = Node3D.new()
-	camera_pivot.name = "CameraPivot"
-	player.add_child(camera_pivot)
+    var camera_pivot: Node3D = Node3D.new()
+    camera_pivot.name = "CameraPivot"
+    player.add_child(camera_pivot)
 
-	var detector: Node3D = Node3D.new()
-	detector.name = "TraversalDetector"
-	detector.set_script(detector_script)
-	player.add_child(detector)
+    var detector: Node3D = Node3D.new()
+    detector.name = "TraversalDetector"
+    detector.set_script(detector_script)
+    player.add_child(detector)
 
-	world.add_child(player)
-	await process_frame
-	player.connect("movement_state_changed", Callable(self, "_on_state_changed"))
+    world.add_child(player)
+    await process_frame
+    player.connect("movement_state_changed", Callable(self, "_on_state_changed"))
 
-	for _frame: int in range(4):
-		await physics_frame
-	_expect(player.is_on_floor(), "O jogador deve reconhecer o chão após a estabilização inicial.")
+    for _frame: int in range(4):
+        await physics_frame
+    _expect(player.is_on_floor(), "O jogador deve reconhecer o chão após a estabilização inicial.")
 
-	Input.action_press("jump")
-	await physics_frame
-	Input.action_release("jump")
-	_expect(player.velocity.y > 0.0, "O salto deve aplicar velocidade vertical positiva.")
-	_expect(_observed_states.has(&"jump"), "A máquina de estados deve entrar em Jump.")
+    Input.action_press("jump")
+    await physics_frame
+    Input.action_release("jump")
+    _expect(player.velocity.y > 0.0, "O salto deve aplicar velocidade vertical positiva.")
+    _expect(_observed_states.has(&"jump"), "A máquina de estados deve entrar em Jump.")
 
-	for _frame: int in range(90):
-		await physics_frame
-	_expect(player.is_on_floor(), "O jogador deve aterrissar novamente sem atravessar o chão.")
-	_expect(_observed_states.has(&"landing"), "A aterrissagem deve emitir a transição Landing.")
+    for _frame: int in range(90):
+        await physics_frame
+    _expect(player.is_on_floor(), "O jogador deve aterrissar novamente sem atravessar o chão.")
+    _expect(_observed_states.has(&"landing"), "A aterrissagem deve emitir a transição Landing.")
 
-	Input.action_press("move_forward")
-	Input.action_press("sprint")
-	for _frame: int in range(20):
-		await physics_frame
-	Input.action_release("sprint")
-	Input.action_press("slide")
-	await physics_frame
-	Input.action_release("slide")
-	_expect(_observed_states.has(&"slide"), "O comando de deslizar deve entrar no estado Slide.")
-	var active_shape: Shape3D = player_collision.shape
-	_expect(
-		active_shape is CapsuleShape3D and (active_shape as CapsuleShape3D).height < capsule.height,
-		"O Slide deve reduzir a cápsula de colisão."
-	)
+    Input.action_press("move_forward")
+    Input.action_press("sprint")
+    for _frame: int in range(20):
+        await physics_frame
+    Input.action_release("sprint")
+    Input.action_press("slide")
+    await physics_frame
+    Input.action_release("slide")
+    _expect(_observed_states.has(&"slide"), "O comando de deslizar deve entrar no estado Slide.")
+    var active_shape: Shape3D = player_collision.shape
+    _expect(
+        active_shape is CapsuleShape3D and (active_shape as CapsuleShape3D).height < capsule.height,
+        "O Slide deve reduzir a cápsula de colisão."
+    )
 
-	for _frame: int in range(70):
-		await physics_frame
-	_expect(
-		is_equal_approx((player_collision.shape as CapsuleShape3D).height, capsule.height),
-		"A cápsula deve retornar à altura normal quando houver espaço livre."
-	)
+    for _frame: int in range(70):
+        await physics_frame
+    _expect(
+        is_equal_approx((player_collision.shape as CapsuleShape3D).height, capsule.height),
+        "A cápsula deve retornar à altura normal quando houver espaço livre."
+    )
 
-	Input.action_release("move_forward")
-	player.velocity = Vector3.ZERO
-	var wall: StaticBody3D = StaticBody3D.new()
-	wall.position = player.global_position + Vector3(0.0, 1.0, -1.3)
-	var wall_collision: CollisionShape3D = CollisionShape3D.new()
-	var wall_shape: BoxShape3D = BoxShape3D.new()
-	wall_shape.size = Vector3(5.0, 2.0, 0.5)
-	wall_collision.shape = wall_shape
-	wall.add_child(wall_collision)
-	world.add_child(wall)
-	await physics_frame
+    Input.action_release("move_forward")
+    player.velocity = Vector3.ZERO
+    var wall: StaticBody3D = StaticBody3D.new()
+    wall.position = player.global_position + Vector3(0.0, 1.0, -1.3)
+    var wall_collision: CollisionShape3D = CollisionShape3D.new()
+    var wall_shape: BoxShape3D = BoxShape3D.new()
+    wall_shape.size = Vector3(5.0, 2.0, 0.5)
+    wall_collision.shape = wall_shape
+    wall.add_child(wall_collision)
+    world.add_child(wall)
+    await physics_frame
 
-	Input.action_press("move_forward")
-	for _frame: int in range(40):
-		await physics_frame
-	Input.action_release("move_forward")
-	_expect(
-		player.global_position.z > wall.global_position.z,
-		"O jogador não pode atravessar uma parede sólida."
-	)
+    Input.action_press("move_forward")
+    for _frame: int in range(40):
+        await physics_frame
+    Input.action_release("move_forward")
+    _expect(
+        player.global_position.z > wall.global_position.z,
+        "O jogador não pode atravessar uma parede sólida."
+    )
 
-	Input.action_release("jump")
-	Input.action_release("sprint")
-	Input.action_release("slide")
-	Input.action_release("parkour")
+    Input.action_release("jump")
+    Input.action_release("sprint")
+    Input.action_release("slide")
+    Input.action_release("parkour")
 
-	if _failures == 0:
-		print("PARKOUR PHYSICS TESTS: PASS")
-		quit(0)
-	else:
-		push_error("PARKOUR PHYSICS TESTS: %d falha(s)." % _failures)
-		quit(1)
+    if _failures == 0:
+        print("PARKOUR PHYSICS TESTS: PASS")
+        quit(0)
+    else:
+        push_error("PARKOUR PHYSICS TESTS: %d falha(s)." % _failures)
+        quit(1)
 
 
 func _on_state_changed(_previous_state: StringName, current_state: StringName) -> void:
-	_observed_states.append(current_state)
+    _observed_states.append(current_state)
 
 
 func _expect(condition: bool, message: String) -> void:
-	if not condition:
-		_failures += 1
-		push_error(message)
+    if not condition:
+        _failures += 1
+        push_error(message)
