@@ -1,0 +1,397 @@
+extends Node3D
+class_name SkeletalParkourRig
+
+@export_range(0.05, 0.4, 0.01) var pose_smoothing: float = 0.14
+@export_range(0.1, 1.0, 0.05) var foot_probe_height: float = 0.32
+@export_range(0.2, 1.0, 0.05) var foot_probe_distance: float = 0.72
+@export_flags_3d_physics var foot_collision_mask: int = 1
+
+const BONE_NAMES: Array[StringName] = [
+    &"Hips", &"Spine", &"Chest", &"Neck", &"Head",
+    &"LeftShoulder", &"LeftUpperArm", &"LeftForearm",
+    &"RightShoulder", &"RightUpperArm", &"RightForearm",
+    &"LeftUpperLeg", &"LeftLowerLeg", &"LeftFoot",
+    &"RightUpperLeg", &"RightLowerLeg", &"RightFoot"
+]
+
+var _skeleton: Skeleton3D
+var _animation_player: AnimationPlayer
+var _animation_tree: AnimationTree
+var _playback: AnimationNodeStateMachinePlayback
+var _left_foot_target: Node3D
+var _right_foot_target: Node3D
+var _left_ik: SkeletonIK3D
+var _right_ik: SkeletonIK3D
+var _last_state: StringName = &"idle"
+var _last_blend: float = -1.0
+var _turn_inertia: float = 0.0
+
+
+func _ready() -> void:
+    _build_skeleton()
+    _build_animation_library()
+    _build_animation_tree()
+    _build_leg_ik()
+
+
+func update_animation(
+    delta: float,
+    state: StringName,
+    world_velocity: Vector3,
+    on_floor: bool,
+    turn_inertia: float
+) -> void:
+    if _animation_tree == null or not _animation_tree.active:
+        return
+
+    var horizontal_speed: float = Vector2(world_velocity.x, world_velocity.z).length()
+    var blend_speed: float = clampf(horizontal_speed / 8.0, 0.0, 3.0)
+    var blend_alpha: float = 1.0 - exp(-maxf(delta, 0.0) / maxf(pose_smoothing, 0.01))
+    _last_blend = lerpf(maxf(_last_blend, 0.0), blend_speed, blend_alpha)
+    _animation_tree.set("parameters/Locomotion/blend_position", _last_blend)
+    _animation_tree.set("parameters/Air/blend_position", clampf(-world_velocity.y / 7.0, -1.0, 1.0))
+
+    var target_turn: float = clampf(turn_inertia, -1.0, 1.0)
+    _turn_inertia = lerpf(_turn_inertia, target_turn, blend_alpha)
+    _animation_tree.set("parameters/LocomotionTurn/blend_amount", _turn_inertia)
+
+    var next_state: StringName = _resolve_animation_state(state, on_floor, world_velocity.y)
+    if next_state != _last_state and _playback != null:
+        _playback.travel(String(next_state))
+        _last_state = next_state
+
+    _update_foot_targets(on_floor)
+
+
+func _resolve_animation_state(state: StringName, on_floor: bool, vertical_speed: float) -> StringName:
+    match state:
+        &"slide":
+            return &"Slide"
+        &"vault":
+            return &"Vault"
+        &"mantle":
+            return &"Mantle"
+        &"wall_run", &"rail_run":
+            return &"WallRun"
+        &"landing":
+            return &"Landing"
+        &"jump", &"coyote_jump":
+            return &"Air"
+        &"fall":
+            return &"Air"
+        &"blocked":
+            return &"Locomotion"
+        _:
+            return &"Locomotion" if on_floor or vertical_speed <= 0.0 else &"Air"
+
+
+func _build_skeleton() -> void:
+    _skeleton = Skeleton3D.new()
+    _skeleton.name = "Skeleton3D"
+    add_child(_skeleton)
+
+    _add_bone(&"Hips", -1, Vector3(0.0, 0.0, 0.0))
+    _add_bone(&"Spine", _bone(&"Hips"), Vector3(0.0, 0.22, 0.0))
+    _add_bone(&"Chest", _bone(&"Spine"), Vector3(0.0, 0.28, 0.0))
+    _add_bone(&"Neck", _bone(&"Chest"), Vector3(0.0, 0.28, 0.0))
+    _add_bone(&"Head", _bone(&"Neck"), Vector3(0.0, 0.14, 0.0))
+    _add_bone(&"LeftShoulder", _bone(&"Chest"), Vector3(-0.22, 0.16, 0.0))
+    _add_bone(&"LeftUpperArm", _bone(&"LeftShoulder"), Vector3(-0.12, -0.04, 0.0))
+    _add_bone(&"LeftForearm", _bone(&"LeftUpperArm"), Vector3(-0.02, -0.30, 0.0))
+    _add_bone(&"RightShoulder", _bone(&"Chest"), Vector3(0.22, 0.16, 0.0))
+    _add_bone(&"RightUpperArm", _bone(&"RightShoulder"), Vector3(0.12, -0.04, 0.0))
+    _add_bone(&"RightForearm", _bone(&"RightUpperArm"), Vector3(0.02, -0.30, 0.0))
+    _add_bone(&"LeftUpperLeg", _bone(&"Hips"), Vector3(-0.12, -0.06, 0.0))
+    _add_bone(&"LeftLowerLeg", _bone(&"LeftUpperLeg"), Vector3(0.0, -0.38, 0.0))
+    _add_bone(&"LeftFoot", _bone(&"LeftLowerLeg"), Vector3(0.0, -0.34, -0.02))
+    _add_bone(&"RightUpperLeg", _bone(&"Hips"), Vector3(0.12, -0.06, 0.0))
+    _add_bone(&"RightLowerLeg", _bone(&"RightUpperLeg"), Vector3(0.0, -0.38, 0.0))
+    _add_bone(&"RightFoot", _bone(&"RightLowerLeg"), Vector3(0.0, -0.34, -0.02))
+
+    _attach_capsule(&"Hips", "Pelvis", Vector3(0.0, 0.0, 0.0), 0.22, 0.30, Color(0.12, 0.25, 0.36))
+    _attach_capsule(&"Spine", "Abdomen", Vector3(0.0, 0.10, 0.0), 0.16, 0.30, Color(0.12, 0.25, 0.36))
+    _attach_capsule(&"Chest", "ChestMesh", Vector3(0.0, 0.10, 0.0), 0.22, 0.40, Color(0.12, 0.25, 0.36))
+    _attach_capsule(&"Neck", "NeckMesh", Vector3(0.0, 0.06, 0.0), 0.07, 0.15, Color(0.82, 0.58, 0.34))
+    _attach_sphere(&"Head", "HeadMesh", Vector3.ZERO, 0.16, Color(0.82, 0.58, 0.34))
+    _attach_capsule(&"LeftUpperArm", "LeftUpperArmMesh", Vector3(0.0, -0.15, 0.0), 0.075, 0.32, Color(0.82, 0.58, 0.34))
+    _attach_capsule(&"LeftForearm", "LeftForearmMesh", Vector3(0.0, -0.14, 0.0), 0.065, 0.30, Color(0.82, 0.58, 0.34))
+    _attach_capsule(&"RightUpperArm", "RightUpperArmMesh", Vector3(0.0, -0.15, 0.0), 0.075, 0.32, Color(0.82, 0.58, 0.34))
+    _attach_capsule(&"RightForearm", "RightForearmMesh", Vector3(0.0, -0.14, 0.0), 0.065, 0.30, Color(0.82, 0.58, 0.34))
+    _attach_capsule(&"LeftUpperLeg", "LeftThighMesh", Vector3(0.0, -0.18, 0.0), 0.105, 0.40, Color(0.12, 0.25, 0.36))
+    _attach_capsule(&"LeftLowerLeg", "LeftShinMesh", Vector3(0.0, -0.16, 0.0), 0.08, 0.36, Color(0.82, 0.58, 0.34))
+    _attach_box(&"LeftFoot", "LeftBoot", Vector3(0.0, -0.035, -0.08), Vector3(0.17, 0.12, 0.28), Color(0.10, 0.12, 0.14))
+    _attach_capsule(&"RightUpperLeg", "RightThighMesh", Vector3(0.0, -0.18, 0.0), 0.105, 0.40, Color(0.12, 0.25, 0.36))
+    _attach_capsule(&"RightLowerLeg", "RightShinMesh", Vector3(0.0, -0.16, 0.0), 0.08, 0.36, Color(0.82, 0.58, 0.34))
+    _attach_box(&"RightFoot", "RightBoot", Vector3(0.0, -0.035, -0.08), Vector3(0.17, 0.12, 0.28), Color(0.10, 0.12, 0.14))
+
+
+func _add_bone(bone_name: StringName, parent_index: int, rest_position: Vector3) -> void:
+    _skeleton.add_bone(bone_name)
+    var index: int = _skeleton.get_bone_count() - 1
+    _skeleton.set_bone_parent(index, parent_index)
+    _skeleton.set_bone_rest(index, Transform3D(Basis.IDENTITY, rest_position))
+
+
+func _bone(bone_name: StringName) -> int:
+    return _skeleton.find_bone(bone_name)
+
+
+func _attach_capsule(
+    bone_name: StringName,
+    node_name: String,
+    local_position: Vector3,
+    radius: float,
+    height: float,
+    color: Color
+) -> void:
+    var attachment: BoneAttachment3D = _make_attachment(bone_name, node_name)
+    var mesh_instance: MeshInstance3D = MeshInstance3D.new()
+    mesh_instance.name = "Mesh"
+    var mesh: CapsuleMesh = CapsuleMesh.new()
+    mesh.radius = radius
+    mesh.height = height
+    mesh_instance.mesh = mesh
+    mesh_instance.position = local_position
+    mesh_instance.material_override = _material(color)
+    attachment.add_child(mesh_instance)
+
+
+func _attach_sphere(
+    bone_name: StringName,
+    node_name: String,
+    local_position: Vector3,
+    radius: float,
+    color: Color
+) -> void:
+    var attachment: BoneAttachment3D = _make_attachment(bone_name, node_name)
+    var mesh_instance: MeshInstance3D = MeshInstance3D.new()
+    var mesh: SphereMesh = SphereMesh.new()
+    mesh.radius = radius
+    mesh.height = radius * 2.0
+    mesh_instance.mesh = mesh
+    mesh_instance.position = local_position
+    mesh_instance.material_override = _material(color)
+    attachment.add_child(mesh_instance)
+
+
+func _attach_box(
+    bone_name: StringName,
+    node_name: String,
+    local_position: Vector3,
+    dimensions: Vector3,
+    color: Color
+) -> void:
+    var attachment: BoneAttachment3D = _make_attachment(bone_name, node_name)
+    var mesh_instance: MeshInstance3D = MeshInstance3D.new()
+    var mesh: BoxMesh = BoxMesh.new()
+    mesh.size = dimensions
+    mesh_instance.mesh = mesh
+    mesh_instance.position = local_position
+    mesh_instance.material_override = _material(color)
+    attachment.add_child(mesh_instance)
+
+
+func _make_attachment(bone_name: StringName, node_name: String) -> BoneAttachment3D:
+    var attachment: BoneAttachment3D = BoneAttachment3D.new()
+    attachment.name = node_name
+    attachment.bone_name = String(bone_name)
+    _skeleton.add_child(attachment)
+    return attachment
+
+
+func _material(color: Color) -> StandardMaterial3D:
+    var material: StandardMaterial3D = StandardMaterial3D.new()
+    material.albedo_color = color
+    material.roughness = 0.84
+    return material
+
+
+func _build_animation_library() -> void:
+    _animation_player = AnimationPlayer.new()
+    _animation_player.name = "AnimationPlayer"
+    add_child(_animation_player)
+    var library: AnimationLibrary = AnimationLibrary.new()
+    var definitions: Dictionary = {
+        "idle": {"loop": true, "spine": 0.025, "arm": 0.025, "leg": 0.015, "knee": 0.06},
+        "walk": {"loop": true, "spine": 0.04, "arm": 0.30, "leg": 0.38, "knee": 0.24},
+        "run": {"loop": true, "spine": 0.09, "arm": 0.58, "leg": 0.68, "knee": 0.50},
+        "sprint": {"loop": true, "spine": 0.17, "arm": 0.78, "leg": 0.88, "knee": 0.66},
+        "slide": {"loop": false, "spine": -0.48, "arm": 0.18, "leg": 0.44, "knee": 1.12},
+        "jump": {"loop": false, "spine": -0.12, "arm": 0.55, "leg": 0.30, "knee": 0.62},
+        "fall": {"loop": true, "spine": 0.10, "arm": 0.62, "leg": 0.18, "knee": 0.30},
+        "vault": {"loop": false, "spine": -0.34, "arm": 0.92, "leg": 0.52, "knee": 0.82},
+        "mantle": {"loop": false, "spine": -0.42, "arm": 1.10, "leg": 0.60, "knee": 0.92},
+        "wall_run": {"loop": true, "spine": 0.12, "arm": 0.48, "leg": 0.52, "knee": 0.46},
+        "landing": {"loop": false, "spine": -0.24, "arm": 0.24, "leg": 0.24, "knee": 0.92}
+    }
+    for animation_name: String in definitions:
+        var values: Dictionary = definitions[animation_name]
+        var animation: Animation = _make_animation(values)
+        library.add_animation(animation_name, animation)
+    _animation_player.add_animation_library("parkour", library)
+
+
+func _make_animation(values: Dictionary) -> Animation:
+    var animation: Animation = Animation.new()
+    animation.length = 0.8
+    animation.loop_mode = Animation.LOOP_LINEAR if bool(values["loop"]) else Animation.LOOP_NONE
+    var leg_amount: float = float(values["leg"])
+    var arm_amount: float = float(values["arm"])
+    var knee_amount: float = float(values["knee"])
+    var spine_amount: float = float(values["spine"])
+    _add_rotation_track(animation, &"Spine", [0.0, spine_amount, 0.0, -spine_amount, 0.0])
+    _add_rotation_track(animation, &"LeftUpperLeg", [0.0, leg_amount, 0.0, -leg_amount, 0.0])
+    _add_rotation_track(animation, &"RightUpperLeg", [0.0, -leg_amount, 0.0, leg_amount, 0.0])
+    _add_rotation_track(animation, &"LeftLowerLeg", [knee_amount, knee_amount * 0.35, 0.08, knee_amount * 0.35, knee_amount])
+    _add_rotation_track(animation, &"RightLowerLeg", [0.08, knee_amount * 0.35, knee_amount, knee_amount * 0.35, 0.08])
+    _add_rotation_track(animation, &"LeftUpperArm", [-arm_amount, 0.0, arm_amount, 0.0, -arm_amount])
+    _add_rotation_track(animation, &"RightUpperArm", [arm_amount, 0.0, -arm_amount, 0.0, arm_amount])
+    _add_rotation_track(animation, &"LeftForearm", [-0.16, -0.24, -0.16, -0.24, -0.16])
+    _add_rotation_track(animation, &"RightForearm", [-0.16, -0.24, -0.16, -0.24, -0.16])
+    return animation
+
+
+func _add_rotation_track(animation: Animation, bone_name: StringName, angles: Array[float]) -> void:
+    var track_index: int = animation.add_track(Animation.TYPE_ROTATION_3D)
+    animation.track_set_path(track_index, NodePath("Skeleton3D:" + String(bone_name)))
+    for key_index: int in range(angles.size()):
+        var time: float = float(key_index) * 0.2
+        var rotation: Quaternion = Quaternion(Vector3.RIGHT, angles[key_index])
+        animation.track_insert_key(track_index, time, rotation)
+
+
+func _build_animation_tree() -> void:
+    var state_machine: AnimationNodeStateMachine = AnimationNodeStateMachine.new()
+    var locomotion: AnimationNodeBlendSpace1D = AnimationNodeBlendSpace1D.new()
+    _add_animation_point(locomotion, "parkour/idle", 0.0)
+    _add_animation_point(locomotion, "parkour/walk", 0.8)
+    _add_animation_point(locomotion, "parkour/run", 1.8)
+    _add_animation_point(locomotion, "parkour/sprint", 3.0)
+    state_machine.add_node("Locomotion", locomotion, Vector2(260.0, 160.0))
+
+    var air: AnimationNodeBlendSpace1D = AnimationNodeBlendSpace1D.new()
+    _add_animation_point(air, "parkour/jump", -1.0)
+    _add_animation_point(air, "parkour/fall", 1.0)
+    state_machine.add_node("Air", air, Vector2(500.0, 40.0))
+    _add_state_animation(state_machine, "Slide", "parkour/slide", Vector2(500.0, 160.0))
+    _add_state_animation(state_machine, "Vault", "parkour/vault", Vector2(740.0, 100.0))
+    _add_state_animation(state_machine, "Mantle", "parkour/mantle", Vector2(740.0, 220.0))
+    _add_state_animation(state_machine, "WallRun", "parkour/wall_run", Vector2(500.0, 300.0))
+    _add_state_animation(state_machine, "Landing", "parkour/landing", Vector2(260.0, 300.0))
+
+    var states: Array[StringName] = [&"Locomotion", &"Air", &"Slide", &"Vault", &"Mantle", &"WallRun", &"Landing"]
+    for source: StringName in states:
+        for destination: StringName in states:
+            if source == destination:
+                continue
+            var transition: AnimationNodeStateMachineTransition = AnimationNodeStateMachineTransition.new()
+            transition.xfade_time = _transition_time(source, destination)
+            transition.advance_mode = AnimationNodeStateMachineTransition.ADVANCE_MODE_ENABLED
+            state_machine.add_transition(source, destination, transition)
+
+    _animation_tree = AnimationTree.new()
+    _animation_tree.name = "AnimationTree"
+    _animation_tree.tree_root = state_machine
+    _animation_tree.anim_player = NodePath("../AnimationPlayer")
+    add_child(_animation_tree)
+    _animation_tree.active = true
+    _playback = _animation_tree.get("parameters/playback") as AnimationNodeStateMachinePlayback
+    if _playback != null:
+        _playback.start("Locomotion")
+
+
+func _add_animation_point(space: AnimationNodeBlendSpace1D, animation_path: String, position: float) -> void:
+    var node: AnimationNodeAnimation = AnimationNodeAnimation.new()
+    node.animation = animation_path
+    space.add_blend_point(node, position)
+
+
+func _add_state_animation(
+    state_machine: AnimationNodeStateMachine,
+    state_name: String,
+    animation_path: String,
+    graph_position: Vector2
+) -> void:
+    var node: AnimationNodeAnimation = AnimationNodeAnimation.new()
+    node.animation = animation_path
+    state_machine.add_node(state_name, node, graph_position)
+
+
+func _transition_time(source: StringName, destination: StringName) -> float:
+    if destination == &"Slide":
+        return 0.12
+    if destination == &"Vault" or destination == &"Mantle" or destination == &"WallRun":
+        return 0.10
+    if destination == &"Air" or source == &"Air":
+        return 0.12
+    if destination == &"Landing":
+        return 0.14
+    return 0.18
+
+
+func _build_leg_ik() -> void:
+    var targets: Node3D = Node3D.new()
+    targets.name = "FootIKTargets"
+    add_child(targets)
+    _left_foot_target = _make_foot_target(targets, "LeftFootTarget", Vector3(-0.12, -0.92, -0.02))
+    _right_foot_target = _make_foot_target(targets, "RightFootTarget", Vector3(0.12, -0.92, -0.02))
+
+    _left_ik = _make_leg_solver("LeftLegIK", &"LeftUpperLeg", &"LeftFoot", _left_foot_target, Vector3(-0.22, 0.0, -0.35))
+    _right_ik = _make_leg_solver("RightLegIK", &"RightUpperLeg", &"RightFoot", _right_foot_target, Vector3(0.22, 0.0, -0.35))
+
+
+func _make_foot_target(parent: Node3D, target_name: String, local_position: Vector3) -> Node3D:
+    var target: Node3D = Node3D.new()
+    target.name = target_name
+    target.position = local_position
+    parent.add_child(target)
+    return target
+
+
+func _make_leg_solver(
+    solver_name: String,
+    root_bone: StringName,
+    tip_bone: StringName,
+    target: Node3D,
+    pole: Vector3
+) -> SkeletonIK3D:
+    var solver: SkeletonIK3D = SkeletonIK3D.new()
+    solver.name = solver_name
+    solver.root_bone = String(root_bone)
+    solver.tip_bone = String(tip_bone)
+    solver.target_node = solver.get_path_to(target)
+    solver.magnet = pole
+    solver.max_iterations = 8
+    solver.min_distance = 0.01
+    _skeleton.add_child(solver)
+    solver.start()
+    return solver
+
+
+func _update_foot_targets(on_floor: bool) -> void:
+    if _left_foot_target == null or _right_foot_target == null:
+        return
+    if not on_floor:
+        _left_foot_target.position.y = -0.82
+        _right_foot_target.position.y = -0.82
+        return
+    _probe_foot(_left_foot_target, Vector3(-0.12, -0.55, -0.02))
+    _probe_foot(_right_foot_target, Vector3(0.12, -0.55, -0.02))
+
+
+func _probe_foot(target: Node3D, local_origin: Vector3) -> void:
+    var origin: Vector3 = global_transform * local_origin + Vector3.UP * foot_probe_height
+    var destination: Vector3 = origin + Vector3.DOWN * foot_probe_distance
+    var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(origin, destination, foot_collision_mask)
+    var world: World3D = get_world_3d()
+    if world == null:
+        return
+    var hit: Dictionary = world.direct_space_state.intersect_ray(query)
+    if hit.is_empty():
+        target.position.y = -0.86
+        return
+    var hit_position: Vector3 = Vector3(hit["position"])
+    var local_hit: Vector3 = global_transform.affine_inverse() * hit_position
+    target.position.y = clampf(local_hit.y, -1.02, -0.72)
+    target.position.x = local_origin.x
+    target.position.z = local_origin.z
