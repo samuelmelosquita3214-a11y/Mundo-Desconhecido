@@ -55,6 +55,10 @@ func _run_tests() -> void:
     Input.action_release("move_forward")
     var normal_speed: float = Vector2(player.velocity.x, player.velocity.z).length()
     _expect(normal_speed > 4.0, "O personagem deve atingir velocidade de caminhada.")
+    _expect(
+        StringName(player.get("_movement_state")) == &"move",
+        "O personagem deve entrar no estado de caminhada durante o movimento."
+    )
 
     player.position = Vector3(0.0, 1.0, 0.0)
     player.velocity = Vector3.ZERO
@@ -156,6 +160,10 @@ func _run_tests() -> void:
     await physics_frame
     Input.action_release("jump")
     _expect(player.velocity.y > 0.0, "O comando de salto deve gerar velocidade vertical positiva.")
+    _expect(
+        StringName(player.get("_movement_state")) == &"jump_rise",
+        "A animação deve mudar para o estado de subida durante o salto."
+    )
 
     player.position = Vector3(0.0, 1.12, 0.0)
     player.velocity = Vector3(0.0, -3.0, 0.0)
@@ -246,6 +254,24 @@ func _run_tests() -> void:
     _expect(
         player.position.z < 0.5,
         "O personagem deve conseguir avançar pela rampa sem ficar preso."
+    )
+
+    player.position = Vector3(0.0, 6.0, 0.0)
+    player.velocity = Vector3.ZERO
+    camera_pivot.rotation = Vector3.ZERO
+    var observed_landing: bool = false
+    for _frame in range(120):
+        await physics_frame
+        if StringName(player.get("_movement_state")) == &"land":
+            observed_landing = true
+            break
+    _expect(
+        observed_landing,
+        "A aterrissagem deve disparar uma transição visual própria."
+    )
+    _expect(
+        player.is_on_floor(),
+        "O personagem deve recuperar o contato com o chão após a queda."
     )
 
     Input.action_release("move_left")
