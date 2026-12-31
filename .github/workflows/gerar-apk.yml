@@ -2,7 +2,7 @@ name: Gerar APK do Mundo Sem Fim
 
 on:
   push:
-    branches: [mundo-sem-fim]
+    branches: [mundo-sem-fim, melhorias-mundo-sem-fim]
     paths: ['mundo-sem-fim/**', '.github/workflows/gerar-apk.yml']
 
 jobs:
@@ -66,6 +66,7 @@ jobs:
 
           cat > $MAIN/AndroidManifest.xml <<FIM
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.VIBRATE" />
               <application android:label="Mundo Sem Fim" $ICON android:hardwareAccelerated="true">
                   <activity android:name=".MainActivity" android:exported="true"
                       android:screenOrientation="sensorLandscape"
@@ -106,6 +107,7 @@ jobs:
                   web.getSettings().setJavaScriptEnabled(true);
                   web.getSettings().setDomStorageEnabled(true);
                   web.getSettings().setAllowFileAccess(true);
+                  web.getSettings().setMediaPlaybackRequiresUserGesture(false);
                   setContentView(web);
                   web.loadUrl("file:///android_asset/index.html");
               }

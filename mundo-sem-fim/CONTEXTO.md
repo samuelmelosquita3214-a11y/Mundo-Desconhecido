@@ -35,6 +35,11 @@ No computador: subida da torre, asa-delta, ajuste dos botões e passagem secreta
 Falta testar no celular, principalmente o zoom com dois dedos e o desempenho.
 O Limpa Tudo não foi testado rodando.
 
+## Atualização de desempenho e parkour (31/12/2026)
+- O jogo agora fica em `index.html` (o ZIP foi descompactado)
+- Gráficos leves por padrão, 3 missões salvas, percursos com estrela, escalada e pulo na parede
+- Testado só em navegador no computador; falta testar no celular
+
 ## Ideias sugeridas, ainda não feitas
 - Mundo Sem Fim: moradores com missões, veículos, dia e noite
 - Limpa Tudo: mangueira de água, mais fases, moedas e esponjas
