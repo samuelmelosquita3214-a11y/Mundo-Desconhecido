@@ -1,0 +1,126 @@
+name: Gerar APK do Mundo Sem Fim
+
+on:
+  push:
+    branches: [mundo-sem-fim]
+    paths: ['mundo-sem-fim/**', '.github/workflows/gerar-apk.yml']
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Montar o projeto Android
+        run: |
+          mkdir -p app-android/app/src/main/assets app-android/app/src/main/java/com/mundo/semfim app-android/app/src/main/res/drawable
+          cd app-android
+          MAIN=app/src/main
+
+          # jogo + biblioteca 3D dentro do app (funciona sem internet)
+          cp ../mundo-sem-fim/index.html $MAIN/assets/
+          curl -fsSL -o $MAIN/assets/three.min.js https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js
+          sed -i 's#https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js#three.min.js#' $MAIN/assets/index.html
+
+          ICON=""
+          if [ -f ../mundo-sem-fim/icon-512.png ]; then
+            cp ../mundo-sem-fim/icon-512.png $MAIN/res/drawable/icone.png
+            ICON='android:icon="@drawable/icone"'
+          fi
+
+          cat > settings.gradle <<'FIM'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          rootProject.name = 'MundoSemFim'
+          include ':app'
+          FIM
+
+          cat > build.gradle <<'FIM'
+          plugins { id 'com.android.application' version '8.7.3' apply false }
+          FIM
+
+          cat > app/build.gradle <<'FIM'
+          plugins { id 'com.android.application' }
+          android {
+              namespace 'com.mundo.semfim'
+              compileSdk 35
+              defaultConfig {
+                  applicationId 'com.mundo.semfim'
+                  minSdk 24
+                  targetSdk 34
+                  versionCode 1
+                  versionName '1.0'
+              }
+          }
+          FIM
+
+          cat > $MAIN/AndroidManifest.xml <<FIM
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <application android:label="Mundo Sem Fim" $ICON android:hardwareAccelerated="true">
+                  <activity android:name=".MainActivity" android:exported="true"
+                      android:screenOrientation="sensorLandscape"
+                      android:configChanges="orientation|screenSize|keyboardHidden|screenLayout"
+                      android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          FIM
+
+          cat > $MAIN/java/com/mundo/semfim/MainActivity.java <<'FIM'
+          package com.mundo.semfim;
+
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.view.View;
+          import android.view.WindowManager;
+          import android.webkit.WebView;
+
+          public class MainActivity extends Activity {
+              private WebView web;
+
+              @Override
+              protected void onCreate(Bundle state) {
+                  super.onCreate(state);
+                  getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                  web = new WebView(this);
+                  web.getSettings().setJavaScriptEnabled(true);
+                  web.getSettings().setDomStorageEnabled(true);
+                  web.getSettings().setAllowFileAccess(true);
+                  setContentView(web);
+                  web.loadUrl("file:///android_asset/index.html");
+              }
+
+              @Override
+              public void onWindowFocusChanged(boolean focus) {
+                  super.onWindowFocusChanged(focus);
+                  if (focus) getWindow().getDecorView().setSystemUiVisibility(
+                      View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                      | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+              }
+
+              @Override
+              protected void onPause() { super.onPause(); web.onPause(); }
+
+              @Override
+              protected void onResume() { super.onResume(); web.onResume(); }
+          }
+          FIM
+
+      - name: Compilar o APK
+        run: gradle -p app-android assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MundoSemFim-APK
+          path: app-android/app/build/outputs/apk/debug/app-debug.apk
