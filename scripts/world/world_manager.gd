@@ -208,11 +208,12 @@ func _place_player_on_initial_terrain(coordinate: Vector2i) -> void:
     var terrain_height: float = float(
         (_regions[coordinate] as Node).call("_height_at", local_x, local_z)
     )
-    player.global_position = Vector3(
+    var spawn_position := Vector3(
         float(coordinate.x) * region_size + local_x,
         terrain_height + 1.0,
         float(coordinate.y) * region_size + local_z
     )
+    player.call("set_test_spawn", spawn_position)
     _initial_spawn_placed = true
 
 func _load_pending_regions() -> void:
