@@ -11,7 +11,7 @@ signal point_of_interest_discovered(region_coordinate: Vector2i)
 @export_range(8, 64, 1) var terrain_resolution: int = 24
 @export_range(8, 128, 1) var planned_world_regions: int = 64
 
-@onready var player: CharacterBody3D = get_node_or_null("Player") as CharacterBody3D
+@onready var player: CharacterBody3D = get_parent().get_node_or_null("Player") as CharacterBody3D
 
 var _regions: Dictionary = {}
 var _discovered_points: Dictionary = {}
