@@ -7,6 +7,7 @@ signal point_of_interest_discovered(region_coordinate: Vector2i)
 @export_range(1, 3, 1) var load_radius: int = 1
 @export_range(1, 4, 1) var regions_per_frame: int = 1
 @export var update_interval: float = 0.35
+@export_range(0.05, 1.0, 0.05) var region_load_interval: float = 0.18
 @export_range(8, 64, 1) var terrain_resolution: int = 24
 @export_range(8, 128, 1) var planned_world_regions: int = 64
 
@@ -16,6 +17,8 @@ var _regions: Dictionary = {}
 var _discovered_points: Dictionary = {}
 var _pending_regions: Array[Vector2i] = []
 var _update_timer: float = 0.0
+var _region_load_timer: float = 0.0
+var _initial_spawn_placed: bool = false
 var _last_center: Vector2i = Vector2i(999999, 999999)
 
 func _ready() -> void:
@@ -39,7 +42,11 @@ func _process(delta: float) -> void:
         if current_center != _last_center:
             _refresh_regions()
 
-    _load_pending_regions()
+    if not _pending_regions.is_empty():
+        _region_load_timer += delta
+        if _region_load_timer >= region_load_interval:
+            _region_load_timer = 0.0
+            _load_pending_regions()
 
 func _setup_input_map() -> void:
     _add_key_action("move_forward", KEY_W)
@@ -165,6 +172,8 @@ func _refresh_regions() -> void:
 
     if not _regions.has(center):
         _create_region(center)
+    if not _initial_spawn_placed and _regions.has(center):
+        _place_player_on_initial_terrain(center)
 
     for x in range(center.x - load_radius, center.x + load_radius + 1):
         for z in range(center.y - load_radius, center.y + load_radius + 1):
@@ -189,6 +198,22 @@ func _refresh_regions() -> void:
         func(a: Vector2i, b: Vector2i) -> bool:
             return a.distance_squared_to(center) < b.distance_squared_to(center)
     )
+
+
+func _place_player_on_initial_terrain(coordinate: Vector2i) -> void:
+    if player == null or not _regions.has(coordinate):
+        return
+    var local_x: float = region_size * 0.5
+    var local_z: float = region_size * 0.5
+    var terrain_height: float = float(
+        (_regions[coordinate] as Node).call("_height_at", local_x, local_z)
+    )
+    player.global_position = Vector3(
+        float(coordinate.x) * region_size + local_x,
+        terrain_height + 1.0,
+        float(coordinate.y) * region_size + local_z
+    )
+    _initial_spawn_placed = true
 
 func _load_pending_regions() -> void:
     var loaded_this_frame: int = 0
