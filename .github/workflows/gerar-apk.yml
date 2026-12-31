@@ -28,7 +28,7 @@ jobs:
           if [ -f ../mundo-sem-fim/mundo-sem-fim-app.zip ]; then unzip -o ../mundo-sem-fim/mundo-sem-fim-app.zip -d ../mundo-sem-fim; fi
 
           # jogo + biblioteca 3D dentro do app (funciona sem internet)
-          cp ../mundo-sem-fim/index.html $MAIN/assets/
+          cp ../mundo-sem-fim/index.html ../mundo-sem-fim/peerjs.min.js $MAIN/assets/
           curl -fsSL -o $MAIN/assets/three.min.js https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js
           sed -i 's#https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js#three.min.js#' $MAIN/assets/index.html
 
@@ -67,6 +67,7 @@ jobs:
           cat > $MAIN/AndroidManifest.xml <<FIM
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
               <uses-permission android:name="android.permission.VIBRATE" />
+              <uses-permission android:name="android.permission.INTERNET" />
               <application android:label="Mundo Sem Fim" $ICON android:hardwareAccelerated="true">
                   <activity android:name=".MainActivity" android:exported="true"
                       android:screenOrientation="sensorLandscape"

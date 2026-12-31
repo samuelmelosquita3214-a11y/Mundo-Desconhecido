@@ -13,7 +13,7 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#9fd8ff;color:#fff;font-family:system-ui,sans-serif;user-select:none;-webkit-user-select:none}
 canvas{display:block;touch-action:none}
 #hud{position:fixed;top:10px;left:12px;font-weight:800;text-shadow:0 1px 4px #000a;pointer-events:none}
-#tip{position:fixed;top:62%;left:12px;right:12px;text-align:center;text-shadow:0 1px 4px #000a;pointer-events:none}
+#tip{position:fixed;bottom:4px;left:190px;right:190px;font-size:11px;text-align:center;text-shadow:0 1px 4px #000a;pointer-events:none}
 #joy,#knob{position:fixed;z-index:1;border-radius:50%;pointer-events:none;display:none}
 #joy{width:120px;height:120px;background:#fff3}
 #knob{width:52px;height:52px;background:#fffc}
@@ -32,7 +32,14 @@ canvas{display:block;touch-action:none}
 #panel button{font:800 17px system-ui;border:0;border-radius:99px;padding:8px 16px;margin:0 3px}
 #msg{top:28%;left:0;right:0;text-align:center;font:800 24px system-ui;color:#ffe14d;text-shadow:0 2px 6px #000;pointer-events:none}
 #menu #adj{background:#fff3;color:#fff;font-size:15px;padding:8px 22px}
-#menu{z-index:3;gap:6px;overflow:auto}
+#menu{z-index:3;gap:5px;overflow:auto;justify-content:safe center;padding:6px;box-sizing:border-box}
+#menu>*{flex-shrink:0}
+#menu h1{font-size:24px}
+#menu #rec{font-size:16px}
+#menu #play{padding:8px 38px}
+#menu #new,#menu #adj,#menu .opt{font-size:14px;padding:6px 14px;margin:0}
+#menu small{font-size:11px}
+#menubtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center}
 #hud{font-size:14px;line-height:1.45;max-width:48%}
 #hud b{font-size:19px;color:#ffd84a}
 .m{background:#0006;border-radius:8px;padding:1px 8px;margin-top:3px;position:relative;overflow:hidden;width:250px}
@@ -45,6 +52,9 @@ canvas{display:block;touch-action:none}
 #flash{inset:0;pointer-events:none;background:#fff;opacity:0}
 #arrow{left:50%;top:76px;transform:translateX(-50%);font-weight:800;text-shadow:0 1px 4px #000;pointer-events:none;white-space:nowrap;text-align:center}
 #arrow b{display:inline-block;font-size:26px;vertical-align:middle;color:#ffe14d}
+#net{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap}
+#net input{font:800 15px system-ui;border:0;border-radius:99px;padding:8px 12px;width:110px;text-align:center}
+#netmsg{font-weight:800;color:#8ff0ff;min-height:1.2em}
 #menu .opt{background:#fff3;color:#fff;font-size:15px;padding:8px 22px}
 </style>
 </head>
@@ -60,10 +70,14 @@ canvas{display:block;touch-action:none}
 <div id="flash"></div><div id="combo"><i></i></div><div id="arrow"><b>▲</b> <span></span></div><div id="msg"></div>
 <div id="edit"><div id="panel">Arraste os botões <button id="less">−</button><button id="more">+</button><button id="ok">Pronto</button></div></div>
 <div id="menu"><h1>Mundo Sem Fim</h1><div id="rec"></div><div id="last"></div>
-<button id="play">JOGAR</button><button id="new">Novo jogo</button><button id="adj">Ajustar botões</button><div><button id="gfx" class="opt"></button> <button id="snd" class="opt"></button></div>
-<small>3 missões ao mesmo tempo, e a seta mostra o caminho<br>Toque PULAR encostado numa parede pra pular de novo<br>Cogumelo rosa te lança · Coluna de ar te levanta no planador<br>Arraste a tela pra olhar · Dois dedos aproximam · 8 segredos escondidos</small></div>
+<div id="menubtns"><button id="play">JOGAR</button><button id="new">Novo jogo</button></div>
+<div id="menubtns2" style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center"><button id="adj">Ajustar botões</button><button id="gfx" class="opt"></button><button id="snd" class="opt"></button></div>
+<div id="net"><input id="nick" maxlength="10" placeholder="Seu nome"><button id="host" class="opt">Criar sala</button><input id="code" maxlength="5" placeholder="Código" autocapitalize="characters"><button id="join" class="opt">Entrar</button><button id="leave" class="opt">Sair da sala</button></div>
+<div id="netmsg"></div>
+<small>3 missões por vez · PULAR perto da parede pula de novo · Arraste pra olhar, dois dedos aproximam</small></div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="peerjs.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 if(!window.THREE){$('tip').textContent='Não foi possível carregar o 3D. Verifique a internet e abra de novo.';throw 0}
@@ -423,7 +437,7 @@ function frame(t){let dt=playing?Math.max(0,Math.min((t-prev)/1000,.05)):0;prev=
  effects(t,dt);alive(t);
  if(playing)for(const q of sites)if(!found.has(q.i)&&Math.hypot(P.x-q.x,P.z-q.z)<(q.i?9:8)){found.add(q.i);gain(500);note(`🤫 Segredo ${found.size}/8! +500`);sfx('mission');hud();save()}sun.position.set(P.x+50,P.y+90,P.z+30);sun.target.position.set(P.x,P.y,P.z);
  for(const c of clouds){c.position.x+=dt*2;for(const ax of['x','z']){const d=c.position[ax]-P[ax];if(Math.abs(d)>260)c.position[ax]-=Math.sign(d)*520}}
- update();burstStep(dt);
+ update();burstStep(dt);netStep(dt,performance.now());
  for(const k of chunks.values())if(k.star)k.star.o.rotation.y+=dt*2.5;
  for(const k of chunks.values())if(k.gem){k.gem.rotation.y+=dt*2;if(Math.hypot(k.gem.position.x-P.x,k.gem.position.z-P.z)<2.2&&Math.abs(k.gem.position.y-P.y-1.5)<3){got.add(k.id);k.g.remove(k.gem);k.gem=null;reward(100,'💎');did('gem');hud()}}
  // câmera: olha para qualquer direção; chega mais perto se o chão atrapalhar
@@ -442,6 +456,46 @@ function frame(t){let dt=playing?Math.max(0,Math.min((t-prev)/1000,.05)):0;prev=
  cam.updateMatrixWorld();frustum.setFromProjectionMatrix(projM.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
  for(const k of chunks.values()){ball.center.set(k.cx*C+32,25,k.cz*C+32);k.g.visible=frustum.intersectsSphere(ball)}
  ren.render(scene,cam);requestAnimationFrame(frame)}
+// ---------- jogar junto (sala com código, direto entre os aparelhos) ----------
+const PRE='mundosemfim-v1-',COLORS=['#3f9bff','#ff4fd0','#2fd66f','#ffd21f','#a45dff','#ff4040','#20d5d5','#ffffff'],mates=new Map(),conns=new Set();
+let peer=null,hosting=false,room='',joinTimer,moved=false;
+const myId=Math.random().toString(36).slice(2,8),myColor=Math.floor(Math.random()*COLORS.length);
+$('nick').value=store('mundo-nome')||'';
+const netSay=t=>{$('netmsg').textContent=t};
+const roomSay=()=>netSay(room?`Sala ${room} · ${mates.size+1} jogando`:'');
+function netUI(){for(const id of['host','join','code'])$(id).style.display=peer?'none':'';$('leave').style.display=peer?'':'none'}
+function leave(msg=''){clearTimeout(joinTimer);const p=peer;peer=null;room='';hosting=false;conns.clear();moved=false;p?.destroy();for(const id of[...mates.keys()])drop(id);netUI();netSay(msg)}
+function connectRoom(code,asHost){if(!window.Peer)return netSay('Sem suporte para jogar online.');leave();store('mundo-nome',$('nick').value.trim());hosting=asHost;netSay('Conectando…');
+ const me=peer=new Peer(asHost?PRE+code:undefined,window.NET_OPTS);netUI();
+ me.on('open',()=>{if(me!==peer)return;if(asHost){room=code;roomSay();return}
+  const c=me.connect(PRE+code,{reliable:false,serialization:'json'});wire(c);c.on('open',()=>{clearTimeout(joinTimer);room=code;roomSay()})});
+ me.on('connection',c=>{if(!hosting||conns.size>=7)return c.on('open',()=>c.close());wire(c)});
+ me.on('disconnected',()=>{if(me===peer&&!me.destroyed)me.reconnect()});
+ me.on('error',e=>{if(me!==peer)return;if(e.type==='peer-unavailable')leave('Sala não encontrada. Confira o código.');else if(e.type==='unavailable-id')leave('Código em uso. Crie outra sala.');else if(!conns.size)leave('Não consegui conectar. Verifique a internet.')});
+ if(!asHost)joinTimer=setTimeout(()=>{if(me===peer&&!room)leave('Não deu pra entrar. Tente no mesmo Wi-Fi.')},15000)}
+function wire(c){c.on('open',()=>conns.add(c));
+ c.on('data',m=>{if(!m||typeof m.id!=='string'||m.id===myId||![m.x,m.y,m.z,m.f].every(Number.isFinite))return;
+  if(hosting){c.mate=m.id;for(const o of conns)if(o!==c&&o.open)o.send(m)}update_(m)});
+ const gone=()=>{if(!conns.delete(c))return;if(hosting){if(c.mate)drop(c.mate);roomSay()}else leave('A sala foi fechada.')};
+ c.on('close',gone);c.on('error',gone)}
+function tag(text,color){const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');g.font='bold 36px sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=7;g.strokeStyle='#000';g.strokeText(text,128,32,250);g.fillStyle=color;g.fillText(text,128,32,250);
+ const o=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false}));o.position.y=3.5;o.scale.set(3.6,.9,1);return o}
+function avatar(color,name){const g=new T.Group(),shirt=mat(color),skin=mat('#f2c29b'),pants=mat('#34435e'),box=(m,x,y,z,sx,sy,sz,to=g)=>{const o=mesh(geo.box,m,x,y,z,sx,sy,sz);to.add(o);return o};
+ box(shirt,0,1.45,0,.95,1.05,.55);box(skin,0,2.35,0,.72,.68,.68);box(shirt,0,2.77,0,.84,.2,.84);
+ const limbs=[[-.25,.95,pants,.9],[.25,.95,pants,.9],[-.64,1.85,shirt,.85],[.64,1.85,shirt,.85]].map(([x,y,m,len])=>{const a=new T.Group();a.position.set(x,y,0);g.add(a);box(m,0,-len/2,0,.3,len,.34,a);return a});
+ const wing=box(shirt,0,3.1,0,7,.08,1.6);wing.visible=false;g.add(tag(name,color));scene.add(g);return{g,limbs,wing,walk:0}}
+function update_(m){let a=mates.get(m.id);if(!a){if(mates.size>=7)return;const name=String(m.n||'Amigo').slice(0,10);a=avatar(COLORS[(m.c|0)%COLORS.length]||COLORS[0],name);a.name=name;a.g.position.set(m.x,m.y,m.z);mates.set(m.id,a);note(`👋 ${name} entrou`);sfx('trick');roomSay();
+  if(!hosting&&m.h&&!moved){moved=true;P.x=m.x+2;P.z=m.z+2;P.y=Math.max(m.y,ground(P.x,P.z));P.vy=0;update(true)}}
+ a.to=m;a.seen=performance.now()}
+function drop(id){const a=mates.get(id);if(!a)return;scene.remove(a.g);mates.delete(id);if(room){note(`${a.name} saiu`);roomSay()}}
+function netStep(dt,now){for(const[id,a]of mates){if(now-a.seen>8000){drop(id);continue}const m=a.to,q=a.g.position,d=Math.hypot(m.x-q.x,m.z-q.z),k=d>30?1:Math.min(1,dt*10||.2);
+  q.x+=(m.x-q.x)*k;q.y+=(m.y-q.y)*k;q.z+=(m.z-q.z)*k;a.g.rotation.y=m.f;a.walk+=Math.min(d,1)*dt*30;const sw=d>.15?Math.sin(a.walk):0;
+  a.limbs.forEach((l,i)=>l.rotation.x=m.a?-1.4:sw*(i===0||i===3?.9:-.9));a.wing.visible=!!m.g;a.g.rotation.x=m.a?.9:m.s?-1:0;a.g.rotation.order='YXZ'}}
+// envia a posição mesmo no menu, para não sumir da tela dos outros
+setInterval(()=>{if(!conns.size)return;const m={id:myId,h:hosting?1:0,n:$('nick').value.trim()||'Amigo',c:myColor,x:+P.x.toFixed(2),y:+P.y.toFixed(2),z:+P.z.toFixed(2),f:+P.face.toFixed(2),g:glide?1:0,a:!grounded&&!glide?1:0,s:slide>0?1:0};for(const c of conns)if(c.open)c.send(m)},80);
+$('host').onclick=()=>{const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';connectRoom([...Array(5)].map(()=>A[Math.random()*A.length|0]).join(''),true)};
+$('join').onclick=()=>{const code=$('code').value.trim().toUpperCase();if(code.length!==5)return netSay('O código tem 5 letras ou números.');connectRoom(code,false)};
+$('leave').onclick=()=>leave();netUI();
 function start(s){initMissions();if(!s?.P)s=store('mundo-jogo')||s;while(raw(home[0]*C+32,home[1]*C+32)<3)home[0]++;
  [[2,1],[-2,1],[1,-3],[-3,-2],[4,3],[-5,2],[5,-4],[-4,-6]].forEach(([a,b],i)=>{const x=(home[0]+a)*C+32,z=(home[1]+b)*C+32;sites.push({i,x,z,y:Math.max(2,Math.min(14,raw(x,z)))})});
  s?.found?.forEach(i=>found.add(i));

@@ -40,6 +40,10 @@ O Limpa Tudo não foi testado rodando.
 - Gráficos leves por padrão, 3 missões salvas, percursos com estrela, escalada e pulo na parede
 - Testado só em navegador no computador; falta testar no celular
 
+## Jogar junto (31/12/2026)
+- Sala com código de 5 caracteres (PeerJS, direto entre aparelhos, até 8 jogadores)
+- Cada um vê os outros; itens, pontos e missões são individuais
+
 ## Ideias sugeridas, ainda não feitas
 - Mundo Sem Fim: moradores com missões, veículos, dia e noite
 - Limpa Tudo: mangueira de água, mais fases, moedas e esponjas
