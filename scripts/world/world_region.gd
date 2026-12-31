@@ -196,6 +196,17 @@ func _build_terrain() -> void:
     var colors := PackedColorArray()
     var indices := PackedInt32Array()
     var step_size: float = _region_size / float(_resolution)
+    # Vértices e normais compartilham a mesma amostra de altura.
+    # A borda extra permite calcular normais sem repetir a função trigonométrica.
+    var sample_side: int = _resolution + 3
+    var height_samples: PackedFloat32Array = PackedFloat32Array()
+    height_samples.resize(sample_side * sample_side)
+    for sample_z: int in range(sample_side):
+        var sample_local_z: float = float(sample_z - 1) * step_size
+        for sample_x: int in range(sample_side):
+            var sample_local_x: float = float(sample_x - 1) * step_size
+            var height_sample_index: int = sample_z * sample_side + sample_x
+            height_samples[height_sample_index] = _height_at(sample_local_x, sample_local_z)
 
     for z in range(_resolution + 1):
         for x in range(_resolution + 1):
@@ -203,11 +214,13 @@ func _build_terrain() -> void:
             var local_z: float = float(z) * step_size
             var world_x: float = float(_coordinate.x) * _region_size + local_x
             var world_z: float = float(_coordinate.y) * _region_size + local_z
-            vertices.append(Vector3(local_x, _height_at(local_x, local_z), local_z))
-            var left_height: float = _height_at(local_x - step_size, local_z)
-            var right_height: float = _height_at(local_x + step_size, local_z)
-            var near_height: float = _height_at(local_x, local_z - step_size)
-            var far_height: float = _height_at(local_x, local_z + step_size)
+            var vertex_sample_index: int = (z + 1) * sample_side + x + 1
+            var center_height: float = height_samples[vertex_sample_index]
+            vertices.append(Vector3(local_x, center_height, local_z))
+            var left_height: float = height_samples[vertex_sample_index - 1]
+            var right_height: float = height_samples[vertex_sample_index + 1]
+            var near_height: float = height_samples[vertex_sample_index - sample_side]
+            var far_height: float = height_samples[vertex_sample_index + sample_side]
             var terrain_normal := Vector3(
                 left_height - right_height,
                 step_size * 2.0,

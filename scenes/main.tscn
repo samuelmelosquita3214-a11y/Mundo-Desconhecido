@@ -1,13 +1,14 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=12 format=3]
 
-[ext_resource type="Script" path="res://scripts/world/world_manager.gd" id="1_world"]
-[ext_resource type="Script" path="res://scripts/player/exploration_player.gd" id="2_player"]
+[ext_resource type="Script" path="res://scripts/player/exploration_player.gd" id="1_player"]
+[ext_resource type="Script" path="res://scripts/player/traversal_detector.gd" id="2_traversal"]
+[ext_resource type="Script" path="res://scripts/player/mobile_parkour_controls.gd" id="3_mobile_controls"]
+[ext_resource type="Script" path="res://scripts/player/parkour_test_sandbox.gd" id="4_test_sandbox"]
+[ext_resource type="Script" path="res://scripts/player/first_person_viewmodel.gd" id="5_viewmodel"]
+[ext_resource type="Script" path="res://scripts/player/parkour_flow_tracker.gd" id="6_flow_tracker"]
+[ext_resource type="Script" path="res://scripts/player/first_person_interactor.gd" id="7_interactor"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_player"]
-radius = 0.42
-height = 1.8
-
-[sub_resource type="CapsuleMesh" id="CapsuleMesh_player"]
 radius = 0.42
 height = 1.8
 
@@ -27,36 +28,57 @@ ambient_light_source = 3
 ambient_light_color = Color(0.72, 0.78, 0.88, 1)
 ambient_light_energy = 0.55
 tonemap_mode = 2
+fog_enabled = true
+fog_light_color = Color(0.52, 0.64, 0.74, 1)
+fog_density = 0.006
 
 [node name="Main" type="Node3D"]
-script = ExtResource("1_world")
+
+[node name="TestSandbox" type="Node3D" parent="."]
+script = ExtResource("4_test_sandbox")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_world")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 rotation = Vector3(-0.8, -0.5, 0)
-light_energy = 1.15
+light_energy = 1.05
 shadow_enabled = true
-directional_shadow_max_distance = 70.0
 
 [node name="Player" type="CharacterBody3D" parent="."]
-position = Vector3(0, 3, 0)
-script = ExtResource("2_player")
+position = Vector3(0, 0.95, 2.5)
+script = ExtResource("1_player")
+
+[node name="TraversalDetector" type="Node3D" parent="Player"]
+script = ExtResource("2_traversal")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Player"]
 shape = SubResource("CapsuleShape3D_player")
 
-[node name="Visual" type="MeshInstance3D" parent="Player"]
-mesh = SubResource("CapsuleMesh_player")
-
 [node name="CameraPivot" type="Node3D" parent="Player"]
-position = Vector3(0, 1.4, 0)
+position = Vector3(0, 0.62, 0)
 
-[node name="SpringArm3D" type="SpringArm3D" parent="Player/CameraPivot"]
-spring_length = 5.0
-margin = 0.2
-
-[node name="Camera3D" type="Camera3D" parent="Player/CameraPivot/SpringArm3D"]
+[node name="Camera3D" type="Camera3D" parent="Player/CameraPivot"]
+position = Vector3(0, 0.04, 0)
 current = true
-fov = 75.0
+fov = 76.0
+
+[node name="FirstPersonViewmodel" type="Node3D" parent="Player/CameraPivot/Camera3D"]
+script = ExtResource("5_viewmodel")
+
+[node name="FirstPersonInteractor" type="Node" parent="Player/CameraPivot/Camera3D"]
+script = ExtResource("7_interactor")
+
+[node name="MobileControls" type="CanvasLayer" parent="."]
+
+[node name="Overlay" type="Control" parent="MobileControls"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("3_mobile_controls")
+
+[node name="RunTracker" type="Node" parent="."]
+script = ExtResource("6_flow_tracker")

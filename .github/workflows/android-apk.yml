@@ -1,0 +1,224 @@
+name: Android APK build
+
+on:
+  push:
+    branches:
+      - feature/parkour-movement-architecture
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  export-android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Prepare diagnostic logs
+        run: mkdir -p ci-logs
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          # sdkmanager closes stdin after accepting licenses; tolerate yes receiving SIGPIPE.
+          yes | sdkmanager --licenses || true
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" "cmdline-tools;latest" "cmake;3.10.2.4988404" "ndk;23.2.8568313"
+          sdkmanager --list_installed
+
+      - name: Install Godot 4.4.1 from official release
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 \
+            "https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip" \
+            -o "$RUNNER_TEMP/godot-linux.zip"
+          mkdir -p "$RUNNER_TEMP/godot-linux"
+          unzip -q "$RUNNER_TEMP/godot-linux.zip" -d "$RUNNER_TEMP/godot-linux"
+          sudo install -m 0755 "$RUNNER_TEMP/godot-linux/Godot_v4.4.1-stable_linux.x86_64" /usr/local/bin/godot
+          godot --version
+
+      - name: Install matching Android export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          TEMPLATE_URL="https://github.com/godotengine/godot-builds/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz"
+          curl --fail --location --retry 3 "$TEMPLATE_URL" -o "$RUNNER_TEMP/godot-templates.tpz"
+          mkdir -p "$RUNNER_TEMP/godot-templates"
+          unzip -q "$RUNNER_TEMP/godot-templates.tpz" -d "$RUNNER_TEMP/godot-templates"
+          TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/4.4.1.stable"
+          mkdir -p "$TEMPLATE_DIR"
+          if [ -d "$RUNNER_TEMP/godot-templates/templates" ]; then
+            cp -a "$RUNNER_TEMP/godot-templates/templates/." "$TEMPLATE_DIR/"
+          else
+            cp -a "$RUNNER_TEMP/godot-templates/." "$TEMPLATE_DIR/"
+          fi
+          test -s "$TEMPLATE_DIR/android_debug.apk"
+
+      - name: Configure Godot Android SDK editor settings
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.config/godot"
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          settings = Path.home() / ".config/godot/editor_settings-4.tres"
+          android_sdk = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT")
+          java_sdk = os.environ.get("JAVA_HOME")
+          if not android_sdk or not java_sdk:
+              raise SystemExit(f"Missing SDK environment: ANDROID_HOME={android_sdk!r}, JAVA_HOME={java_sdk!r}")
+          if not (Path(android_sdk) / "platform-tools/adb").is_file():
+              raise SystemExit(f"Android SDK adb not found under {android_sdk}")
+          if not (Path(java_sdk) / "bin/java").is_file():
+              raise SystemExit(f"Java executable not found under {java_sdk}")
+          settings.write_text(
+              '[gd_resource type="EditorSettings" format=3]\\n\\n[resource]\\n'
+              f'export/android/android_sdk_path = "{android_sdk}"\\n'
+              f'export/android/java_sdk_path = "{java_sdk}"\\n'
+          )
+          print(settings.read_text())
+          PY
+
+      - name: Create temporary Android debug keystore
+        shell: bash
+        run: |
+          keytool -genkeypair -v -keystore "$RUNNER_TEMP/android-debug.keystore" \
+            -storepass android -alias androiddebugkey -keypass android \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Godot CI,C=BR"
+
+      - name: Configure temporary debug keystore in export preset
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ runner.temp }}/android-debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          path = Path("export_presets.cfg")
+          text = path.read_text()
+          replacements = {
+              'keystore/debug=""': f'keystore/debug="{os.environ["GODOT_ANDROID_KEYSTORE_DEBUG_PATH"]}"',
+              'keystore/debug_user=""': f'keystore/debug_user="{os.environ["GODOT_ANDROID_KEYSTORE_DEBUG_USER"]}"',
+              'keystore/debug_password=""': f'keystore/debug_password="{os.environ["GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD"]}"',
+          }
+          for old, new in replacements.items():
+              if old not in text:
+                  raise SystemExit(f"Expected export setting not found: {old}")
+              text = text.replace(old, new, 1)
+          path.write_text(text)
+          print("Android debug keystore configured in export_presets.cfg")
+          PY
+
+      - name: Import and parse project
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --editor --path . --quit 2>&1 | tee ci-logs/01-import-project.log
+
+      - name: Export debug APK for ARM64
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ runner.temp }}/android-debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/android
+          godot --headless --path . --export-debug "Android" build/android/Mundo-Desconhecido-debug.apk
+          test -s build/android/Mundo-Desconhecido-debug.apk
+          file build/android/Mundo-Desconhecido-debug.apk
+
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mundo-Desconhecido-Android-APK
+          path: build/android/Mundo-Desconhecido-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+
+      - name: Run world generation smoke tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path . --script res://tests/world_region_smoke_test.gd 2>&1 | tee ci-logs/02-world-smoke.log
+
+      - name: Run parkour physics tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path . --script res://tests/parkour_physics_test.gd 2>&1 | tee ci-logs/03-parkour-physics.log
+
+      - name: Run parkour flow scoring tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path . --script res://tests/parkour_flow_test.gd 2>&1 | tee ci-logs/03a-parkour-flow.log
+
+      - name: Run sandbox and character rig tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path . --script res://tests/parkour_sandbox_test.gd 2>&1 | tee ci-logs/04-parkour-sandbox.log
+          godot --headless --path . --script res://tests/stylized_rig_test.gd 2>&1 | tee ci-logs/05-stylized-rig.log
+          godot --headless --path . --script res://tests/skeletal_parkour_rig_test.gd 2>&1 | tee ci-logs/06-skeletal-rig.log
+
+      - name: Run touchscreen control tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path . --script res://tests/mobile_controls_test.gd 2>&1 | tee ci-logs/07-mobile-controls.log
+
+      - name: Run first-person scene integration tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path . --script res://tests/first_person_interaction_test.gd 2>&1 | tee ci-logs/07a-first-person-scene.log
+
+      - name: Run first-person object interaction tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path . --script res://tests/world_interactable_test.gd 2>&1 | tee ci-logs/07b-world-interactions.log
+
+      - name: Run physics tick-rate consistency tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path . --script res://tests/parkour_framerate_test.gd 2>&1 | tee ci-logs/08-physics-tick-rates.log
+
+      - name: Launch main scene briefly
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path . --quit-after 120 2>&1 | tee ci-logs/09-main-scene.log
+
+      - name: Upload Android build diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mundo-Desconhecido-Android-logs-${{ github.run_number }}-${{ github.run_attempt }}
+          path: ci-logs/
+          if-no-files-found: warn
+          retention-days: 7
