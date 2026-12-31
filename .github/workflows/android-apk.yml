@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/parkour-movement-architecture
+      - feature/world-foundation-integration
   workflow_dispatch:
 
 permissions:
