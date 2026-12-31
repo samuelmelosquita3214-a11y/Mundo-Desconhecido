@@ -24,6 +24,9 @@ jobs:
           cd app-android
           MAIN=app/src/main
 
+          # se o ZIP foi enviado fechado, abre ele
+          if [ -f ../mundo-sem-fim/mundo-sem-fim-app.zip ]; then unzip -o ../mundo-sem-fim/mundo-sem-fim-app.zip -d ../mundo-sem-fim; fi
+
           # jogo + biblioteca 3D dentro do app (funciona sem internet)
           cp ../mundo-sem-fim/index.html $MAIN/assets/
           curl -fsSL -o $MAIN/assets/three.min.js https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js
