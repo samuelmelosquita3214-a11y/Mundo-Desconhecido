@@ -1,0 +1,40 @@
+# Contexto da conversa (31/12/2026)
+
+Resumo do que foi conversado com o Claude. Não é a transcrição completa.
+
+## Arquivos
+- `index.html`: jogo **Mundo Sem Fim** (versão mais recente)
+- `limpa-tudo.html`: jogo **Limpa Tudo**
+- `.gdignore`: faz o Godot ignorar esta pasta
+
+São páginas HTML, separadas do projeto Godot do repositório. Basta abrir no navegador.
+O Mundo Sem Fim precisa de internet (carrega o three.js r128 do cdnjs).
+
+## O que foi conversado
+1. Dá pra criar uma rede neural? Sim. Ideias: XOR, dígitos, fotos, jogos.
+2. Interpretar um ambiente e transformar em 3D: detecção de objetos (YOLO),
+   profundidade (Depth Anything), fotogrametria e Gaussian Splatting.
+3. Apps grátis de celular pra escanear: Scaniverse, RealityScan, KIRI Engine
+   (também: SkyeBrowse, Polycam, MagiScan).
+4. Jogo satisfatório: foi escolhido "limpar sujeira", que virou o Limpa Tudo.
+5. Mundo grande para explorar, que virou o Mundo Sem Fim.
+
+## Mundo Sem Fim: pedidos atendidos
+- Mundo 3D gerado enquanto se anda (florestas, montanhas, lagos, vilas)
+- Torres com escada e asa-delta triangular com rastros coloridos
+- Gráficos: sombras, céu, nuvens, água com ondas, flores, animais
+- Animação do boneco com joelhos e cotovelos
+- Menu com recorde (o recorde não aparece durante o jogo)
+- Pontos: cristal 100, voo 1 por metro, segredo 500
+- Tela deitada
+- 4 segredos com memes, um com passagem secreta
+- Botões móveis e com tamanho ajustável, botão de visão e zoom com dois dedos
+
+## Testes
+No computador: subida da torre, asa-delta, ajuste dos botões e passagem secreta.
+Falta testar no celular, principalmente o zoom com dois dedos e o desempenho.
+O Limpa Tudo não foi testado rodando.
+
+## Ideias sugeridas, ainda não feitas
+- Mundo Sem Fim: moradores com missões, veículos, dia e noite
+- Limpa Tudo: mangueira de água, mais fases, moedas e esponjas
