@@ -49,6 +49,11 @@ O Limpa Tudo não foi testado rodando.
 - Paraquedas automático em queda alta; asa-delta só pelo botão
 - Corrida na parede, escalada animada, rolamento, salto longo; menos itens no mapa
 
+## Combate e noite (31/12/2026)
+- Botão BATER, criaturas, vida, altar com ondas, PvP opcional (desligado por padrão)
+- Dia de 5 min e noite de 3 min, sustos (dá para desligar), música sombria
+- Casa assombrada, cemitério, forte, altar e mais 8 segredos (16 no total)
+
 ## Ideias sugeridas, ainda não feitas
 - Mundo Sem Fim: moradores com missões, veículos, dia e noite
 - Limpa Tudo: mangueira de água, mais fases, moedas e esponjas
