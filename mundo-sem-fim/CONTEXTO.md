@@ -44,6 +44,11 @@ O Limpa Tudo não foi testado rodando.
 - Sala com código de 5 caracteres (PeerJS, direto entre aparelhos, até 8 jogadores)
 - Cada um vê os outros; itens, pontos e missões são individuais
 
+## Loja e movimento (31/12/2026)
+- Um objetivo por vez, moedas e diamantes, loja com melhorias e visuais
+- Paraquedas automático em queda alta; asa-delta só pelo botão
+- Corrida na parede, escalada animada, rolamento, salto longo; menos itens no mapa
+
 ## Ideias sugeridas, ainda não feitas
 - Mundo Sem Fim: moradores com missões, veículos, dia e noite
 - Limpa Tudo: mangueira de água, mais fases, moedas e esponjas

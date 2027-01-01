@@ -18,6 +18,17 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      # mesma assinatura em todo build, para atualizar sem desinstalar
+      - uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: assinatura-debug-v1
+
+      - name: Garantir a assinatura
+        run: |
+          mkdir -p ~/.android
+          [ -f ~/.android/debug.keystore ] || keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+
       - name: Montar o projeto Android
         run: |
           mkdir -p app-android/app/src/main/assets app-android/app/src/main/java/com/mundo/semfim app-android/app/src/main/res/drawable
